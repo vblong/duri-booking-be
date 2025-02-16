@@ -28,7 +28,7 @@ app.use(require("./routes/booking_routes"));
 console.log("Args:", process.argv);
 
 app.get("/helloworld", async (req, res) => {
-  return res.status(200).json({ message: "Helloworld 1" });
+  return res.status(200).json({ message: "Helloworld v1" });
 });
 // Example: User CRUD
 app.get("/users", async (req, res) => {
