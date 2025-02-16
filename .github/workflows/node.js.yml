@@ -1,0 +1,29 @@
+# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
+
+name: StripAI BE Deployment CI | Nodejs
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: SSH and deploy node app
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.CENTOS_HOST }}
+          username: ${{ secrets.CENTOS_USER }}
+          key: ${{ secrets.CENTOS_SSH_KEY }}
+          port: ${{ secrets.CENTOS_SSH_PORT }}
+          passphrase: ${{ secrets.CENTOS_SSH_PASSPHRASE }}
+          script: |
+            cd /root/strip-ai-be
+            git pull origin main
+            npm install --production
+            pm2 restart main.js --name "DuriBookingBE" -- production
