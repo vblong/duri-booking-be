@@ -1,0 +1,1 @@
+nodemon -r dotenv/config main.js development
