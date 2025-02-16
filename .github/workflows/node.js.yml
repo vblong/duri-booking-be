@@ -23,7 +23,7 @@ jobs:
           port: ${{ secrets.CENTOS_SSH_PORT }}
           passphrase: ${{ secrets.CENTOS_SSH_PASSPHRASE }}
           script: |
-            cd /root/strip-ai-be
+            cd /root/duri-booking-be
             git pull origin main
             npm install --production
             pm2 restart main.js --name "DuriBookingBE" -- production
