@@ -174,7 +174,7 @@ router.post("/make-booking", async (req, res) => {
         email,
         phone,
         notes,
-        startTime.toISOString(),
+        startTime.toISOString().slice(0, 19).replace("T", " "),
         totalDuration,
         customerId,
         employeeId,
