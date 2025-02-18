@@ -72,12 +72,14 @@ router.post("/available-timeslots", async (req, res) => {
 
         // Check if slot is available
         const conflicts = bookings.some((booking) => {
-          const bookingStart = new Date(booking.bookingTime).getTime();
-          const bookingEnd =
-            bookingStart + booking.bookingDurationInMinutes * 60000;
+          const bookingStart = new Date(`${booking.bookingTime}Z`);
+          const bookingEnd = new Date(bookingStart);
+          bookingEnd.setUTCMinutes(
+            bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
+          );
           return !(
-            possibleEndTime.getTime() <= bookingStart ||
-            possibleStartTime.getTime() >= bookingEnd
+            possibleEndTime.getTime() <= bookingStart.getTime() ||
+            possibleStartTime.getTime() >= bookingEnd.getTime()
           );
         });
 
@@ -146,22 +148,24 @@ router.post("/make-booking", async (req, res) => {
       (sum, service) => sum + service.durationInMinutes,
       0
     );
+    const startTime = new Date(`${bookingTime}Z`);
 
-    const startTime = new Date(bookingTime);
     const endTime = new Date(startTime);
     endTime.setMinutes(startTime.getMinutes() + totalDuration);
-
     // Check for conflicts
     let [existingBookings] = await pool.execute(
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
     const conflict = existingBookings.some((booking) => {
-      const bookingStart = new Date(booking.bookingTime).getTime();
-      const bookingEnd =
-        bookingStart + booking.bookingDurationInMinutes * 60000;
+      const bookingStart = new Date(`${booking.bookingTime}Z`);
+      const bookingEnd = new Date(bookingStart);
+      bookingEnd.setUTCMinutes(
+        bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
+      );
       return !(
-        endTime.getTime() <= bookingStart || startTime.getTime() >= bookingEnd
+        endTime.getTime() <= bookingStart.getTime() ||
+        startTime.getTime() >= bookingEnd.getTime()
       );
     });
 
@@ -593,7 +597,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       return;
     }
 
-    const startTime = new Date(bookingTime);
+    const startTime = new Date(`${bookingTime}Z`);
     const endTime = new Date(startTime);
     endTime.setMinutes(
       startTime.getMinutes() + bookings?.[0]?.bookingDurationInMinutes
@@ -605,11 +609,14 @@ router.post("/booking-edit/:id", async (req, res) => {
       [startTime.toISOString().split("T")[0]]
     );
     const conflict = existingBookings.some((booking) => {
-      const bookingStart = new Date(booking.bookingTime).getTime();
-      const bookingEnd =
-        bookingStart + booking.bookingDurationInMinutes * 60000;
+      const bookingStart = new Date(`${booking.bookingTime}Z`);
+      const bookingEnd = new Date(bookingStart);
+      bookingEnd.setUTCMinutes(
+        bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
+      );
       return !(
-        endTime.getTime() <= bookingStart || startTime.getTime() >= bookingEnd
+        endTime.getTime() <= bookingStart.getTime() ||
+        startTime.getTime() >= bookingEnd.getTime()
       );
     });
 
