@@ -223,23 +223,23 @@ router.post("/services/get-by-studio", async (req, res) => {
     const [services] = await pool.execute(
       `
       SELECT s.* FROM service s
-      JOIN servicegroup sg ON s.serviceGroupId = sg.id
-      JOIN servicecatalog sc ON sg.serviceCatalogId = sc.id
+      JOIN serviceGroup sg ON s.serviceGroupId = sg.id
+      JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
       WHERE sc.studioId = ?
     `,
       [studioId]
     );
     const [serviceGroups] = await pool.execute(
       `
-      SELECT sg.* FROM servicegroup sg      
-      JOIN servicecatalog sc ON sg.serviceCatalogId = sc.id
+      SELECT sg.* FROM serviceGroup sg      
+      JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
       WHERE sc.studioId = ?
     `,
       [studioId]
     );
 
     const [serviceCatalogs] = await pool.execute(
-      `SELECT * FROM servicecatalog sc WHERE sc.studioId = ?`,
+      `SELECT * FROM serviceCatalog sc WHERE sc.studioId = ?`,
       [studioId]
     );
     if (services.length === 0) {

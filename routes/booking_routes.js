@@ -248,12 +248,12 @@ router.post("/getBookingById", async (req, res) => {
           .join(",")})`
       );
       [allServiceGroups] = await pool.execute(
-        `SELECT * FROM servicegroup WHERE id IN (${allServices
+        `SELECT * FROM serviceGroup WHERE id IN (${allServices
           .map((service) => `'${service.serviceGroupId}'`)
           .join(",")})`
       );
       [allServiceCatalogs] = await pool.execute(
-        `SELECT * FROM servicecatalog WHERE id IN (${allServiceGroups
+        `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
           .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
           .join(",")})`
       );
@@ -433,12 +433,12 @@ router.post(
             .join(",")})`
         );
         [allServiceGroups] = await pool.execute(
-          `SELECT * FROM servicegroup WHERE id IN (${allServices
+          `SELECT * FROM serviceGroup WHERE id IN (${allServices
             .map((service) => `'${service.serviceGroupId}'`)
             .join(",")})`
         );
         [allServiceCatalogs] = await pool.execute(
-          `SELECT * FROM servicecatalog WHERE id IN (${allServiceGroups
+          `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
             .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
             .join(",")})`
         );
