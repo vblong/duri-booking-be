@@ -51,7 +51,7 @@ router.post("/available-timeslots", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [new Date(date).toISOString().split("T")[0]]
     );
-
+    console.loog("make booking avaialbe bookings", bookings);
     // Generate all possible start times
     const openingTime = 9 * 60; // 9:00 AM in minutes
     const closingTime = 17 * 60; // 5:00 PM in minutes
@@ -150,7 +150,7 @@ router.post("/make-booking", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
-
+    console.loog("make booking avaialbe bookings", existingBookings);
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(booking.bookingTime).getTime();
       const bookingEnd =
@@ -599,7 +599,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
-
+    console.loog("make booking avaialbe bookings", existingBookings);
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(booking.bookingTime).getTime();
       const bookingEnd =
