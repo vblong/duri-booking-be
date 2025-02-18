@@ -632,7 +632,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
       employee: employees?.[0] ?? {},
     };
-    await pool.execute("UPDATE BOOKING SET bookingTime = ? WHERE id = ?", [
+    await pool.execute("UPDATE booking SET bookingTime = ? WHERE id = ?", [
       bookingTime,
       id,
     ]);
