@@ -48,7 +48,7 @@ router.post("/available-timeslots", async (req, res) => {
 
     // Fetch existing bookings for the given date
     const [bookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking WHERE DATE(bookingTime) = ?",
+      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [new Date(date).toISOString().split("T")[0]]
     );
 
@@ -147,7 +147,7 @@ router.post("/make-booking", async (req, res) => {
 
     // Check for conflicts
     let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking WHERE DATE(bookingTime) = ?",
+      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
 
@@ -596,7 +596,7 @@ router.post("/booking-edit/:id", async (req, res) => {
 
     // Check for conflicts
     let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking WHERE DATE(bookingTime) = ?",
+      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
 
