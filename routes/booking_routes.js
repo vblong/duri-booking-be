@@ -633,7 +633,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       employee: employees?.[0] ?? {},
     };
     await pool.execute("UPDATE BOOKING SET bookingTime = ? WHERE id = ?", [
-      bookingTime.toISOString().slice(0, 19).replace("T", " "),
+      bookingTime,
       id,
     ]);
 
