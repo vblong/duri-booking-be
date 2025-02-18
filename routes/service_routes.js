@@ -263,6 +263,7 @@ router.post("/services/get-by-studio", async (req, res) => {
     });
     return res.status(200).json({ results });
   } catch (error) {
+    console.log("Get by studio error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 });
