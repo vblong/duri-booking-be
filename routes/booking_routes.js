@@ -51,38 +51,44 @@ router.post("/available-timeslots", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [new Date(date).toISOString().split("T")[0]]
     );
-    console.log("make booking avaialbe bookings", bookings);
     // Generate all possible start times
-    const openingTime = 9 * 60; // 9:00 AM in minutes
-    const closingTime = 17 * 60; // 5:00 PM in minutes
     const interval = 5; // 5-minute shifts
     const availableSlots = [];
 
     const onlyDate = new Date(date).toISOString().split("T")[0];
-    for (
-      let start = openingTime;
-      start + totalDuration <= closingTime;
-      start += interval
-    ) {
-      const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
-      possibleStartTime.setMinutes(start);
-
-      const possibleEndTime = new Date(possibleStartTime);
-      possibleEndTime.setMinutes(start + totalDuration);
-
-      // Check if slot is available
-      const conflicts = bookings.some((booking) => {
-        const bookingStart = new Date(booking.bookingTime).getTime();
-        const bookingEnd =
-          bookingStart + booking.bookingDurationInMinutes * 60000;
-        return !(
-          possibleEndTime.getTime() <= bookingStart ||
-          possibleStartTime.getTime() >= bookingEnd
+    const storeOpeningTime = new Date(`${onlyDate}T10:00:00.000Z`);
+    const storeClosingTime = new Date(`${onlyDate}T17:00:00.000Z`);
+    for (let hour = 9; hour < 17; hour++) {
+      for (let minute = 0; minute <= 55; minute += interval) {
+        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
+        possibleStartTime.setHours(hour);
+        possibleStartTime.setUTCMinutes(
+          possibleStartTime.getUTCMinutes() + minute
         );
-      });
+        const possibleEndTime = new Date(possibleStartTime);
+        possibleEndTime.setUTCMinutes(
+          possibleEndTime.getUTCMinutes() + totalDuration
+        );
 
-      if (!conflicts) {
-        availableSlots.push(possibleStartTime.toISOString());
+        // Check if slot is available
+        const conflicts = bookings.some((booking) => {
+          const bookingStart = new Date(booking.bookingTime).getTime();
+          const bookingEnd =
+            bookingStart + booking.bookingDurationInMinutes * 60000;
+          return !(
+            possibleEndTime.getTime() <= bookingStart ||
+            possibleStartTime.getTime() >= bookingEnd
+          );
+        });
+
+        if (!conflicts) {
+          if (
+            possibleStartTime.getTime() >= storeOpeningTime.getTime() &&
+            possibleEndTime.getTime() <= storeClosingTime.getTime()
+          ) {
+            availableSlots.push(possibleStartTime.toISOString());
+          }
+        }
       }
     }
 
@@ -150,7 +156,6 @@ router.post("/make-booking", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
-    console.log("make booking avaialbe bookings", existingBookings);
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(booking.bookingTime).getTime();
       const bookingEnd =
@@ -599,7 +604,6 @@ router.post("/booking-edit/:id", async (req, res) => {
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [startTime.toISOString().split("T")[0]]
     );
-    console.log("make booking avaialbe bookings", existingBookings);
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(booking.bookingTime).getTime();
       const bookingEnd =
