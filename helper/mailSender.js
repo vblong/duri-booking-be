@@ -42,7 +42,9 @@ function sendBookingCancel(recipientEmail, subject, booking) {
     <p>&nbsp;</p>
     <h2>Your booking is cancelled:</h2>
     <ul>
-      <li>Time: <strong>${strToEmailTime(booking.bookingTime)}</strong></li>
+      <li>Time: <strong>${strToEmailTime(
+        booking.bookingTime + "Z"
+      )}</strong></li>
       <li>Price: <strong>${booking.totalPrice}€</strong></li>
     </ul>
     <p>&nbsp;</p>
@@ -75,7 +77,7 @@ function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
     <ul>
         <li>Khách: <strong>${booking.customerName}</strong></li>
         <li>Thời gian: <strong>${strToEmailTime(
-          booking.bookingTime
+          booking.bookingTime + "Z"
         )}</strong></li>
         <li>Đơn giá: <strong>${booking.totalPrice}€</strong></li>
         <li>Thanh toán: tiền mặt</li>
@@ -106,7 +108,6 @@ function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     "Sending booking confirmation email (admin & manager & employee)..."
   );
 
-  const date = new Date(booking.startTime);
   // Email options
   const mailOptions = {
     from: process.env.GMAIL_EMAIL,
@@ -263,17 +264,19 @@ function sendBookingEditConfirmationAdmin(
 }
 function strToEmailTime(input) {
   const date = new Date(input);
-  return date
-    .toLocaleDateString("de-DE", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    })
-    .replace(",", "");
+
+  const pad = (num) => num.toString().padStart(2, "0");
+
+  const day = pad(date.getUTCDate());
+  const month = pad(date.getUTCMonth() + 1); // Months are 0-based
+  const year = date.getUTCFullYear();
+  const hours = pad(date.getUTCHours());
+  const minutes = pad(date.getUTCMinutes());
+
+  const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
+  return formattedDate;
 }
+
 module.exports = {
   sendMail,
   sendBookingConfirmationEmail,
