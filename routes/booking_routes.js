@@ -52,14 +52,20 @@ router.post("/available-timeslots", async (req, res) => {
       [new Date(date).toISOString().split("T")[0]]
     );
     // Generate all possible start times
-    const interval = 5; // 5-minute shifts
+    const interval = 15; // 5-minute shifts
     const availableSlots = [];
 
     const onlyDate = new Date(date).toISOString().split("T")[0];
-    const storeOpeningTime = new Date(`${onlyDate}T10:00:00.000Z`);
-    const storeClosingTime = new Date(`${onlyDate}T17:00:00.000Z`);
-    for (let hour = 9; hour < 17; hour++) {
-      for (let minute = 0; minute <= 55; minute += interval) {
+    const STORE_OPENING_TIME = 10;
+    const STORE_CLOSING_TIME = 18;
+    const storeOpeningTime = new Date(
+      `${onlyDate}T${STORE_OPENING_TIME}:00:00.000Z`
+    );
+    const storeClosingTime = new Date(
+      `${onlyDate}T${STORE_CLOSING_TIME}:00:00.000Z`
+    );
+    for (let hour = STORE_OPENING_TIME; hour < STORE_CLOSING_TIME; hour++) {
+      for (let minute = 0; minute <= 60; minute += interval) {
         const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
         possibleStartTime.setHours(hour);
         possibleStartTime.setUTCMinutes(
