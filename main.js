@@ -39,7 +39,6 @@ app.get("/users", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
-console.log("trigger");
 // Sync Database and Start Server
 app.listen(port, "127.0.0.1", async () => {
   await initializeDatabase();

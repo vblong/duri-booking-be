@@ -65,7 +65,7 @@ router.post("/available-timeslots", async (req, res) => {
       `${onlyDate}T${STORE_CLOSING_TIME}:00:00.000Z`
     );
     for (let hour = STORE_OPENING_TIME; hour < STORE_CLOSING_TIME; hour++) {
-      for (let minute = 0; minute <= 60; minute += interval) {
+      for (let minute = 0; minute <= 59; minute += interval) {
         const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
         possibleStartTime.setHours(hour);
         possibleStartTime.setUTCMinutes(
