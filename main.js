@@ -4,6 +4,8 @@ dotenv.config({
   override: true,
 });
 
+console.log("log something", process.env.ENVIRONMENT_LOCAL);
+console.log("log something", process.env.CLIENT_URL);
 import express from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
