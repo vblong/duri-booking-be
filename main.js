@@ -1,8 +1,8 @@
 import dotenv from "dotenv";
-// dotenv.config({
-//   path: "./.env",
-//   override: true,
-// });
+dotenv.config({
+  path: "./.env",
+  override: true,
+});
 
 console.log("log something", process.env.ENVIRONMENT_NAME);
 console.log("log something", process.env.CLIENT_URL);
