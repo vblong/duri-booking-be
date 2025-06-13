@@ -1,4 +1,9 @@
 import dotenv from "dotenv";
+dotenv.config({
+  path: "./.env",
+  override: true,
+});
+
 import express from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
@@ -18,10 +23,6 @@ const port = process.env.PORT || DEFAULT_PORT;
 app.use(bodyParser.json());
 app.use(cors());
 app.use("/uploads", express.static("uploads"));
-dotenv.config({
-  path: "./.env",
-  override: true,
-});
 
 // Routes
 // app.use(require("./routes/category_routes"));
