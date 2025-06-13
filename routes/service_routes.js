@@ -1,14 +1,11 @@
-const express = require("express");
-const router = express.Router();
-const {
-  authenticateToken,
-  authorizeRoles,
-} = require("../helper/authentication");
-const { pool } = require("../db/db");
-const upload = require("../helper/fileUpload");
-const { uploadsFolder } = require("../environment");
-const fs = require("fs");
+import express from "express";
+import { authorizeRoles, authenticateToken } from "../helper/authentication.js";
+import { pool } from "../db/db.js";
+import { upload } from "../helper/fileUpload.js";
+import { uploadsFolder } from "../environment.js";
+import fs from "fs";
 
+export const router = express.Router();
 // Services CRUD Get All
 router.get(
   "/services",
@@ -269,4 +266,3 @@ router.post("/services/get-by-studio", async (req, res) => {
 });
 
 async function getServiceGroupByServiceCatalogId(serviceCatalogId) {}
-module.exports = router;

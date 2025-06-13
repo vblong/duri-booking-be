@@ -1,5 +1,5 @@
-const nodemailer = require("nodemailer");
-const { options } = require("../routes/auth_routes");
+import nodemailer from "nodemailer";
+
 // Create a transporter using Gmail
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -9,7 +9,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-function sendMail(recipientEmail, subject, content) {
+export function sendMail(recipientEmail, subject, content) {
   // Email options
   const mailOptions = {
     from: process.env.GMAIL_EMAIL,
@@ -32,7 +32,7 @@ function sendMail(recipientEmail, subject, content) {
 // Send booking cancellation
 // //////////////////////////////////////////////
 // Booking cancel confirmation to customer
-function sendBookingCancel(recipientEmail, subject, booking) {
+export function sendBookingCancel(recipientEmail, subject, booking) {
   const mailOptions = {
     from: process.env.GMAIL_EMAIL,
     to: recipientEmail,
@@ -65,7 +65,7 @@ function sendBookingCancel(recipientEmail, subject, booking) {
 }
 
 // Booking cancel confirmation to admin & manager
-function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
+export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
   const mailOptions = {
     from: process.env.GMAIL_EMAIL,
     to: recipientEmail,
@@ -103,7 +103,7 @@ function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
 // Send booking confirmation
 // //////////////////////////////////////////////
 // Send booking confirmation to customer
-function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
+export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
   console.log(
     "Sending booking confirmation email (admin & manager & employee)..."
   );
@@ -147,7 +147,11 @@ function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
 }
 
 // Send booking confirmation to admin & manager
-function sendBookingConfirmationEmailAdmin(recipientEmail, subject, booking) {
+export function sendBookingConfirmationEmailAdmin(
+  recipientEmail,
+  subject,
+  booking
+) {
   console.log("Sending booking confirmation email (admin)...");
 
   const date = new Date(booking.startTime);
@@ -189,7 +193,7 @@ function sendBookingConfirmationEmailAdmin(recipientEmail, subject, booking) {
 // Send booking reschedule confirmation
 // //////////////////////////////////////////////
 // Send booking reschedule confirmation to customer
-function sendBookingEditConfirmation(
+export function sendBookingEditConfirmation(
   recipientEmail,
   subject,
   booking,
@@ -224,7 +228,7 @@ function sendBookingEditConfirmation(
   });
 }
 // Send booking reschedule confirmation to admin & manager
-function sendBookingEditConfirmationAdmin(
+export function sendBookingEditConfirmationAdmin(
   recipientEmail,
   subject,
   booking,
@@ -262,7 +266,7 @@ function sendBookingEditConfirmationAdmin(
     }
   });
 }
-function strToEmailTime(input) {
+export function strToEmailTime(input) {
   const date = new Date(input);
 
   const pad = (num) => num.toString().padStart(2, "0");
@@ -276,13 +280,3 @@ function strToEmailTime(input) {
   const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
   return formattedDate;
 }
-
-module.exports = {
-  sendMail,
-  sendBookingConfirmationEmail,
-  sendBookingConfirmationEmailAdmin,
-  sendBookingCancelToAdmin,
-  sendBookingCancel,
-  sendBookingEditConfirmation,
-  sendBookingEditConfirmationAdmin,
-};

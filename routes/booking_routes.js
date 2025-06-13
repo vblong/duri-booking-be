@@ -1,19 +1,18 @@
-const express = require("express");
-const router = express.Router();
-const { pool } = require("../db/db");
-const { v4: uuidv4 } = require("uuid");
-const {
-  authenticateToken,
-  authorizeRoles,
-} = require("../helper/authentication");
-const {
+import express from "express";
+import { pool } from "../db/db.js";
+import { v4 as uuidv4 } from "uuid";
+import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
+import {
   sendBookingConfirmationEmail,
   sendBookingConfirmationEmailAdmin,
   sendBookingCancelToAdmin,
   sendBookingCancel,
   sendBookingEditConfirmation,
   sendBookingEditConfirmationAdmin,
-} = require("../helper/mailSender");
+} from "../helper/mailSender.js";
+
+export const router = express.Router();
+
 router.post("/available-timeslots", async (req, res) => {
   try {
     const { serviceIds, date } = req.body;
@@ -676,4 +675,3 @@ router.post("/booking-edit/:id", async (req, res) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 });
-module.exports = router;

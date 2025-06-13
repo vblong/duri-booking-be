@@ -1,7 +1,6 @@
-const mysql = require("mysql2/promise");
-let pool = null;
+import mysql from "mysql2/promise";
 console.log(`Connect DB at environment ${process.env.ENVIRONMENT_NAME}`);
-pool = mysql.createPool({
+export const pool = mysql.createPool({
   host: process.env.DB_HOST, // Replace with your MySQL host
   user: process.env.DB_USER, // Replace with your MySQL username
   password: process.env.DB_PASSWORD, // Replace with your MySQL password
@@ -18,7 +17,7 @@ pool = mysql.createPool({
 });
 
 // Ensure the users table exists
-async function initializeDatabase() {
+export async function initializeDatabase() {
   try {
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS user (
@@ -148,6 +147,3 @@ async function initializeDatabase() {
     console.error("Error initializing database:", error);
   }
 }
-
-// Export the pool object
-module.exports = { pool, initializeDatabase };

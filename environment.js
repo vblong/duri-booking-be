@@ -1,7 +1,10 @@
-const path = require("path");
-const prodMode = () => {
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const prodMode = () => {
   return process.argv?.[2] === "production";
 };
-const uploadsFolder = path.join(__dirname, ".");
-
-module.exports = { prodMode, uploadsFolder };
+export const uploadsFolder = path.join(__dirname, ".");

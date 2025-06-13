@@ -1,8 +1,7 @@
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
-const SECRET_KEY = "your_secret_key";
+import jwt from "jsonwebtoken";
+export const SECRET_KEY = "your_secret_key";
 
-const authenticateToken = (req, res, next) => {
+export const authenticateToken = (req, res, next) => {
   let token = req.headers["authorization"];
   if (!token) {
     return res.status(401).json({ message: "Access token required" });
@@ -25,7 +24,7 @@ const authenticateToken = (req, res, next) => {
 };
 
 // Middleware to check for roles
-const authorizeRoles = (allowedRoles) => {
+export const authorizeRoles = (allowedRoles) => {
   return (req, res, next) => {
     const userRole = req.user?.role;
 
@@ -44,5 +43,3 @@ const authorizeRoles = (allowedRoles) => {
     next(); // Role is valid, proceed to the next middleware/route handler
   };
 };
-
-module.exports = { authenticateToken, authorizeRoles, SECRET_KEY }; // Export the authentication function

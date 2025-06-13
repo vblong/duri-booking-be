@@ -1,7 +1,8 @@
-const multer = require("multer");
-const path = require("path");
+import multer from "multer";
+import path from "path";
+
 // Configure Multer Storage
-const storage = multer.diskStorage({
+export const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, "./uploads/");
   },
@@ -11,7 +12,7 @@ const storage = multer.diskStorage({
 });
 
 // Multer File Filter
-const fileFilter = (req, file, cb) => {
+export const fileFilter = (req, file, cb) => {
   const fileTypes = /jpeg|jpg|png|gif/;
   const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
   const mimeType = fileTypes.test(file.mimetype);
@@ -23,9 +24,7 @@ const fileFilter = (req, file, cb) => {
 };
 
 // Multer Upload Middleware
-const upload = multer({
+export const upload = multer({
   storage,
   fileFilter,
 });
-
-module.exports = upload;

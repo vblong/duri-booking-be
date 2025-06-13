@@ -1,9 +1,11 @@
-const express = require("express");
-const router = express.Router();
-const { authenticateToken, SECRET_KEY } = require("../helper/authentication");
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcrypt");
-const { pool } = require("../db/db");
+import express from "express";
+import { authenticateToken, SECRET_KEY } from "../helper/authentication.js";
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
+import { pool } from "../db/db.js";
+
+export const router = express.Router();
+
 // Helper functions
 const generateToken = (user) => {
   return jwt.sign(
@@ -72,5 +74,3 @@ router.get("/me", authenticateToken, async (req, res) => {
     res.status(500).json({ message: "Database error", error });
   }
 });
-
-module.exports = router;
