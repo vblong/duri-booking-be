@@ -1,9 +1,4 @@
-import dotenv from "dotenv";
-dotenv.config({
-  path: "./.env",
-  override: true,
-});
-
+import "./env.js";
 console.log("log something", process.env.ENVIRONMENT_NAME);
 console.log("log something", process.env.CLIENT_URL);
 import express from "express";
