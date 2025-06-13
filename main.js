@@ -1,6 +1,4 @@
 import "./env.js";
-console.log("log something", process.env.ENVIRONMENT_NAME);
-console.log("log something", process.env.CLIENT_URL);
 import express from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
