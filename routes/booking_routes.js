@@ -610,8 +610,8 @@ router.post("/booking-edit/:id", async (req, res) => {
 
     // Check for conflicts
     let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
-      [startTime.toISOString().split("T")[0]]
+      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ?",
+      [startTime.toISOString().split("T")[0], id]
     );
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(`${booking.bookingTime}Z`);
@@ -624,7 +624,6 @@ router.post("/booking-edit/:id", async (req, res) => {
         startTime.getTime() >= bookingEnd.getTime()
       );
     });
-
     if (conflict) {
       return res.status(400).json({ error: "Time slot not available" });
     }
