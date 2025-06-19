@@ -1,8 +1,11 @@
 import express from "express";
-import { authorizeRoles, authenticateToken } from "../helper/authentication.js";
-import { pool } from "../db/db.js";
-import { upload } from "../helper/fileUpload.js";
-import { uploadsFolder } from "../environment.js";
+import {
+  authorizeRoles,
+  authenticateToken,
+} from "../../helper/authentication.js";
+import { pool } from "../../db/db.js";
+import { upload } from "../../helper/fileUpload.js";
+import { uploadsFolder } from "../../environment.js";
 import fs from "fs";
 
 export const router = express.Router();
@@ -264,5 +267,3 @@ router.post("/services/get-by-studio", async (req, res) => {
     res.status(500).json({ message: "Internal server error" });
   }
 });
-
-async function getServiceGroupByServiceCatalogId(serviceCatalogId) {}

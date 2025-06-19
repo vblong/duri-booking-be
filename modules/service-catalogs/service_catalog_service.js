@@ -1,0 +1,93 @@
+import { pool } from "../../db/db.js";
+
+export async function getServiceCatalogsByUserId(userId) {
+  try {
+    const [serviceCatalogs] = await pool.execute(
+      "SELECT * FROM serviceCatalog WHERE createdBy = ?",
+      [userId]
+    );
+    console.log("what is it", serviceCatalogs);
+    return Promise.resolve(serviceCatalogs);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function getServiceCatalogsByStudioId(studioId) {
+  try {
+    const [serviceCatalogs] = await pool.execute(
+      "SELECT * FROM serviceCatalog WHERE studioId = ?",
+      [studioId]
+    );
+    return Promise.resolve(serviceCatalogs);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function getServiceCatalogsById(id) {
+  try {
+    const [serviceCatalogs] = await pool.execute(
+      "SELECT * FROM serviceCatalog WHERE id = ?",
+      [id]
+    );
+    return Promise.resolve(serviceCatalogs);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function isServiceCatalogExisted(id) {
+  try {
+    const [serviceCatalogs] = await pool.execute(
+      "SELECT * FROM serviceCatalog WHERE id = ?",
+      [id]
+    );
+    return Promise.resolve(serviceCatalogs?.length > 0);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function createServiceCatalog(input) {
+  const { name, image, sortOrder, studioId, createdBy } = input;
+  try {
+    const [insertedRow] = await pool.execute(
+      `INSERT INTO serviceCatalog (id, name, image, sortOrder, createdBy, studioId)
+      VALUES(UUID(), ?, ?, ?, ?, ?)
+      `,
+      [name, image, sortOrder, createdBy, studioId]
+    );
+    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
+    return Promise.resolve(false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function updateServiceCatalog(input) {
+  const { id, name, image, sortOrder } = input;
+  try {
+    const [insertedRow] = await pool.execute(
+      `UPDATE serviceCatalog SET name = ?, image = ?, sortOrder = ? WHERE id = ?`,
+      [name, image, sortOrder, id]
+    );
+    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
+    return Promise.resolve(false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function deleteServiceCatalog(id) {
+  try {
+    const [insertedRow] = await pool.execute(
+      `DELETE FROM serviceCatalog WHERE id = ?`,
+      [id]
+    );
+    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
+    return Promise.resolve(new Error("Could not delete, wrong id"));
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}

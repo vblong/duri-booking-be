@@ -5,8 +5,10 @@ import cors from "cors";
 import { initializeDatabase } from "./db/db.js";
 
 import { router as authRoutes } from "./routes/auth_routes.js";
-import { router as serviceRoutes } from "./routes/service_routes.js";
+import { router as serviceRoutes } from "./modules/services/service_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
+import { router as serviceCatalogRoutes } from "./modules/service-catalogs/services_catalog_routes.js";
+import { router as serviceGroupRoutes } from "./modules/service-groups/service-groups_routes.js";
 
 const DEFAULT_PORT = 3000;
 
@@ -20,11 +22,11 @@ app.use(cors());
 app.use("/uploads", express.static("uploads"));
 
 // Routes
-// app.use(require("./routes/category_routes"));
 app.use(authRoutes);
 app.use(serviceRoutes);
 app.use(bookingRoutes);
-// app.use(require("./routes/paypal_routes"));
+app.use(serviceCatalogRoutes);
+app.use(serviceGroupRoutes);
 
 console.log("Args:", process.argv);
 
