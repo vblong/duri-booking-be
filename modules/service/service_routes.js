@@ -1,25 +1,32 @@
 import express from "express";
-import {
-  authorizeRoles,
-  authenticateToken,
-} from "../../helper/authentication.js";
-import { pool } from "../../db/db.js";
-import { upload } from "../../helper/fileUpload.js";
-import { uploadsFolder } from "../../environment.js";
 import fs from "fs";
+import { pool } from "../../db/db.js";
+import { Service } from "../../db/model_registry.js";
+import { uploadsFolder } from "../../environment.js";
+import {
+  authenticateToken,
+  authorizeRoles,
+} from "../../helper/authentication.js";
+import {
+  endpointBadRequest,
+  endpointError,
+} from "../../helper/endpoint_helper.js";
+import { upload } from "../../helper/fileUpload.js";
 
 export const router = express.Router();
-// Services CRUD Get All
+
+// Get by service group id
 router.get(
   "/services",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      const [services] = await pool.execute("SELECT * FROM services");
-      res.json(services);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
+      const { serviceGroupId } = req.query;
+      const services = await Service.findAll({ where: { serviceGroupId } });
+      return res.json(services);
+    } catch (err) {
+      return endpointError(res, err);
     }
   }
 );
@@ -32,14 +39,13 @@ router.get(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const [rows] = await pool.execute("SELECT * FROM services WHERE id = ?", [
+      const [rows] = await pool.execute("SELECT * FROM service WHERE id = ?", [
         id,
       ]);
-      if (rows.length === 0)
-        return res.status(404).json({ error: "Service not found" });
+      if (rows.length === 0) return endpointBadRequest(res, "Not found");
       res.json(rows[0]);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      return endpointError(res, error);
     }
   }
 );
@@ -53,14 +59,14 @@ router.post(
     try {
       const { categoryId } = req.body;
       const [rows] = await pool.execute(
-        "SELECT * FROM services WHERE categoryId = ?",
+        "SELECT * FROM service WHERE categoryId = ?",
         [categoryId]
       );
       // if (rows.length === 0)
       //   return res.status(404).json({ error: "Service not found" });
       res.json(rows[0] ?? []);
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      return endpointError(res, error);
     }
   }
 );
@@ -111,7 +117,7 @@ router.post(
         categoryId,
       });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      return endpointError(res, error);
     }
   }
 );
@@ -171,7 +177,7 @@ router.put(
         return res.status(404).json({ error: "Service not found" });
       res.json({ message: "Service updated successfully" });
     } catch (error) {
-      res.status(400).json({ error: error.message });
+      return endpointError(res, error);
     }
   }
 );
@@ -207,7 +213,7 @@ router.delete(
         return res.status(404).json({ error: "Service not found" });
       res.json({ message: "Service deleted successfully" });
     } catch (error) {
-      res.status(500).json({ error: error.message });
+      return endpointError(res, error);
     }
   }
 );
@@ -263,7 +269,6 @@ router.post("/services/get-by-studio", async (req, res) => {
     });
     return res.status(200).json({ results });
   } catch (error) {
-    console.log("Get by studio error:", error);
-    res.status(500).json({ message: "Internal server error" });
+    return endpointError(res, error);
   }
 });

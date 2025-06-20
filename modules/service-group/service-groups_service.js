@@ -3,7 +3,7 @@ import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
-import { isServiceCatalogExisted } from "../service-catalogs/service_catalog_service.js";
+import { isServiceCatalogExisted } from "../service-catalog/service_catalog_service.js";
 
 export async function getServiceGroupsByServiceCatalogId(serviceCatalogId) {
   try {

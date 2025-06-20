@@ -1,18 +1,20 @@
-import "./env.js";
-import express from "express";
 import bodyParser from "body-parser";
 import cors from "cors";
+import express from "express";
 import { initializeDatabase } from "./db/db.js";
+import "./env.js";
 
+import { registerModels } from "./db/model_registry.js";
+import { syncDB } from "./db/sequelize.js";
+import { router as serviceCatalogRoutes } from "./modules/service-catalog/services_catalog_routes.js";
+import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
+import { router as serviceRoutes } from "./modules/service/service_routes.js";
 import { router as authRoutes } from "./routes/auth_routes.js";
-import { router as serviceRoutes } from "./modules/services/service_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
-import { router as serviceCatalogRoutes } from "./modules/service-catalogs/services_catalog_routes.js";
-import { router as serviceGroupRoutes } from "./modules/service-groups/service-groups_routes.js";
-
-const DEFAULT_PORT = 3000;
+import { router as serviceExtraRoutes } from "./modules/service-extra/service_extra.routes.js";
 
 // Initialize Express App
+const DEFAULT_PORT = 3000;
 const app = express();
 const port = process.env.PORT || DEFAULT_PORT;
 
@@ -27,9 +29,15 @@ app.use(serviceRoutes);
 app.use(bookingRoutes);
 app.use(serviceCatalogRoutes);
 app.use(serviceGroupRoutes);
+app.use(serviceExtraRoutes);
 
 console.log("Args:", process.argv);
 
+// Database
+registerModels();
+syncDB();
+
+// EXPRESS
 app.get("/helloworld", async (req, res) => {
   return res.status(200).json({ message: "Helloworld v1" });
 });
@@ -46,6 +54,6 @@ app.get("/users", async (req, res) => {
 
 // Sync Database and Start Server
 app.listen(port, "127.0.0.1", async () => {
-  await initializeDatabase();
+  await initializeDatabase(); // todo deprecated this
   console.log(`Server is running on http://127.0.0.1:${port}`);
 });
