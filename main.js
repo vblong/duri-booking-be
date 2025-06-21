@@ -1,8 +1,8 @@
+import "./env.js";
 import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
 import { initializeDatabase } from "./db/db.js";
-import "./env.js";
 
 import { registerModels } from "./db/model_registry.js";
 import { syncDB } from "./db/sequelize.js";
