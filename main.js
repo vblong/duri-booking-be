@@ -1,4 +1,4 @@
-import "./env.js";
+import "./env.js"; // Make sure this line is always at the top
 import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
