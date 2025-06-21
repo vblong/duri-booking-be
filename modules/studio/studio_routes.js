@@ -1,0 +1,100 @@
+import express from "express";
+import {
+  authenticateToken,
+  authorizeRoles,
+} from "../../helper/authentication.js";
+import {
+  endpointBadRequest,
+  endpointError,
+  endpointSuccess,
+} from "../../helper/endpoint_helper.js";
+import { Studio } from "../../db/model_registry.js";
+import { v4 as uuidv4 } from "uuid";
+import { canAccountEditStudio } from "./studio_service.js";
+
+export const router = express.Router();
+
+// get by createdBy
+router.get(
+  "/studio",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      console.log("my id is", req.user);
+      if (!req?.user?.id) return endpointBadRequest(res, "createdBy not found");
+      const createdBy = req.user.id;
+      const studios = await Studio.findAll({ where: { createdBy } });
+      return res.json(studios);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// create
+router.post(
+  "/studio",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const data = {
+        ...req.body,
+        id: uuidv4(), // Ensure ID is UUID
+      };
+      const studio = await Studio.create(data);
+      return res.json(studio);
+    } catch (error) {
+      return endpointError(res, error);
+    }
+  }
+);
+
+// update
+router.put(
+  "/studio/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      if (!req.user) return endpointBadRequest(res, "User not found");
+
+      const studio = await Studio.findByPk(req.params.id);
+      if (!studio) {
+        return endpointBadRequest(res, "Not found");
+      }
+
+      const canEdit = await canAccountEditStudio(req.user.id, req.params.id);
+      if (!canEdit) return endpointBadRequest(res, "Not studio owner");
+
+      await studio.update(req.body);
+      res.json(studio);
+    } catch (error) {
+      return endpointError(res, error);
+    }
+  }
+);
+
+// delete
+router.delete(
+  "/studio/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      if (!req.user) return endpointBadRequest(res, "User not found");
+
+      const studio = await Studio.findByPk(req.params.id);
+      if (!studio) return endpointBadRequest(res, "Not found");
+
+      const canEdit = await canAccountEditStudio(req.user.id, req.params.id);
+      if (!canEdit) return endpointBadRequest(res, "Not studio owner");
+
+      await studio.destroy();
+      return res.json({ message: "Deleted successfully" });
+    } catch (error) {
+      return endpointError(res, error);
+    }
+  }
+);
