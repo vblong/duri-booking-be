@@ -1,6 +1,9 @@
 import mysql from "mysql2/promise";
 
 console.log(`Connect DB at environment ${process.env.ENVIRONMENT_NAME}`);
+console.log("hoi cham 1", process.env.DB_HOST);
+console.log("hoi cham 2", process.env.DB_USER);
+console.log("hoi cham 3", process.env.DB_PASSWORD);
 export const pool = mysql.createPool({
   host: process.env.DB_HOST, // Replace with your MySQL host
   user: process.env.DB_USER, // Replace with your MySQL username
