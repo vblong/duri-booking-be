@@ -7,6 +7,7 @@ export function defineService(sequelize) {
       id: { type: DataTypes.CHAR(36), primaryKey: true },
       name: { type: DataTypes.STRING, allowNull: false },
       description: { type: DataTypes.TEXT },
+      image: { type: DataTypes.STRING },
       price: { type: DataTypes.FLOAT, allowNull: false },
       durationInMinutes: { type: DataTypes.INTEGER, allowNull: false },
       sortOrder: { type: DataTypes.INTEGER, defaultValue: 0 },

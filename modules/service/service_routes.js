@@ -1,17 +1,24 @@
 import express from "express";
-import fs from "fs";
+import { v4 as uuidv4 } from "uuid";
 import { pool } from "../../db/db.js";
 import { Service } from "../../db/model_registry.js";
-import { uploadsFolder } from "../../environment.js";
 import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
 import {
   endpointBadRequest,
+  endpointBoolean,
   endpointError,
 } from "../../helper/endpoint_helper.js";
 import { upload } from "../../helper/fileUpload.js";
+import {
+  changeServiceImage,
+  createService,
+  deleteService,
+  getServiceById,
+  updateService,
+} from "./service_service.js";
 
 export const router = express.Router();
 
@@ -39,37 +46,34 @@ router.get(
   async (req, res) => {
     try {
       const { id } = req.params;
-      const [rows] = await pool.execute("SELECT * FROM service WHERE id = ?", [
-        id,
-      ]);
-      if (rows.length === 0) return endpointBadRequest(res, "Not found");
-      res.json(rows[0]);
+      const service = await getServiceById(id);
+      return res.json(service);
     } catch (error) {
       return endpointError(res, error);
     }
   }
 );
 
-// Get by category id
-router.post(
-  "/get-services-by-category",
-  authenticateToken,
-  authorizeRoles(["admin", "manager"]),
-  async (req, res) => {
-    try {
-      const { categoryId } = req.body;
-      const [rows] = await pool.execute(
-        "SELECT * FROM service WHERE categoryId = ?",
-        [categoryId]
-      );
-      // if (rows.length === 0)
-      //   return res.status(404).json({ error: "Service not found" });
-      res.json(rows[0] ?? []);
-    } catch (error) {
-      return endpointError(res, error);
-    }
-  }
-);
+// Get by category id // deprecated
+// router.post(
+//   "/get-services-by-category",
+//   authenticateToken,
+//   authorizeRoles(["admin", "manager"]),
+//   async (req, res) => {
+//     try {
+//       const { categoryId } = req.body;
+//       const [rows] = await pool.execute(
+//         "SELECT * FROM service WHERE categoryId = ?",
+//         [categoryId]
+//       );
+//       // if (rows.length === 0)
+//       //   return res.status(404).json({ error: "Service not found" });
+//       res.json(rows[0] ?? []);
+//     } catch (error) {
+//       return endpointError(res, error);
+//     }
+//   }
+// );
 
 // Create
 router.post(
@@ -79,105 +83,53 @@ router.post(
   upload.single("image"),
   async (req, res) => {
     try {
-      const {
-        name,
-        description,
-        price,
-        duration,
-        type,
-        parentServiceId,
-        categoryId,
-      } = req.body;
-      const userId = req.user.id;
-      const image = req.file ? `/uploads/${req.file.filename}` : null;
-
-      const [result] = await pool.execute(
-        "INSERT INTO services (id, name, description, image, price, duration, type, parentServiceId, categoryId, createdAt, updatedAt, createdBy) VALUES (UUID(), ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW(), ?)",
-        [
-          name,
-          description,
-          image,
-          price,
-          duration,
-          type,
-          parentServiceId || null,
-          categoryId,
-          userId,
-        ]
-      );
-      res.status(201).json({
-        id: result.insertId,
-        name,
-        description,
-        image,
-        price,
-        duration,
-        type,
-        parentServiceId,
-        categoryId,
-      });
+      const input = {
+        ...req.body,
+        id: req.fileUuid ?? uuidv4(),
+        image: req?.file?.filename ?? null,
+        createdBy: req.user.id,
+      };
+      const result = await createService(input);
+      return endpointBoolean(res, result);
     } catch (error) {
       return endpointError(res, error);
     }
   }
 );
 
+// update
 router.put(
   "/services/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      console.log("ehem", req.body);
+      const { id } = req.params;
+      const input = { ...req.body, id: id };
+      const result = await updateService(input);
+      return endpointBoolean(res, result);
+    } catch (error) {
+      return endpointError(res, error);
+    }
+  }
+);
+
+//  update image
+router.post(
+  "/service-image/:id",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   upload.single("image"),
   async (req, res) => {
     try {
       const { id } = req.params;
-      const {
-        name,
-        description,
-        price,
-        duration,
-        type,
-        parentServiceId,
-        categoryId,
-      } = req.body;
-      const image = req.file ? `/uploads/${req.file.filename}` : null;
-
-      // Retrieve the current image to delete it if updated
-      const [rows] = await pool.execute(
-        "SELECT image FROM services WHERE id = ?",
-        [id]
-      );
-      if (rows.length === 0)
-        return res.status(404).json({ error: "Service not found" });
-      const currentImage = rows[0].image;
-
-      if (currentImage && image !== currentImage) {
-        // const imagePath = path.resolve(__dirname, currentImage);
-        const imagePath = `${uploadsFolder}\\${currentImage}`;
-        fs.unlink(imagePath, (err) => {
-          if (err) console.error("Error deleting old image:", err.message);
-        });
-      }
-
-      const [result] = await pool.execute(
-        "UPDATE services SET name = ?, description = ?, image = ?, price = ?, duration = ?, type = ?, parentServiceId = ?, categoryId = ?, updatedAt = NOW() WHERE id = ?",
-        [
-          name,
-          description,
-          image,
-          price,
-          duration,
-          type,
-          parentServiceId || null,
-          categoryId,
-          id,
-        ]
-      );
-
-      if (result.affectedRows === 0)
-        return res.status(404).json({ error: "Service not found" });
-      res.json({ message: "Service updated successfully" });
-    } catch (error) {
-      return endpointError(res, error);
+      if (!req?.file?.filename)
+        return endpointBadRequest(res, "File must be provided");
+      const result = await changeServiceImage(id, req?.file?.filename);
+      return endpointBoolean(res, result);
+    } catch (err) {
+      return endpointError(res, err);
     }
   }
 );
@@ -189,29 +141,8 @@ router.delete(
   async (req, res) => {
     try {
       const { id } = req.params;
-
-      // Retrieve the current image to delete it
-      const [rows] = await pool.execute(
-        "SELECT image FROM services WHERE id = ?",
-        [id]
-      );
-      if (rows.length === 0)
-        return res.status(404).json({ error: "Service not found" });
-      const currentImage = rows[0].image;
-
-      if (currentImage) {
-        const imagePath = `${uploadsFolder}\\${currentImage}`;
-        fs.unlink(imagePath, (err) => {
-          if (err) console.error("Error deleting image:", err.message);
-        });
-      }
-
-      const [result] = await pool.execute("DELETE FROM services WHERE id = ?", [
-        id,
-      ]);
-      if (result.affectedRows === 0)
-        return res.status(404).json({ error: "Service not found" });
-      res.json({ message: "Service deleted successfully" });
+      const result = await deleteService(id);
+      return endpointBoolean(res, result);
     } catch (error) {
       return endpointError(res, error);
     }

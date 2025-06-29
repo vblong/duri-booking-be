@@ -1,4 +1,6 @@
 import Sequelize from "sequelize";
+import { Umzug, SequelizeStorage } from "umzug";
+import { pathToFileURL } from "url";
 
 export const sequelize = new Sequelize(
   process.env.DB_NAME,
@@ -12,4 +14,41 @@ export const sequelize = new Sequelize(
 
 export async function syncDB() {
   await sequelize.sync();
+}
+
+const umzug = new Umzug({
+  migrations: {
+    glob: "./migrations/*.js",
+    resolve: ({ name, path, context }) => ({
+      name,
+      up: async () => {
+        const migration = await import(pathToFileURL(path).href);
+        return migration.up(context, Sequelize);
+      },
+      down: async () => {
+        const migration = await import(pathToFileURL(path).href);
+        return migration.down(context, Sequelize);
+      },
+    }),
+  },
+  context: sequelize.getQueryInterface(),
+  storage: new SequelizeStorage({ sequelize }),
+  logger: console,
+});
+
+export async function runMigrations() {
+  try {
+    await sequelize.authenticate();
+    console.log("Database connected.");
+
+    const migrations = await umzug.up();
+    console.log(
+      "Migrations run:",
+      migrations.map((m) => m.name)
+    );
+    return Promise.resolve(true);
+  } catch (err) {
+    console.error("Migration error:", err);
+    return Promise.reject(new Error("Migration failed"));
+  }
 }

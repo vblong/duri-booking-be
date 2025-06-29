@@ -5,7 +5,7 @@ import express from "express";
 import { initializeDatabase } from "./db/db.js";
 
 import { registerModels } from "./db/model_registry.js";
-import { syncDB } from "./db/sequelize.js";
+import { runMigrations, syncDB } from "./db/sequelize.js";
 import { router as serviceCatalogRoutes } from "./modules/service-catalog/services_catalog_routes.js";
 import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
@@ -54,8 +54,14 @@ app.get("/users", async (req, res) => {
   }
 });
 
-// Sync Database and Start Server
-app.listen(port, "127.0.0.1", async () => {
-  await initializeDatabase(); // todo deprecated this
-  console.log(`Server is running on http://127.0.0.1:${port}`);
-});
+try {
+  await runMigrations();
+
+  // Sync Database and Start Server
+  app.listen(port, "127.0.0.1", async () => {
+    await initializeDatabase(); // todo deprecated this
+    console.log(`Server is running on http://127.0.0.1:${port}`);
+  });
+} catch (err) {
+  console.error(`Failed to start Duri Booking`, err);
+}

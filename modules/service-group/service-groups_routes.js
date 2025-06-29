@@ -1,18 +1,23 @@
 import express from "express";
+import { v4 as uuidv4 } from "uuid";
 import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
 import {
-  createServicegroup,
-  deleteServiceGroup,
-  getServiceGroupsByServiceCatalogId,
-  updateServiceGroup,
-} from "./service-groups_service.js";
-import {
+  endpointBadRequest,
   endpointBoolean,
   endpointError,
 } from "../../helper/endpoint_helper.js";
+import { upload } from "../../helper/fileUpload.js";
+import {
+  changeServiceGroupImage,
+  createServicegroup,
+  deleteServiceGroup,
+  getServiceGroup,
+  getServiceGroupsByServiceCatalogId,
+  updateServiceGroup,
+} from "./service-groups_service.js";
 
 export const router = express.Router();
 
@@ -37,14 +42,34 @@ router.get(
 );
 
 // get by id
+router.get(
+  "/service-groups/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const serviceGroup = await getServiceGroup(id);
+      return res.json(serviceGroup);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
 
 // create
 router.post(
   "/service-groups",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  upload.single("image"),
   async (req, res) => {
-    const input = { ...req.body, createdBy: req.user.id };
+    const input = {
+      ...req.body,
+      id: req.fileUuid ?? uuidv4(),
+      image: req?.file?.filename ?? null,
+      createdBy: req.user.id,
+    };
     try {
       const result = await createServicegroup(input);
       return endpointBoolean(res, result);
@@ -64,6 +89,26 @@ router.put(
       const { id } = req.params;
       const input = { ...req.body, id: id };
       const result = await updateServiceGroup(input);
+      return endpointBoolean(res, result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// update image
+router.post(
+  "/service-groups-image/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  upload.single("image"),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!req?.file?.filename)
+        return endpointBadRequest(res, "File must be provided");
+
+      const result = await changeServiceGroupImage(id, req?.file?.filename);
       return endpointBoolean(res, result);
     } catch (err) {
       return endpointError(res, err);

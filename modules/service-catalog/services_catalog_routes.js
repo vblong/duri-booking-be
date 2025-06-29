@@ -10,6 +10,10 @@ import {
   getServiceCatalogsByStudioId,
   updateServiceCatalog,
 } from "./service_catalog_service.js";
+import {
+  endpointBadRequest,
+  endpointError,
+} from "../../helper/endpoint_helper.js";
 
 export const router = express.Router();
 
@@ -51,13 +55,14 @@ router.post(
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
-    const input = { ...req.body, createdBy: req.user.id };
-    const result = await createServiceCatalog(input);
-    if (result) {
-      res.status(200);
-      return;
+    try {
+      const input = { ...req.body, createdBy: req.user.id };
+      const result = await createServiceCatalog(input);
+      if (!result) return endpointBadRequest(res, "Cannot create");
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
     }
-    res.status(500);
   }
 );
 
@@ -68,13 +73,15 @@ router.put(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     const { id } = req.params;
-    const input = { ...req.body, id: id };
-    const result = await updateServiceCatalog(input);
-    if (result) {
-      res.status(200);
-      return;
+    try {
+      const input = { ...req.body, id: id };
+      const result = await updateServiceCatalog(input);
+
+      if (!result) return endpointBadRequest(res, "Cannot update");
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
     }
-    res.status(500);
   }
 );
 
