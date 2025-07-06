@@ -16,6 +16,16 @@ export function defineServiceExtra(sequelize) {
       sortOrder: { type: DataTypes.INTEGER, defaultValue: 0 },
       createdBy: { type: DataTypes.CHAR(36) },
       serviceId: { type: DataTypes.CHAR(36), allowNull: false },
+      enabled: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+      internal: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
     },
     {
       tableName: "serviceExtra",

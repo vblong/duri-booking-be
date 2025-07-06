@@ -1,3 +1,4 @@
+import { Op } from "sequelize";
 import { Service } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
@@ -29,7 +30,6 @@ export async function createService(input) {
     let error;
     error =
       isStringError(name, "name") ||
-      isStringError(description, "description") ||
       isPositiveNumberError(price, "price") ||
       isPositiveNumberError(sortOrder, "sortOrder") ||
       isPositiveNumberError(durationInMinutes, "durationInMinutes") ||
@@ -53,8 +53,7 @@ export async function updateService(input) {
       input;
     const error =
       isStringError(id, "id") ||
-      isStringError(name, "name") ||
-      isStringError(description, "description") ||
+      isStringError(name, "name") ||      
       isPositiveNumberError(sortOrder, "sortOrder") ||
       isPositiveNumberError(price, "price") ||
       isPositiveNumberError(durationInMinutes, "durationInMinutes");
@@ -105,6 +104,26 @@ export async function isServiceExisted(id) {
   try {
     const service = await Service.findByPk(id);
     return Promise.resolve(service ? true : false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function getServicesTotalPriceAndDuration(serviceIds) {
+  try {
+    const entries = await Service.findAll({
+      where: {
+        id: {
+          [Op.in]: serviceIds,
+        },
+      },
+    });
+    let totalPrice = entries.reduce((acc, curr) => acc + curr.price, 0);
+    let totalDuration = entries.reduce(
+      (acc, curr) => acc + curr.durationInMinutes,
+      0
+    );
+    return { totalPrice, totalDuration };
   } catch (err) {
     return Promise.reject(new Error(err));
   }

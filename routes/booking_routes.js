@@ -10,6 +10,8 @@ import {
   sendBookingEditConfirmation,
   sendBookingEditConfirmationAdmin,
 } from "../helper/mailSender.js";
+import { endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
+import { create } from "../modules/booking/booking_service.js";
 
 export const router = express.Router();
 
@@ -104,6 +106,21 @@ router.post("/available-timeslots", async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+router.post(
+  "/make-booking-admin",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const input = { ...req.body };
+      const result = await create(input, true);
+      return endpointBoolean(res, result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
 
 router.post("/make-booking", async (req, res) => {
   try {

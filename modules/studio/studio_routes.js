@@ -21,7 +21,6 @@ router.get(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      console.log("my id is", req.user);
       if (!req?.user?.id) return endpointBadRequest(res, "createdBy not found");
       const createdBy = req.user.id;
       const studios = await Studio.findAll({ where: { createdBy } });

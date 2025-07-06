@@ -1,5 +1,5 @@
 import { defineBookingService } from "../modules/booking-service/booking_service_model.js";
-import { defineBooking } from "../modules/booking/bookig_model.js";
+import { defineBooking } from "../modules/booking/booking_model.js";
 import { defineEmployeeService } from "../modules/employee_service/employee_service_model.js";
 import { defineServiceCatalog } from "../modules/service-catalog/service_catalog_model.js";
 import { defineServiceGroup } from "../modules/service-group/service_group_model.js";
@@ -8,6 +8,8 @@ import { defineService } from "../modules/service/service_model.js";
 import { defineStudio } from "../modules/studio/studio_model.js";
 import { defineUser } from "../modules/user/user_model.js";
 import { sequelize } from "./sequelize.js";
+import { defineStudioEmployee } from "../modules/studio-employee/studio-employee.model.js";
+import { defineBookingType } from "../modules/booking-type/booking-type.model.js";
 
 export let User = null;
 export let Studio = null;
@@ -15,9 +17,11 @@ export let ServiceCatalog = null;
 export let ServiceGroup = null;
 export let Service = null;
 export let Booking = null;
+export let BookingType = null;
 export let BookingService = null;
 export let EmployeeService = null;
 export let ServiceExtra = null;
+export let StudioEmployee = null;
 
 export function registerModels() {
   User = defineUser(sequelize);
@@ -28,7 +32,9 @@ export function registerModels() {
   Booking = defineBooking(sequelize);
   BookingService = defineBookingService(sequelize);
   EmployeeService = defineEmployeeService(sequelize);
+  StudioEmployee = defineStudioEmployee(sequelize);
   ServiceExtra = defineServiceExtra(sequelize);
+  BookingType = defineBookingType(sequelize);
 
   // Associations
   User.hasMany(Studio, { foreignKey: "createdBy" });

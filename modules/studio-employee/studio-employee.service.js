@@ -1,0 +1,80 @@
+import { Op } from "sequelize";
+import { StudioEmployee, User } from "../../db/model_registry.js";
+
+export async function getEmployees(studioId) {
+  try {
+    const relationships = await StudioEmployee.findAll({
+      where: { studioId: studioId },
+    });
+    const employeeIds = relationships.map((se) => se.employeeId);
+    const employees = await User.findAll({
+      where: {
+        id: {
+          [Op.in]: employeeIds,
+        },
+      },
+    });
+    return Promise.resolve(employees);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function isEmployeeInStudio(employeeId, studioId) {
+  try {
+    const relationship = await StudioEmployee.findAll({
+      where: {
+        studioId: studioId,
+        employeeId: employeeId,
+      },
+    });
+    if (relationship.length) return Promise.resolve(true);
+    return Promise.resolve(false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function insertEmployee(employeeId, studioId) {
+  try {
+    if (await isEmployeeInStudio(employeeId, studioId))
+      return Promise.reject(new Error("Already assigned"));
+
+    const newRelationShip = await StudioEmployee.create({
+      employeeId: employeeId,
+      studioId: studioId,
+    });
+    return Promise.resolve(newRelationShip);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function removeEmployee(employeeId, studioId) {
+  try {
+    const relationShip = await StudioEmployee.findAll({
+      where: {
+        studioId: studioId,
+        employeeId: employeeId,
+      },
+    });
+    if (!relationShip) return Promise.reject(new Error("Not existed"));
+    await relationShip.destroy();
+    return Promise.resolve(true);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function deleteRelationship(id) {
+  try {
+    await StudioEmployee.destroy({
+      where: {
+        id: id,
+      },
+    });
+    return Promise.resolve(true);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}

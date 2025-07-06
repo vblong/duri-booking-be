@@ -11,6 +11,7 @@ export function defineBooking(sequelize) {
       customerPhone: DataTypes.STRING,
       customerNotes: DataTypes.TEXT,
       bookingTime: DataTypes.DATE,
+      bookingEndTime: { type: DataTypes.DATE },
       bookingDurationInMinutes: DataTypes.INTEGER,
       bookingTotalPrice: DataTypes.INTEGER,
       paymentType: DataTypes.STRING,
@@ -23,6 +24,7 @@ export function defineBooking(sequelize) {
       updatedAt: DataTypes.DATE,
       createdBy: DataTypes.CHAR(36),
       employeeId: DataTypes.CHAR(36),
+      enabled: { type: DataTypes.BOOLEAN, defaultValue: true },
     },
     {
       tableName: "booking",

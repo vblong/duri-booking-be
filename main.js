@@ -11,8 +11,10 @@ import { router as serviceGroupRoutes } from "./modules/service-group/service-gr
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
 import { router as authRoutes } from "./routes/auth_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
+import { router as bookingTypeRoutes } from "./modules/booking-type/booking-type.routes.js";
 import { router as serviceExtraRoutes } from "./modules/service-extra/service_extra.routes.js";
 import { router as studioRoutes } from "./modules/studio/studio_routes.js";
+import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio-employee.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -32,6 +34,8 @@ app.use(serviceCatalogRoutes);
 app.use(serviceGroupRoutes);
 app.use(serviceExtraRoutes);
 app.use(studioRoutes);
+app.use(studioEmployeeRoutes);
+app.use(bookingTypeRoutes);
 
 console.log("Args:", process.argv);
 

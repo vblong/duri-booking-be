@@ -54,27 +54,6 @@ router.get(
   }
 );
 
-// Get by category id // deprecated
-// router.post(
-//   "/get-services-by-category",
-//   authenticateToken,
-//   authorizeRoles(["admin", "manager"]),
-//   async (req, res) => {
-//     try {
-//       const { categoryId } = req.body;
-//       const [rows] = await pool.execute(
-//         "SELECT * FROM service WHERE categoryId = ?",
-//         [categoryId]
-//       );
-//       // if (rows.length === 0)
-//       //   return res.status(404).json({ error: "Service not found" });
-//       res.json(rows[0] ?? []);
-//     } catch (error) {
-//       return endpointError(res, error);
-//     }
-//   }
-// );
-
 // Create
 router.post(
   "/services",

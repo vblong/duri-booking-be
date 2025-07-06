@@ -141,7 +141,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     if (error) {
       console.log("Error:", error);
     } else {
-      console.log("Email sent:", info.response);
+      console.log(`Email sent to ${recipientEmail}:`, info.response);
     }
   });
 }
@@ -184,7 +184,7 @@ export function sendBookingConfirmationEmailAdmin(
     if (error) {
       console.log("Error:", error);
     } else {
-      console.log("Email sent:", info.response);
+      console.log(`Email sent to ${recipientEmail}:`, info.response);
     }
   });
 }

@@ -1,0 +1,35 @@
+import { DataTypes } from "sequelize";
+import { Studio, User } from "../../db/model_registry.js";
+
+export function defineStudioEmployee(sequelize) {
+  return sequelize.define(
+    "StudioEmployee",
+    {
+      id: {
+        type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
+        allowNull: false,
+        primaryKey: true,
+      },
+      studioId: {
+        type: DataTypes.CHAR(36),
+        allowNull: false,
+        references: {
+          model: Studio,
+          key: "id",
+        },
+        onDelete: "CASCADE",
+      },
+      employeeId: {
+        type: DataTypes.CHAR(36),
+        allowNull: false,
+        references: {
+          model: User,
+          key: "id",
+        },
+        onDelete: "CASCADE",
+      },
+    },
+    { tableName: "studio_employee", timestamps: true }
+  );
+}
