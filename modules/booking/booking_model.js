@@ -1,4 +1,5 @@
 import { DataTypes } from "sequelize";
+import { BookingType } from "../../db/model_registry.js";
 
 export function defineBooking(sequelize) {
   return sequelize.define(
@@ -24,7 +25,16 @@ export function defineBooking(sequelize) {
       updatedAt: DataTypes.DATE,
       createdBy: DataTypes.CHAR(36),
       employeeId: DataTypes.CHAR(36),
-      enabled: { type: DataTypes.BOOLEAN, defaultValue: true },
+      enabled: { type: DataTypes.BOOLEAN, defaultValue: true }, // deprecated
+      bookingTypeId: {
+        type: DataTypes.UUID,
+        allowNull: false,
+        references: {
+          model: BookingType,
+          key: "id",
+        },
+        onDelete: "CASCADE",
+      },
     },
     {
       tableName: "booking",

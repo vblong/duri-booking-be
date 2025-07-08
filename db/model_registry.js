@@ -29,12 +29,12 @@ export function registerModels() {
   ServiceCatalog = defineServiceCatalog(sequelize);
   ServiceGroup = defineServiceGroup(sequelize);
   Service = defineService(sequelize);
+  BookingType = defineBookingType(sequelize);
   Booking = defineBooking(sequelize);
   BookingService = defineBookingService(sequelize);
   EmployeeService = defineEmployeeService(sequelize);
   StudioEmployee = defineStudioEmployee(sequelize);
   ServiceExtra = defineServiceExtra(sequelize);
-  BookingType = defineBookingType(sequelize);
 
   // Associations
   User.hasMany(Studio, { foreignKey: "createdBy" });

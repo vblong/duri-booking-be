@@ -12,3 +12,12 @@ export async function getBookingTypes(studioId) {
     return Promise.reject(new Error(err));
   }
 }
+
+export async function getBookingTypeById(id) {
+  try {
+    const bookingType = await BookingType.findByPk(id);
+    return Promise.resolve(bookingType);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}

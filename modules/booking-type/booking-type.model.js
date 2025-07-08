@@ -12,6 +12,14 @@ export function defineBookingType(sequelize) {
         primaryKey: true,
       },
       name: { type: DataTypes.STRING },
+      flexibleTime: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+      },
+      internal: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
+      },
       studioId: {
         type: DataTypes.CHAR(36),
         allowNull: false,

@@ -12,6 +12,12 @@ import {
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getServicesTotalPriceAndDuration } from "../service/service_service.js";
 import { getById } from "../user/user_service.js";
+import { getBookingTypeById } from "../booking-type/booking-type.service.js";
+import {
+  date2DBString,
+  date2GermanString,
+  germanString2Date,
+} from "../../helper/date_helper.js";
 export async function create(input, adminOverride) {
   try {
     const {
@@ -20,22 +26,43 @@ export async function create(input, adminOverride) {
       phone,
       notes,
       bookingTime,
+      bookingEndTime,
       customerId,
       serviceIds,
       employeeId,
+      bookingTypeId,
+      sendEmail,
     } = input;
-    console.log("input is", input);
+    const bookingType = await getBookingTypeById(bookingTypeId);
+    const flexibleTime = bookingType?.flexibleTime;
+    const internal = bookingType?.internal;
+
+    // Input validation
     let error =
-      isStringError(name, "name") ||
-      isStringError(email, "email") ||
-      isStringError(phone, "phone") ||
-      isStringError(notes, "notes") ||
-      isStringError(phone, "phone") ||
       isStringError(bookingTime, "bookingTime") ||
-      isArrayError(serviceIds, "serviceIds") ||
-      isStringError(employeeId, "employeeId");
+      isStringError(employeeId, "employeeId") ||
+      isStringError(bookingTypeId, "bookingTypeId");
+
+    if (!error) {
+      if (flexibleTime) {
+        error =
+          isStringError(name, "name") ||
+          isStringError(bookingEndTime, "bookingEndTime");
+      } else error = isArrayError(serviceIds, "serviceIds");
+
+      if (internal) error = isStringError(bookingEndTime, "bookingEndTime");
+    }
 
     if (error) return Promise.reject(new Error(error));
+
+    // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
+    if (bookingEndTime) {
+      const startTime = germanString2Date(bookingTime);
+      const endTime = germanString2Date(bookingEndTime);
+      if (endTime <= startTime) {
+        return Promise.reject(new Error("bookingEndTime must be larger than bookingTime"));
+      }
+    }
 
     const employee = await getById(employeeId);
     if (!employee) {
@@ -44,12 +71,23 @@ export async function create(input, adminOverride) {
 
     const { totalPrice, totalDuration } =
       await getServicesTotalPriceAndDuration(serviceIds);
-    // // Compute total duration
+    // Compute total duration
 
-    const startTime = new Date(`${bookingTime}Z`);
-    const endTime = new Date(startTime);
-    endTime.setMinutes(startTime.getMinutes() + totalDuration);
+    const startTime = germanString2Date(bookingTime);
 
+    let endTime = germanString2Date(bookingTime);
+    if (flexibleTime) {
+      endTime = germanString2Date(bookingEndTime);
+    } else {
+      endTime.setMinutes(startTime.getMinutes() + totalDuration);
+    }
+
+    // Recalculate totalDuration if serviceIds is empty but endTime is provided
+    let finalTotalDuration = totalDuration;
+    if ((!serviceIds || serviceIds.length === 0) && bookingEndTime) {
+      const timeDifferenceMs = endTime.getTime() - startTime.getTime();
+      finalTotalDuration = Math.round(timeDifferenceMs / (1000 * 60)); // Convert to minutes
+    }
     const generatedBookingId = uuidv4();
 
     if (!adminOverride) {
@@ -63,42 +101,45 @@ export async function create(input, adminOverride) {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: startTime.toISOString().slice(0, 19).replace("T", " "),
-      bookingDurationInMinutes: totalDuration,
+      bookingTime: date2DBString(startTime),
+      bookingEndTime: date2DBString(endTime),
+      bookingDurationInMinutes: finalTotalDuration,
       bookingTotalPrice: totalPrice,
       paymentType: "Vor Ort",
       paymentStatus: "pending",
       employeeId: employeeId,
+      bookingTypeId: bookingTypeId,
     });
 
     await insertBookingService(generatedBookingId, serviceIds);
 
-    const emailBookingObj = {
-      generatedBookingId,
-      name,
-      email,
-      phone,
-      notes,
-      startTime,
-      totalDuration,
-      customerId,
-      employeeId,
-    };
-    sendBookingConfirmationEmail(
-      email,
-      "Thank you for your booking!",
-      emailBookingObj
-    );
-    sendBookingConfirmationEmailAdmin(
-      [
-        employee?.email,
-        process.env.DURI_MANAGER_EMAIL,
-        process.env.DURI_ADMIN_EMAIL,
-      ],
-      "Có lịch hẹn mới!",
-      emailBookingObj
-    );
-
+    if (sendEmail) {
+      const emailBookingObj = {
+        generatedBookingId,
+        name,
+        email,
+        phone,
+        notes,
+        startTime,
+        totalDuration: finalTotalDuration,
+        customerId,
+        employeeId,
+      };
+      sendBookingConfirmationEmail(
+        email,
+        "Thank you for your booking!",
+        emailBookingObj
+      );
+      sendBookingConfirmationEmailAdmin(
+        [
+          employee?.email,
+          process.env.DURI_MANAGER_EMAIL,
+          process.env.DURI_ADMIN_EMAIL,
+        ],
+        "Có lịch hẹn mới!",
+        emailBookingObj
+      );
+    }
     return Promise.resolve(true);
   } catch (err) {
     return Promise.reject(new Error(err));

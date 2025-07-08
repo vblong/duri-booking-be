@@ -12,6 +12,8 @@ import {
 } from "../helper/mailSender.js";
 import { endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
 import { create } from "../modules/booking/booking_service.js";
+import { getBookingTypeById } from "../modules/booking-type/booking-type.service.js";
+import { isStringError } from "../helper/endpoint_validator.js";
 
 export const router = express.Router();
 
@@ -49,7 +51,7 @@ router.post("/available-timeslots", async (req, res) => {
 
     // Fetch existing bookings for the given date
     const [bookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
+      "SELECT bookingTime, bookingEndTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
       [new Date(date).toISOString().split("T")[0]]
     );
     // Generate all possible start times
@@ -67,16 +69,13 @@ router.post("/available-timeslots", async (req, res) => {
     );
     for (let hour = STORE_OPENING_TIME; hour < STORE_CLOSING_TIME; hour++) {
       for (let minute = 0; minute <= 59; minute += interval) {
-        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
-        possibleStartTime.setHours(hour);
-        possibleStartTime.setUTCMinutes(
-          possibleStartTime.getUTCMinutes() + minute
-        );
+        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);        
+        possibleStartTime.setUTCHours(hour);
+        possibleStartTime.setUTCMinutes(minute);
         const possibleEndTime = new Date(possibleStartTime);
         possibleEndTime.setUTCMinutes(
           possibleEndTime.getUTCMinutes() + totalDuration
         );
-
         // Check if slot is available
         const conflicts = bookings.some((booking) => {
           const bookingStart = new Date(`${booking.bookingTime}Z`);
@@ -133,7 +132,18 @@ router.post("/make-booking", async (req, res) => {
       customerId,
       serviceIds,
       employeeId,
+      bookingTypeId
     } = req.body;
+    const bookingType = await getBookingTypeById(bookingTypeId);
+    // Input validation
+    let error =
+      isStringError(bookingTime, "bookingTime") ||
+      isStringError(employeeId, "employeeId") ||
+      isStringError(bookingTypeId, "bookingTypeId");
+
+    if (error) return Promise.reject(new Error(error));
+
+
     if (!name) return res.status(400).json({ error: "Invalid name" });
     if (!email) return res.status(400).json({ error: "Invalid email" });
     if (!phone) return res.status(400).json({ error: "Invalid phone" });
@@ -158,7 +168,7 @@ router.post("/make-booking", async (req, res) => {
       if (index < serviceIds.length - 1) serviceIdsString += ",";
     });
     const [services] = await pool.execute(
-      `SELECT id, durationInMinutes FROM service WHERE id IN (${serviceIdsString})`,
+      `SELECT id, durationInMinutes, price FROM service WHERE id IN (${serviceIdsString})`,
       []
     );
 
@@ -168,6 +178,10 @@ router.post("/make-booking", async (req, res) => {
 
     const totalDuration = services.reduce(
       (sum, service) => sum + service.durationInMinutes,
+      0
+    );
+    const totalPrice = services.reduce(
+      (sum, service) => sum + service.price,
       0
     );
     const startTime = new Date(`${bookingTime}Z`);
@@ -198,7 +212,7 @@ router.post("/make-booking", async (req, res) => {
     // Insert booking
     const generatedBookingId = uuidv4();
     await pool.execute(
-      "INSERT INTO booking (id, customerName, customerEmail, customerPhone, customerNotes, bookingTime, bookingDurationInMinutes, customerId, paymentType, paymentStatus, employeeId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Vor Ort', 'pending', ?)",
+      "INSERT INTO booking (id, customerName, customerEmail, customerPhone, customerNotes, bookingTime, bookingEndTime, bookingDurationInMinutes, bookingTotalPrice, customerId, paymentType, paymentStatus, employeeId, bookingTypeId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Vor Ort', 'pending', ?, ?)",
       [
         generatedBookingId,
         name,
@@ -206,9 +220,12 @@ router.post("/make-booking", async (req, res) => {
         phone,
         notes,
         startTime.toISOString().slice(0, 19).replace("T", " "),
+        endTime.toISOString().slice(0, 19).replace("T", " "),
         totalDuration,
+        totalPrice,
         customerId,
         employeeId,
+        bookingTypeId
       ]
     );
 
