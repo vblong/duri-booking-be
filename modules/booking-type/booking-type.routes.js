@@ -16,8 +16,6 @@ export const router = express.Router();
 // get all
 router.get(
   "/booking-type/:studioId",
-  authenticateToken,
-  authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { studioId } = req.params;
