@@ -49,7 +49,7 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 45</p>
+    <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
@@ -130,7 +130,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     <p>Please note that canceling is possible until 24 hours before your appointment.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 45</p>
+    <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
 
     <p>_________________________</p>
@@ -173,7 +173,7 @@ export function sendBookingConfirmationEmailAdmin(
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 45</p>
+    <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
 
     <p>_________________________</p>
@@ -213,7 +213,7 @@ export function sendBookingEditConfirmation(
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 45</p>
+    <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
@@ -252,7 +252,7 @@ export function sendBookingEditConfirmationAdmin(
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 45</p>
+    <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
