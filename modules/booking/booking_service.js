@@ -1,7 +1,14 @@
+import { col, fn, where } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
-import { Booking } from "../../db/model_registry.js";
+import { Booking, BookingService } from "../../db/model_registry.js";
+import {
+  date2DBString,
+  DBString2Date,
+  germanString2Date,
+} from "../../helper/date_helper.js";
 import { endpointBadRequest } from "../../helper/endpoint_helper.js";
 import {
+  isArrayEmptyError,
   isArrayError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
@@ -10,14 +17,11 @@ import {
   sendBookingConfirmationEmailAdmin,
 } from "../../helper/mailSender.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
-import { getServicesTotalPriceAndDuration } from "../service/service_service.js";
-import { getById } from "../user/user_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
-import {
-  date2DBString,
-  date2GermanString,
-  germanString2Date,
-} from "../../helper/date_helper.js";
+import { getServiceExtrasTotalPriceAndDuration } from "../service-extra/service_extra.service.js";
+import { getServicesTotalPriceAndDuration } from "../service/service_service.js";
+import { getUserById } from "../user/user_service.js";
+
 export async function create(input, adminOverride) {
   try {
     const {
@@ -60,11 +64,13 @@ export async function create(input, adminOverride) {
       const startTime = germanString2Date(bookingTime);
       const endTime = germanString2Date(bookingEndTime);
       if (endTime <= startTime) {
-        return Promise.reject(new Error("bookingEndTime must be larger than bookingTime"));
+        return Promise.reject(
+          new Error("bookingEndTime must be larger than bookingTime")
+        );
       }
     }
 
-    const employee = await getById(employeeId);
+    const employee = await getUserById(employeeId);
     if (!employee) {
       return endpointBadRequest(res, "Can't find employee");
     }
@@ -144,4 +150,159 @@ export async function create(input, adminOverride) {
   } catch (err) {
     return Promise.reject(new Error(err));
   }
+}
+
+export async function createBooking(input) {
+  try {
+    let {
+      name,
+      email,
+      phone,
+      notes,
+      bookingTime,
+      customerId,
+      serviceIds,
+      employeeId,
+      bookingTypeId,
+    } = input;
+
+    let error =
+      isStringError(name, "name") ||
+      isStringError(email, "email") ||
+      isStringError(phone, "phone") ||
+      isStringError(bookingTime, "bookingTime") ||
+      isStringError(employeeId, "employeeId") ||
+      isStringError(bookingTypeId, "bookingTypeId") ||
+      isArrayError(serviceIds, "serviceIds") ||
+      isArrayEmptyError(serviceIds, "serviceIds");
+
+    if (error) return Promise.reject(new Error(error));
+
+    const bookingType = await getBookingTypeById(bookingTypeId);
+    if (bookingType.flexibleTime || bookingType.internal)
+      return Promise.reject(new Error("Bad bookingType"));
+
+    const studioId = bookingType.studioId;
+    serviceIds = [...new Set(serviceIds)];
+    const employee = await getUserById(employeeId);
+    if (!employee) return Promise.reject(new Error("Bad employee"));
+    const servicesData = await getServicesTotalPriceAndDuration(serviceIds);
+    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
+      serviceIds
+    );
+    const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
+    const totalDuration =
+      servicesData.totalDuration + serviceExtrasData.totalDuration;
+    const startTime = DBString2Date(bookingTime);
+    const endTime = DBString2Date(bookingTime);
+    endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+    const bookingTimeConflicted = await isBookingTimeConflict(
+      bookingTime,
+      totalDuration
+    );
+    if (bookingTimeConflicted)
+      return Promise.reject(new Error("Booking time conflicted"));
+    const generatedBookingId = uuidv4();
+    const booking = await Booking.create({
+      id: generatedBookingId,
+      customerName: name,
+      customerEmail: email,
+      customerPhone: phone,
+      customerNotes: notes,
+      bookingTime: startTime,
+      bookingEndTime: endTime,
+      bookingDurationInMinutes: totalDuration,
+      bookingTotalPrice: totalPrice,
+      customerId: customerId,
+      paymentType: "Vor Ort",
+      paymentStatus: "pending",
+      employeeId: employeeId,
+      bookingTypeId: bookingTypeId,
+    });
+
+    await Promise.all(
+      serviceIds.map((serviceId) =>
+        BookingService.create({
+          id: uuidv4(),
+          bookingId: generatedBookingId,
+          serviceId: serviceId,
+        })
+      )
+    );
+
+    const emailBookingObj = {
+      generatedBookingId,
+      name,
+      email,
+      phone,
+      notes,
+      startTime,
+      endTime,
+      totalDuration,
+      totalPrice,
+      customerId,
+      employeeId,
+    };
+    sendBookingConfirmationEmail(
+      email,
+      "Thank you for your booking!",
+      emailBookingObj
+    );
+    sendBookingConfirmationEmailAdmin(
+      [
+        employee.email,
+        process.env.DURI_MANAGER_EMAIL,
+        process.env.DURI_ADMIN_EMAIL,
+      ],
+      "Có lịch hẹn mới!",
+      emailBookingObj
+    );
+    return Promise.resolve(booking);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function isBookingTimeConflict(
+  bookingTime,
+  totalDurationInMinutes
+) {
+  try {
+    const bookingTimeDate = DBString2Date(bookingTime);
+    const bookingEndTimeDate = DBString2Date(bookingTime);
+    bookingEndTimeDate.setUTCMinutes(
+      bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes
+    );
+    const existingBookings = await Booking.findAll({
+      attributes: ["bookingTime", "bookingDurationInMinutes"],
+      where: where(
+        fn("DATE", col("bookingTime")),
+        bookingTimeDate.toISOString().split("T")[0]
+      ),
+    });
+
+    const conflicted = await isConflicting(
+      bookingTimeDate,
+      totalDurationInMinutes,
+      existingBookings
+    );
+
+    return Promise.resolve(conflicted);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+function isConflicting(givenStart, givenDuration, existingBookings) {
+  const givenEnd = new Date(givenStart.getTime() + givenDuration * 60_000); // convert minutes to ms
+
+  return existingBookings.some((booking) => {
+    const existingStart = new Date(booking.bookingTime);
+    const existingEnd = new Date(
+      existingStart.getTime() + booking.bookingDurationInMinutes * 60_000
+    );
+
+    // Check for overlap
+    return givenStart < existingEnd && existingStart < givenEnd;
+  });
 }

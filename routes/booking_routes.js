@@ -1,19 +1,14 @@
 import express from "express";
 import { pool } from "../db/db.js";
-import { v4 as uuidv4 } from "uuid";
 import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
+import { endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
 import {
-  sendBookingConfirmationEmail,
-  sendBookingConfirmationEmailAdmin,
-  sendBookingCancelToAdmin,
   sendBookingCancel,
+  sendBookingCancelToAdmin,
   sendBookingEditConfirmation,
   sendBookingEditConfirmationAdmin,
 } from "../helper/mailSender.js";
-import { endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
-import { create } from "../modules/booking/booking_service.js";
-import { getBookingTypeById } from "../modules/booking-type/booking-type.service.js";
-import { isStringError } from "../helper/endpoint_validator.js";
+import { create, createBooking } from "../modules/booking/booking_service.js";
 
 export const router = express.Router();
 
@@ -69,7 +64,7 @@ router.post("/available-timeslots", async (req, res) => {
     );
     for (let hour = STORE_OPENING_TIME; hour < STORE_CLOSING_TIME; hour++) {
       for (let minute = 0; minute <= 59; minute += interval) {
-        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);        
+        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
         possibleStartTime.setUTCHours(hour);
         possibleStartTime.setUTCMinutes(minute);
         const possibleEndTime = new Date(possibleStartTime);
@@ -123,147 +118,11 @@ router.post(
 
 router.post("/make-booking", async (req, res) => {
   try {
-    const {
-      name,
-      email,
-      phone,
-      notes,
-      bookingTime,
-      customerId,
-      serviceIds,
-      employeeId,
-      bookingTypeId
-    } = req.body;
-    const bookingType = await getBookingTypeById(bookingTypeId);
-    // Input validation
-    let error =
-      isStringError(bookingTime, "bookingTime") ||
-      isStringError(employeeId, "employeeId") ||
-      isStringError(bookingTypeId, "bookingTypeId");
-
-    if (error) return Promise.reject(new Error(error));
-
-
-    if (!name) return res.status(400).json({ error: "Invalid name" });
-    if (!email) return res.status(400).json({ error: "Invalid email" });
-    if (!phone) return res.status(400).json({ error: "Invalid phone" });
-    if (!bookingTime)
-      return res.status(400).json({ error: "Invalid booking time" });
-    if (!employeeId)
-      return res.status(400).json({ error: "Invalid employee id" });
-    if (!serviceIds || !Array.isArray(serviceIds) || serviceIds.length === 0) {
-      return res.status(400).json({ error: "Invalid serviceIds" });
-    }
-
-    const [employees] = await pool.execute(`SELECT * FROM user WHERE id = ?`, [
-      employeeId,
-    ]);
-    if (employees.length === 0) {
-      return res.status(403).json({ error: "Employee not found" });
-    }
-    // Compute total duration
-    let serviceIdsString = "";
-    serviceIds.forEach((id, index) => {
-      serviceIdsString += `'${id}'`;
-      if (index < serviceIds.length - 1) serviceIdsString += ",";
-    });
-    const [services] = await pool.execute(
-      `SELECT id, durationInMinutes, price FROM service WHERE id IN (${serviceIdsString})`,
-      []
-    );
-
-    if (services.length === 0) {
-      return res.status(400).json({ error: "No valid services found" });
-    }
-
-    const totalDuration = services.reduce(
-      (sum, service) => sum + service.durationInMinutes,
-      0
-    );
-    const totalPrice = services.reduce(
-      (sum, service) => sum + service.price,
-      0
-    );
-    const startTime = new Date(`${bookingTime}Z`);
-
-    const endTime = new Date(startTime);
-    endTime.setMinutes(startTime.getMinutes() + totalDuration);
-    // Check for conflicts
-    let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
-      [startTime.toISOString().split("T")[0]]
-    );
-    const conflict = existingBookings.some((booking) => {
-      const bookingStart = new Date(`${booking.bookingTime}Z`);
-      const bookingEnd = new Date(bookingStart);
-      bookingEnd.setUTCMinutes(
-        bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
-      );
-      return !(
-        endTime.getTime() <= bookingStart.getTime() ||
-        startTime.getTime() >= bookingEnd.getTime()
-      );
-    });
-
-    if (conflict) {
-      return res.status(400).json({ error: "Time slot not available" });
-    }
-
-    // Insert booking
-    const generatedBookingId = uuidv4();
-    await pool.execute(
-      "INSERT INTO booking (id, customerName, customerEmail, customerPhone, customerNotes, bookingTime, bookingEndTime, bookingDurationInMinutes, bookingTotalPrice, customerId, paymentType, paymentStatus, employeeId, bookingTypeId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Vor Ort', 'pending', ?, ?)",
-      [
-        generatedBookingId,
-        name,
-        email,
-        phone,
-        notes,
-        startTime.toISOString().slice(0, 19).replace("T", " "),
-        endTime.toISOString().slice(0, 19).replace("T", " "),
-        totalDuration,
-        totalPrice,
-        customerId,
-        employeeId,
-        bookingTypeId
-      ]
-    );
-
-    serviceIds.forEach(async (id) => {
-      await pool.execute(
-        `INSERT INTO booking_service (id, bookingId, serviceId) VALUES (UUID(), ?, ?)`,
-        [generatedBookingId, id]
-      );
-    });
-
-    const emailBookingObj = {
-      generatedBookingId,
-      name,
-      email,
-      phone,
-      notes,
-      startTime,
-      totalDuration,
-      customerId,
-      employeeId,
-    };
-    sendBookingConfirmationEmail(
-      email,
-      "Thank you for your booking!",
-      emailBookingObj
-    );
-    sendBookingConfirmationEmailAdmin(
-      [
-        employees?.[0].email,
-        process.env.DURI_MANAGER_EMAIL,
-        process.env.DURI_ADMIN_EMAIL,
-      ],
-      "Có lịch hẹn mới!",
-      emailBookingObj
-    );
-    res.json({ message: "Booking successful", booking: generatedBookingId });
+    const input = { ...req.body };
+    const result = await createBooking(input);
+    return endpointBoolean(res, result);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return endpointError(res, error);
   }
 });
 

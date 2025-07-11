@@ -25,3 +25,10 @@ export function isArrayError(data, name = "data") {
   if (!Array.isArray(data)) return new Error(`${name} is not an array`);
   return null;
 }
+
+export function isArrayEmptyError(data, name = "data") {
+  const arrayError = isArrayError(data);
+  if (arrayError) return arrayError;
+  if (!data.length) return new Error(`${name} is empty`);
+  return null;
+}

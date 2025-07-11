@@ -37,3 +37,14 @@ export function date2DBString(date) {
     )}`;
   return result;
 }
+
+// eg: 2025-07-10 14:30 to Date
+export function DBString2Date(timeString) {
+  const [datePart, timePart] = timeString.split(" ");
+  const [year, month, day] = datePart.split("-").map(Number);
+  const [hour, minute] = timePart.split(":").map(Number);
+
+  // month - 1 because months are zero-indexed in JS Date
+  const date = new Date(year, month - 1, day, hour, minute);
+  return date;
+}

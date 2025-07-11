@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-
+import { Constants } from "../consts.js";
 // Create a transporter using Gmail
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -120,7 +120,10 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     <ul>
         <li>Date time: <strong>${strToEmailTime(
           booking.startTime
-        )}</strong></li>
+        )}</strong> to <strong>${strToEmailTime(booking.endTime)}</strong></li>
+        <li>Price: <strong>${booking.totalPrice} ${
+      Constants.EURO_SYMBOL
+    }</strong></li>
         <li>Payment: Vor Ort</li>
     </ul>
     <p>&nbsp;</p>
@@ -153,8 +156,6 @@ export function sendBookingConfirmationEmailAdmin(
   booking
 ) {
   console.log("Sending booking confirmation email (admin)...");
-
-  const date = new Date(booking.startTime);
   // Email options
   const mailOptions = {
     from: process.env.GMAIL_EMAIL,
@@ -168,7 +169,10 @@ export function sendBookingConfirmationEmailAdmin(
     <ul>
         <li>Date time: <strong>${strToEmailTime(
           booking.startTime
-        )}</strong></li>
+        )}</strong> to <strong>${strToEmailTime(booking.endTime)}</strong></li>
+        <li>Price: <strong>${booking.totalPrice} ${
+      Constants.EURO_SYMBOL
+    }</strong></li>
         <li>Payment: Vor Ort</li>
     </ul>
     <p>&nbsp;</p>
@@ -266,16 +270,17 @@ export function sendBookingEditConfirmationAdmin(
     }
   });
 }
+
 export function strToEmailTime(input) {
   const date = new Date(input);
 
   const pad = (num) => num.toString().padStart(2, "0");
 
-  const day = pad(date.getUTCDate());
-  const month = pad(date.getUTCMonth() + 1); // Months are 0-based
-  const year = date.getUTCFullYear();
-  const hours = pad(date.getUTCHours());
-  const minutes = pad(date.getUTCMinutes());
+  const day = pad(date.getDate());
+  const month = pad(date.getMonth() + 1); // Months are 0-based
+  const year = date.getFullYear();
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
 
   const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
   return formattedDate;

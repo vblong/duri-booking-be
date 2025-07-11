@@ -16,6 +16,21 @@ export async function getServiceById(id) {
   }
 }
 
+export async function getServiceListByIds(ids) {
+  try {
+    const entries = await Service.findAll({
+      where: {
+        id: {
+          [Op.in]: ids,
+        },
+      },
+    });
+    return Promise.resolve(entries);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
 export async function createService(input) {
   try {
     const {
@@ -53,7 +68,7 @@ export async function updateService(input) {
       input;
     const error =
       isStringError(id, "id") ||
-      isStringError(name, "name") ||      
+      isStringError(name, "name") ||
       isPositiveNumberError(sortOrder, "sortOrder") ||
       isPositiveNumberError(price, "price") ||
       isPositiveNumberError(durationInMinutes, "durationInMinutes");
@@ -123,7 +138,7 @@ export async function getServicesTotalPriceAndDuration(serviceIds) {
       (acc, curr) => acc + curr.durationInMinutes,
       0
     );
-    return { totalPrice, totalDuration };
+    return Promise.resolve({ totalPrice, totalDuration });
   } catch (err) {
     return Promise.reject(new Error(err));
   }

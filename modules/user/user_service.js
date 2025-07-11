@@ -1,6 +1,6 @@
 import { User } from "../../db/model_registry.js";
 
-export async function getById(id) {
+export async function getUserById(id) {
   try {
     const user = await User.findByPk(id);
     if (!user) return Promise.reject(new Error("Can't find user"));
@@ -12,7 +12,7 @@ export async function getById(id) {
 
 export async function isUserExisted(id) {
   try {
-    const user = await getById(id);
+    const user = await getUserById(id);
     if (user) return Promise.resolve(true);
     Promise.resolve(false);
   } catch (err) {

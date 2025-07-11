@@ -6,7 +6,6 @@ export async function getServiceCatalogsByUserId(userId) {
       "SELECT * FROM serviceCatalog WHERE createdBy = ?",
       [userId]
     );
-    console.log("what is it", serviceCatalogs);
     return Promise.resolve(serviceCatalogs);
   } catch (err) {
     return Promise.reject(new Error(err));

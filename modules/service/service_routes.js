@@ -83,7 +83,6 @@ router.put(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      console.log("ehem", req.body);
       const { id } = req.params;
       const input = { ...req.body, id: id };
       const result = await updateService(input);
