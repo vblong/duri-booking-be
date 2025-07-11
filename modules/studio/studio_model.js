@@ -20,6 +20,44 @@ export function defineStudio(sequelize) {
       },
       phone: { type: DataTypes.STRING, allowNull: false },
       image: { type: DataTypes.TEXT },
+      openingTime: {
+        type: DataTypes.TIME,
+        allowNull: false,
+        defaultValue: "10:00:00",
+        validate: {
+          isTimeFormat(value) {
+            if (value) {
+              const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/;
+              if (!timeRegex.test(value)) {
+                throw new Error('openingTime must be in format HH:MM:SS');
+              }
+              const [hours, minutes, seconds] = value.split(':').map(Number);
+              if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+                throw new Error('openingTime must be between 00:00:00 and 23:59:59');
+              }
+            }
+          }
+        }
+      },
+      closingTime: {
+        type: DataTypes.TIME,
+        allowNull: false,
+        defaultValue: "18:00:00",
+        validate: {
+          isTimeFormat(value) {
+            if (value) {
+              const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/;
+              if (!timeRegex.test(value)) {
+                throw new Error('closingTime must be in format HH:MM:SS');
+              }
+              const [hours, minutes, seconds] = value.split(':').map(Number);
+              if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+                throw new Error('closingTime must be between 00:00:00 and 23:59:59');
+              }
+            }
+          }
+        }
+      },
       createdAt: { type: DataTypes.DATE },
       updatedAt: { type: DataTypes.DATE },
       createdBy: { type: DataTypes.CHAR(36), allowNull: false },
