@@ -120,7 +120,7 @@ router.post("/make-booking", async (req, res) => {
   try {
     const input = { ...req.body };
     const result = await createBooking(input);
-    return endpointBoolean(res, result);
+    return res.json(result);
   } catch (error) {
     return endpointError(res, error);
   }
