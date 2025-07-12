@@ -20,6 +20,7 @@ export function defineStudio(sequelize) {
       },
       phone: { type: DataTypes.STRING, allowNull: false },
       image: { type: DataTypes.TEXT },
+      city: { type: DataTypes.STRING },
       openingTime: {
         type: DataTypes.TIME,
         allowNull: false,

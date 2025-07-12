@@ -97,3 +97,19 @@ router.delete(
     }
   }
 );
+
+// get studio by id (public route - no authentication required)
+router.get(
+  "/studio/:id",
+  async (req, res) => {
+    try {
+      const studio = await Studio.findByPk(req.params.id);
+      if (!studio) {
+        return endpointBadRequest(res, "Studio not found");
+      }
+      return res.json(studio);
+    } catch (error) {
+      return endpointError(res, error);
+    }
+  }
+);
