@@ -1,7 +1,7 @@
 import express from "express";
 import { pool } from "../db/db.js";
 import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
-import { endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
+import { endpointBadRequest, endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
 import {
   sendBookingCancel,
   sendBookingCancelToAdmin,
@@ -9,6 +9,8 @@ import {
   sendBookingEditConfirmationAdmin,
 } from "../helper/mailSender.js";
 import { create, createBooking } from "../modules/booking/booking_service.js";
+import { Service, ServiceExtra } from "../db/model_registry.js";
+import { Op } from "sequelize";
 
 export const router = express.Router();
 
@@ -22,6 +24,22 @@ router.post("/available-timeslots", async (req, res) => {
       !date
     ) {
       return res.status(400).json({ error: "Missing serviceIds or date" });
+    }
+
+    // Check for internal services or service extras
+    const serviceObjs = await Service.findAll({
+      where: { id: { [Op.in]: serviceIds } },
+      attributes: ["id", "internal"],
+    });
+    if (serviceObjs.some((s) => s.internal)) {
+      return endpointBadRequest(res, "Bad service id");
+    }
+    const serviceExtras = await ServiceExtra.findAll({
+      where: { id: { [Op.in]: serviceIds } },
+      attributes: ["id", "internal"],
+    });
+    if (serviceExtras.some((s) => s.internal)) {
+      return endpointBadRequest(res, "Bad service id");
     }
 
     // Fetch the total duration required for selected services
@@ -119,6 +137,26 @@ router.post(
 router.post("/make-booking", async (req, res) => {
   try {
     const input = { ...req.body };
+    // Check for internal services or service extras
+    const serviceIds = input.serviceIds || [];
+    if (serviceIds.length > 0) {
+      // Check Service
+      const services = await Service.findAll({
+        where: { id: { [Op.in]: serviceIds } },
+        attributes: ["id", "internal"],
+      });
+      if (services.some((s) => s.internal)) {
+        return endpointBadRequest(res, "Bad service id");
+      }
+      // Check ServiceExtra
+      const serviceExtras = await ServiceExtra.findAll({
+        where: { id: { [Op.in]: serviceIds } },
+        attributes: ["id", "internal"],
+      });
+      if (serviceExtras.some((s) => s.internal)) {
+        return endpointBadRequest(res, "Bad service id");
+      }
+    }
     const result = await createBooking(input);
     return res.json(result);
   } catch (error) {

@@ -135,12 +135,22 @@ router.post("/services/get-by-studio", async (req, res) => {
     }
 
     const results = [];
+    const [serviceExtras] = await pool.execute(
+      `
+      SELECT se.* FROM serviceExtra se 
+      JOIN service s ON se.serviceId = s.id
+      JOIN serviceGroup sg ON s.serviceGroupId = sg.id
+      JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
+      WHERE sc.studioId = ? AND se.internal = 0 AND se.enabled = 1`,
+      [studioId]
+    );
+
     const [services] = await pool.execute(
       `
       SELECT s.* FROM service s
       JOIN serviceGroup sg ON s.serviceGroupId = sg.id
       JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
-      WHERE sc.studioId = ?
+      WHERE sc.studioId = ? AND s.internal = 0 AND s.enabled = 1
     `,
       [studioId]
     );
@@ -157,6 +167,7 @@ router.post("/services/get-by-studio", async (req, res) => {
       `SELECT * FROM serviceCatalog sc WHERE sc.studioId = ?`,
       [studioId]
     );
+
     if (services.length === 0) {
       return res.status(404).json({ message: "No services found" });
     }
@@ -165,13 +176,16 @@ router.post("/services/get-by-studio", async (req, res) => {
       results.push({
         ...serviceCatalog,
         serviceGroups: serviceGroups
-          .filter((e) => e.serviceCatalogId === serviceCatalog?.id)
+          .filter((sg) => sg.serviceCatalogId === serviceCatalog?.id)
           .map((serviceGroup) => {
             return {
               ...serviceGroup,
               services: services.filter(
-                (g) => g.serviceGroupId === serviceGroup?.id
-              ),
+                (s) => s.serviceGroupId === serviceGroup?.id
+              ).map(service => ({
+                ...service,
+                serviceExtras: serviceExtras.filter(extra => extra.serviceId === service.id)
+              })),
             };
           }),
       });
