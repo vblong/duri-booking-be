@@ -181,6 +181,7 @@ router.post("/getBookingById", async (req, res) => {
     let allServiceCatalogs = [];
     let allServiceGroups = [];
     let allServices = [];
+    let allServiceExtras = [];
     let employees = [];
     [mapBookingServices] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
@@ -189,6 +190,11 @@ router.post("/getBookingById", async (req, res) => {
     if (mapBookingServices?.length) {
       [allServices] = await pool.execute(
         `SELECT * FROM service WHERE id IN (${mapBookingServices
+          .map((e) => `'${e.serviceId}'`)
+          .join(",")})`
+      );
+      [allServiceExtras] = await pool.execute(
+        `SELECT * FROM serviceExtra WHERE id IN (${mapBookingServices
           .map((e) => `'${e.serviceId}'`)
           .join(",")})`
       );
@@ -202,6 +208,7 @@ router.post("/getBookingById", async (req, res) => {
           .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
           .join(",")})`
       );
+      
     }
     if (bookings.length)
       [employees] = await pool.execute(
@@ -209,12 +216,16 @@ router.post("/getBookingById", async (req, res) => {
           .map((booking) => `'${booking.employeeId}'`)
           .join(",")})`
       );
-    bookings = bookings.map((booking) => {
+    bookings = bookings.map((booking) => {      
       const serviceIdsOfBooking = mapBookingServices
         .filter((mbs) => mbs.bookingId === booking.id)
         .map((siob) => siob.serviceId);
+        
       const servicesOfBooking = allServices.filter((service) =>
         serviceIdsOfBooking.includes(service.id)
+      );
+      const serviceExtrasOfBooking = allServiceExtras.filter((serviceExtra) => 
+        serviceIdsOfBooking.includes(serviceExtra.id)
       );
       const serviceGroupIdsOfBooking = servicesOfBooking.map(
         (sob) => sob.serviceGroupId
@@ -235,10 +246,15 @@ router.post("/getBookingById", async (req, res) => {
           .map((sg) => {
             const filteredServices = servicesOfBooking.filter(
               (s) => s.serviceGroupId === sg.id
-            );
+            ).map(s => {
+              const filteredServiceExtras = serviceExtrasOfBooking.filter(se => se.serviceId === s.id);
+              return {
+              ...s,
+              serviceExtras: filteredServiceExtras
+            }});
             return {
               ...sg,
-              services: filteredServices,
+              services: filteredServices,              
             };
           });
         return {
