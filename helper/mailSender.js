@@ -42,10 +42,9 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
     <p>&nbsp;</p>
     <h2>Your booking is cancelled:</h2>
     <ul>
-      <li>Time: <strong>${strToEmailTime(
-        booking.bookingTime + "Z"
-      )}</strong></li>
-      <li>Price: <strong>${booking.totalPrice}€</strong></li>
+      <li>Time: <strong>${
+        booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+      }</strong></li>
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -75,11 +74,10 @@ export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
     <p>&nbsp;</p>
     <p>Lịch hẹn sau đây đã bị hủy:</p>
     <ul>
-        <li>Khách: <strong>${booking.customerName}</strong></li>
-        <li>Thời gian: <strong>${strToEmailTime(
-          booking.bookingTime + "Z"
-        )}</strong></li>
-        <li>Đơn giá: <strong>${booking.totalPrice}€</strong></li>
+        <li>Khách: <strong>${booking.customerName ?? ""}</strong></li>
+        <li>Thời gian: <strong>${
+          booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+        } </strong></li>
         <li>Thanh toán: tiền mặt</li>
         <li>Nhân viên: <strong>${booking.employee.name} (${
       booking.employee.email
@@ -272,6 +270,7 @@ export function sendBookingEditConfirmationAdmin(
 }
 
 export function strToEmailTime(input) {
+  if (!input) return "";
   const date = new Date(input);
 
   const pad = (num) => num.toString().padStart(2, "0");

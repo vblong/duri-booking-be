@@ -1,6 +1,11 @@
 import { col, fn, where } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
-import { Booking, BookingService } from "../../db/model_registry.js";
+import {
+  Booking,
+  BookingService,
+  BookingType,
+  User,
+} from "../../db/model_registry.js";
 import {
   date2DBString,
   DBString2Date,
@@ -13,6 +18,8 @@ import {
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import {
+  sendBookingCancel,
+  sendBookingCancelToAdmin,
   sendBookingConfirmationEmail,
   sendBookingConfirmationEmailAdmin,
 } from "../../helper/mailSender.js";
@@ -305,4 +312,50 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
     // Check for overlap
     return givenStart < existingEnd && existingStart < givenEnd;
   });
+}
+
+export async function cancelBooking(id) {
+  try {
+    let booking = await Booking.findByPk(id);
+    if (!booking) return Promise.reject(new Error("Not found"));
+
+    if (booking.status === "cancel")
+      return Promise.reject(new Error("Already cancelled"));
+
+    const bookingType = await BookingType.findByPk(booking.bookingTypeId);
+    if (!bookingType)
+      return Promise.reject(new Error("Can't find booking type"));
+
+    const employee = await User.findByPk(booking.employeeId);
+    if (!employee) return Promise.reject(new Error("Can't find employee"));
+
+    booking.status = "cancel";
+    await booking.save();
+
+    booking = {
+      ...booking.get({ plain: true }),
+      employee: employee,
+    };
+    if (!booking.internal) {
+      sendBookingCancelToAdmin(
+        [
+          process.env.DURI_ADMIN_EMAIL,
+          process.env.DURI_MANAGER_EMAIL,
+          employee.email,
+        ],
+        "Booking cancelled",
+        booking
+      );
+      if (booking.customerEmail) {
+        sendBookingCancel(
+          [booking.customerEmail],
+          "Booking cancelled",
+          booking
+        );
+      }
+    }
+    return Promise.resolve(booking);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
 }

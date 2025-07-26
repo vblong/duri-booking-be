@@ -1,14 +1,22 @@
 import express from "express";
 import { pool } from "../db/db.js";
 import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
-import { endpointBadRequest, endpointBoolean, endpointError } from "../helper/endpoint_helper.js";
+import {
+  endpointBadRequest,
+  endpointBoolean,
+  endpointError,
+} from "../helper/endpoint_helper.js";
 import {
   sendBookingCancel,
   sendBookingCancelToAdmin,
   sendBookingEditConfirmation,
   sendBookingEditConfirmationAdmin,
 } from "../helper/mailSender.js";
-import { create, createBooking } from "../modules/booking/booking_service.js";
+import {
+  cancelBooking,
+  create,
+  createBooking,
+} from "../modules/booking/booking_service.js";
 import { Service, ServiceExtra } from "../db/model_registry.js";
 import { Op } from "sequelize";
 
@@ -208,7 +216,6 @@ router.post("/getBookingById", async (req, res) => {
           .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
           .join(",")})`
       );
-      
     }
     if (bookings.length)
       [employees] = await pool.execute(
@@ -216,15 +223,15 @@ router.post("/getBookingById", async (req, res) => {
           .map((booking) => `'${booking.employeeId}'`)
           .join(",")})`
       );
-    bookings = bookings.map((booking) => {      
+    bookings = bookings.map((booking) => {
       const serviceIdsOfBooking = mapBookingServices
         .filter((mbs) => mbs.bookingId === booking.id)
         .map((siob) => siob.serviceId);
-        
+
       const servicesOfBooking = allServices.filter((service) =>
         serviceIdsOfBooking.includes(service.id)
       );
-      const serviceExtrasOfBooking = allServiceExtras.filter((serviceExtra) => 
+      const serviceExtrasOfBooking = allServiceExtras.filter((serviceExtra) =>
         serviceIdsOfBooking.includes(serviceExtra.id)
       );
       const serviceGroupIdsOfBooking = servicesOfBooking.map(
@@ -244,17 +251,20 @@ router.post("/getBookingById", async (req, res) => {
         const filteredServiceGroups = serviceGroupsOfBooking
           .filter((sg) => sg.serviceCatalogId === sc.id)
           .map((sg) => {
-            const filteredServices = servicesOfBooking.filter(
-              (s) => s.serviceGroupId === sg.id
-            ).map(s => {
-              const filteredServiceExtras = serviceExtrasOfBooking.filter(se => se.serviceId === s.id);
-              return {
-              ...s,
-              serviceExtras: filteredServiceExtras
-            }});
+            const filteredServices = servicesOfBooking
+              .filter((s) => s.serviceGroupId === sg.id)
+              .map((s) => {
+                const filteredServiceExtras = serviceExtrasOfBooking.filter(
+                  (se) => se.serviceId === s.id
+                );
+                return {
+                  ...s,
+                  serviceExtras: filteredServiceExtras,
+                };
+              });
             return {
               ...sg,
-              services: filteredServices,              
+              services: filteredServices,
             };
           });
         return {
@@ -477,57 +487,10 @@ router.post(
 router.delete("/booking-cancle/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const [rows] = await pool.execute(
-      `
-      SELECT * FROM booking WHERE id = ?`,
-      [id]
-    );
-    if (rows?.length === 0) {
-      res.status(403).json({ message: "Booking not found" });
-      return;
-    }
-
-    const [bookingService] = await pool.execute(
-      `SELECT * FROM booking_service WHERE bookingId = ?`,
-      [rows?.[0].id]
-    );
-
-    const ids = bookingService.map((e) => `'${e.serviceId}'`).join(",");
-    const [services] = await pool.execute(
-      `SELECT * FROM service WHERE id IN (
-        ${ids}
-      )`
-    );
-    if (rows[0].status === "cancel") {
-      res.status(403).json({ message: "Booking is already cancelled" });
-      return;
-    }
-    const [employees] = await pool.execute(`SELECT * FROM user WHERE id = ?`, [
-      rows[0]?.employeeId,
-    ]);
-    const booking = {
-      ...rows[0],
-      totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
-      employee: employees?.[0] ?? {},
-    };
-    sendBookingCancelToAdmin(
-      [
-        process.env.DURI_ADMIN_EMAIL,
-        process.env.DURI_MANAGER_EMAIL,
-        employees?.[0]?.email,
-      ],
-      "Booking cancelled",
-      booking
-    );
-    sendBookingCancel([booking.customerEmail], "Booking cancelled", booking);
-
-    await pool.execute(`UPDATE booking SET status = 'cancel' WHERE id = ?`, [
-      rows[0]?.id,
-    ]);
-    res.status(200).json({ message: "Success" });
+    const updatedBooking = await cancelBooking(id);
+    return res.json(updatedBooking);
   } catch (err) {
-    console.log("Cancelling booking failed", err);
-    return res.status(500).json({ error: "Internal server error" });
+    return endpointError(res, err);
   }
 });
 
