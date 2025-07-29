@@ -32,3 +32,8 @@ export function isArrayEmptyError(data, name = "data") {
   if (!data.length) return new Error(`${name} is empty`);
   return null;
 }
+
+export function isBooleanError(data, name = "data") {
+  if (typeof data !== "boolean") return new Error(`${name} is not a boolean`);
+  return null;
+}

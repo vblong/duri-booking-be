@@ -13,6 +13,7 @@ import {
   sendBookingEditConfirmationAdmin,
 } from "../helper/mailSender.js";
 import {
+  bookingEditAdmin,
   cancelBooking,
   create,
   createBooking,
@@ -493,6 +494,21 @@ router.delete("/booking-cancle/:id", async (req, res) => {
     return endpointError(res, err);
   }
 });
+
+router.post(
+  "/booking-edit-admin/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = await bookingEditAdmin({ ...req.body, id });
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
 
 router.post("/booking-edit/:id", async (req, res) => {
   try {

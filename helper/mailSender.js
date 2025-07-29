@@ -275,11 +275,11 @@ export function strToEmailTime(input) {
 
   const pad = (num) => num.toString().padStart(2, "0");
 
-  const day = pad(date.getDate());
-  const month = pad(date.getMonth() + 1); // Months are 0-based
-  const year = date.getFullYear();
-  const hours = pad(date.getHours());
-  const minutes = pad(date.getMinutes());
+  const day = pad(date.getUTCDate());
+  const month = pad(date.getUTCMonth() + 1); // Months are 0-based
+  const year = date.getUTCFullYear();
+  const hours = pad(date.getUTCHours());
+  const minutes = pad(date.getUTCMinutes());
 
   const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
   return formattedDate;

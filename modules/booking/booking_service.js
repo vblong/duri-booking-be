@@ -15,6 +15,8 @@ import { endpointBadRequest } from "../../helper/endpoint_helper.js";
 import {
   isArrayEmptyError,
   isArrayError,
+  isBooleanError,
+  isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import {
@@ -22,6 +24,8 @@ import {
   sendBookingCancelToAdmin,
   sendBookingConfirmationEmail,
   sendBookingConfirmationEmailAdmin,
+  sendBookingEditConfirmation,
+  sendBookingEditConfirmationAdmin,
 } from "../../helper/mailSender.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
@@ -67,8 +71,8 @@ export async function create(input, adminOverride) {
     if (error) return Promise.reject(new Error(error));
 
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
+    const startTime = germanString2Date(bookingTime);
     if (bookingEndTime) {
-      const startTime = germanString2Date(bookingTime);
       const endTime = germanString2Date(bookingEndTime);
       if (endTime <= startTime) {
         return Promise.reject(
@@ -85,8 +89,6 @@ export async function create(input, adminOverride) {
     const { totalPrice, totalDuration } =
       await getServicesTotalPriceAndDuration(serviceIds);
     // Compute total duration
-
-    const startTime = germanString2Date(bookingTime);
 
     let endTime = germanString2Date(bookingTime);
     if (flexibleTime) {
@@ -355,6 +357,63 @@ export async function cancelBooking(id) {
       }
     }
     return Promise.resolve(booking);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
+export async function bookingEditAdmin(input) {
+  try {
+    const error =
+      isStringError(input.bookingTime, "bookingTime") ||
+      isPositiveNumberError(
+        input.bookingDurationInMinutes,
+        "bookingDurationInMinutes"
+      ) ||
+      isBooleanError(input.sendNotification, "sendNotification");
+    if (error) return Promise.reject(new Error(error));
+    const booking = await Booking.findByPk(input.id);
+
+    if (!booking) return Promise.reject(new Error("Not found"));
+
+    const employee = await User.findByPk(booking.employeeId);
+
+    const bookingTime = input.bookingTime;
+    // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
+    const startTime = germanString2Date(bookingTime);
+    let endTime = germanString2Date(bookingTime);
+    endTime.setMinutes(
+      startTime.getMinutes() + booking.bookingDurationInMinutes
+    );
+
+    booking.bookingTime = date2DBString(startTime);
+    booking.bookingEndTime = date2DBString(endTime);
+    const updatedBooking = await booking.save();
+
+    if (input.sendNotification) {
+      const bookingNotiObj = {
+        ...booking.get({ plain: true }),
+        totalPrice: "",
+        employee: employee,
+      };
+      sendBookingEditConfirmation(
+        [booking.customerEmail],
+        "Booking rescheduled",
+        bookingNotiObj,
+        startTime.toISOString()
+      );
+      sendBookingEditConfirmationAdmin(
+        [
+          process.env.DURI_ADMIN_EMAIL,
+          process.env.DURI_MANAGER_EMAIL,
+          employee.email,
+        ],
+        "Booking rescheduled",
+        bookingNotiObj,
+        startTime.toISOString()
+      );
+    }
+    return Promise.resolve(updatedBooking);
   } catch (err) {
     return Promise.reject(new Error(err));
   }

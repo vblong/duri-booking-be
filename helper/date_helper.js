@@ -1,4 +1,5 @@
-// dd.mm.yyyy hh:mm
+// Input: dd.mm.yyyy hh:mm
+// Output: Date object
 export function germanString2Date(input) {
   const [datePart, timePart] = input.split(" ");
   const [day, month, year] = datePart.split(".").map(Number);
@@ -12,6 +13,8 @@ export function germanString2Date(input) {
   return new Date(Date.UTC(year, month - 1, day, hours, minutes));
 }
 
+// Input: Date object
+// Output: hh.MM.yyyy HH:mm
 export function date2GermanString(date) {
   const pad = (n) => n.toString().padStart(2, "0");
 
@@ -25,6 +28,8 @@ export function date2GermanString(date) {
   return `${day}.${month}.${year} ${hours}:${minutes}`;
 }
 
+// Input: Date object
+// output: a string fit database
 export function date2DBString(date) {
   const pad = (n) => n.toString().padStart(2, "0");
 
