@@ -17,59 +17,53 @@ import {
   cancelBooking,
   create,
   createBooking,
+  getISOWeekDate,
 } from "../modules/booking/booking_service.js";
-import { Service, ServiceExtra } from "../db/model_registry.js";
-import { Op } from "sequelize";
+import { Service, ServiceExtra, Studio } from "../db/model_registry.js";
+import { Op, where } from "sequelize";
+import {
+  isArrayEmptyError,
+  isStringError,
+} from "../helper/endpoint_validator.js";
 
 export const router = express.Router();
 
 router.post("/available-timeslots", async (req, res) => {
   try {
-    const { serviceIds, date } = req.body;
-    if (
-      !serviceIds ||
-      !Array.isArray(serviceIds) ||
-      serviceIds.length === 0 ||
-      !date
-    ) {
-      return res.status(400).json({ error: "Missing serviceIds or date" });
-    }
+    const { serviceIds, date, studioId } = req.body;
+    const error =
+      isArrayEmptyError(serviceIds, "serviceIds") ||
+      isStringError(date, "date") ||
+      isStringError(studioId, "studioId");
+    if (error) return endpointError(res, new Error(error));
 
     // Check for internal services or service extras
     const serviceObjs = await Service.findAll({
       where: { id: { [Op.in]: serviceIds } },
-      attributes: ["id", "internal"],
     });
     if (serviceObjs.some((s) => s.internal)) {
-      return endpointBadRequest(res, "Bad service id");
+      return endpointBadRequest(res, "A service is internal");
     }
-    const serviceExtras = await ServiceExtra.findAll({
+    const serviceExtraObjs = await ServiceExtra.findAll({
       where: { id: { [Op.in]: serviceIds } },
-      attributes: ["id", "internal"],
     });
-    if (serviceExtras.some((s) => s.internal)) {
-      return endpointBadRequest(res, "Bad service id");
+    if (serviceExtraObjs.some((s) => s.internal)) {
+      return endpointBadRequest(res, "A service extra is internal");
     }
 
-    // Fetch the total duration required for selected services
-    let serviceIdsString = "";
-    serviceIds.forEach((id, index) => {
-      serviceIdsString += `'${id}'`;
-      if (index < serviceIds.length - 1) serviceIdsString += ",";
-    });
-    const [services] = await pool.execute(
-      `SELECT id, durationInMinutes FROM service WHERE id IN (${serviceIdsString})`,
-      []
-    );
-
-    if (services.length === 0) {
-      return res.status(400).json({ error: "No valid services found" });
+    const services = serviceObjs.map((e) => e.get({ plain: true }));
+    const serviceExtras = serviceExtraObjs.map((e) => e.get({ plain: true }));
+    if (services.length + serviceExtras.length === 0) {
+      return res.status(400).json({ error: "No valid services/extras found" });
     }
 
-    const totalDuration = services.reduce(
-      (sum, service) => sum + service.durationInMinutes,
-      0
-    );
+    let studio = await Studio.findByPk(studioId);
+    if (!studio) return endpointError(res, new Error("Studio not found"));
+    studio = studio.get({ plain: true });
+
+    const totalDuration =
+      services.reduce((sum, service) => sum + service.durationInMinutes, 0) +
+      serviceExtras.reduce((sum, s) => sum + s.durationInMinutes, 0);
 
     // Fetch existing bookings for the given date
     const [bookings] = await pool.execute(
@@ -81,17 +75,31 @@ router.post("/available-timeslots", async (req, res) => {
     const availableSlots = [];
 
     const onlyDate = new Date(date).toISOString().split("T")[0];
-    const STORE_OPENING_TIME = 10;
-    const STORE_CLOSING_TIME = 18;
-    const storeOpeningTime = new Date(
-      `${onlyDate}T${STORE_OPENING_TIME}:00:00.000Z`
+    const weekDate = getISOWeekDate(date);
+
+    const STORE_OPENING_TIME = parseInt(
+      studio[`${weekDate.isoDayTxt}OpeningTime`]?.slice(0, 2)
     );
-    const storeClosingTime = new Date(
-      `${onlyDate}T${STORE_CLOSING_TIME}:00:00.000Z`
+    const STORE_CLOSING_TIME = parseInt(
+      studio[`${weekDate.isoDayTxt}ClosingTime`]?.slice(0, 2)
     );
-    for (let hour = STORE_OPENING_TIME; hour < STORE_CLOSING_TIME; hour++) {
+
+    if (STORE_OPENING_TIME === 0 && STORE_CLOSING_TIME === 0) {
+      return res.json({ availableSlots: [] });
+    }
+
+    const storeOpeningTime = new Date(onlyDate);
+    storeOpeningTime.setUTCHours(STORE_OPENING_TIME);
+    const storeClosingTime = new Date(onlyDate);
+    storeClosingTime.setUTCHours(STORE_CLOSING_TIME);
+    for (
+      let hour = parseInt(STORE_OPENING_TIME);
+      hour < parseInt(STORE_CLOSING_TIME);
+      hour++
+    ) {
       for (let minute = 0; minute <= 59; minute += interval) {
         const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
+
         possibleStartTime.setUTCHours(hour);
         possibleStartTime.setUTCMinutes(minute);
         const possibleEndTime = new Date(possibleStartTime);
@@ -122,9 +130,9 @@ router.post("/available-timeslots", async (req, res) => {
       }
     }
 
-    res.json({ availableSlots });
+    return res.json({ availableSlots });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return endpointError(res, error);
   }
 });
 

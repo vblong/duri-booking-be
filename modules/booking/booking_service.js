@@ -4,6 +4,7 @@ import {
   Booking,
   BookingService,
   BookingType,
+  Studio,
   User,
 } from "../../db/model_registry.js";
 import {
@@ -192,9 +193,26 @@ export async function createBooking(input) {
       return Promise.reject(new Error("Bad bookingType"));
 
     const studioId = bookingType.studioId;
+    let studio = await Studio.findByPk(studioId);
+    if (!studio) return Promise.reject(new Error("Studio not found"));
+    studio = studio.get({ plain: true });
+
+    const bookingTimeParts = bookingTime.split(" ");
+    if (bookingTimeParts.length !== 2)
+      return Promise.reject(new Error("Bad booking time format"));
+    const bookingWeekDate = getISOWeekDate(bookingTimeParts[0]);
+    const storeOpeningTime = new Date(bookingTimeParts[0]);
+    storeOpeningTime.setHours(
+      parseInt(studio[`${bookingWeekDate.isoDayTxt}OpeningTime`]?.slice(0, 2))
+    );
+    const storeClosingTime = new Date(bookingTimeParts[0]);
+    storeClosingTime.setHours(
+      parseInt(studio[`${bookingWeekDate.isoDayTxt}ClosingTime`]?.slice(0, 2))
+    );
+
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
-    if (!employee) return Promise.reject(new Error("Bad employee"));
+    if (!employee) return Promise.reject(new Error("Employee not found"));
     const servicesData = await getServicesTotalPriceAndDuration(serviceIds);
     const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
       serviceIds
@@ -205,12 +223,20 @@ export async function createBooking(input) {
     const startTime = DBString2Date(bookingTime);
     const endTime = DBString2Date(bookingTime);
     endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+    if (startTime < storeOpeningTime || endTime > storeClosingTime)
+      return Promise.reject(new Error("Outside business hours"));
+
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
       totalDuration
     );
     if (bookingTimeConflicted)
       return Promise.reject(new Error("Booking time conflicted"));
+
+    /////////////////////////////////
+    //////// DONE VALIDATION ////////
+    ////// START CREATE BOOKING /////
+    /////////////////////////////////
     const generatedBookingId = uuidv4();
     const booking = await Booking.create({
       id: generatedBookingId,
@@ -272,6 +298,12 @@ export async function createBooking(input) {
   }
 }
 
+/**
+ *
+ * @param {*} bookingTime : example "2025-07-20 15:40"
+ * @param {*} totalDurationInMinutes: example 90
+ * @returns true | false
+ */
 export async function isBookingTimeConflict(
   bookingTime,
   totalDurationInMinutes
@@ -417,4 +449,49 @@ export async function bookingEditAdmin(input) {
   } catch (err) {
     return Promise.reject(new Error(err));
   }
+}
+
+export async function getAvailableTimeslots(serviceIds, dateStr) {}
+
+/**
+ *
+ * @param {*} dateString : example: "2025-07-29"
+ * @returns
+ */
+export function getISOWeekDate(dateString) {
+  const date = new Date(dateString + "T00:00:00"); // Avoid timezone issues
+  const weekDateText = {
+    1: "monday",
+    2: "tuesday",
+    3: "wednesday",
+    4: "thursday",
+    5: "friday",
+    6: "saturday",
+    7: "sunday",
+  };
+  // ISO day of week (Monday = 1, Sunday = 7)
+  const dayOfWeek = date.getDay() === 0 ? 7 : date.getDay();
+
+  // Thursday of the current week determines the ISO year
+  const thursday = new Date(date);
+  thursday.setDate(date.getDate() + (4 - dayOfWeek));
+
+  // First Thursday of the ISO year
+  const yearStart = new Date(thursday.getFullYear(), 0, 1);
+  const firstThursday = new Date(yearStart);
+  firstThursday.setDate(
+    yearStart.getDate() + ((4 - (yearStart.getDay() || 7) + 7) % 7)
+  );
+
+  // Calculate ISO week number
+  const weekNumber = Math.ceil(
+    ((thursday.getTime() - firstThursday.getTime()) / 86400000 + 1) / 7
+  );
+
+  return {
+    isoYear: thursday.getFullYear(),
+    isoWeek: weekNumber,
+    isoDay: dayOfWeek,
+    isoDayTxt: weekDateText[dayOfWeek],
+  };
 }
