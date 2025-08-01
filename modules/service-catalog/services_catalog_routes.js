@@ -12,6 +12,7 @@ import {
 } from "./service_catalog_service.js";
 import {
   endpointBadRequest,
+  endpointBoolean,
   endpointError,
 } from "../../helper/endpoint_helper.js";
 
@@ -92,11 +93,11 @@ router.delete(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     const { id } = req.params;
-    const result = await deleteServiceCatalog(id);
-    if (result instanceof Error) {
-      res.status(403).json({ message: result.message });
-      return;
+    try {
+      const result = await deleteServiceCatalog(id);
+      return endpointBoolean(res, result);
+    } catch (err) {
+      return endpointError(res, err);
     }
-    res.status(200).json({ message: "success" });
   }
 );

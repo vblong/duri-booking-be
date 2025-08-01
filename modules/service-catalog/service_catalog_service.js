@@ -1,4 +1,7 @@
 import { pool } from "../../db/db.js";
+import { ServiceCatalog, ServiceGroup } from "../../db/model_registry.js";
+import { deleteFile } from "../../helper/fileUpload.js";
+import { deleteServiceGroup } from "../service-group/service-groups_service.js";
 
 export async function getServiceCatalogsByUserId(userId) {
   try {
@@ -80,12 +83,25 @@ export async function updateServiceCatalog(input) {
 
 export async function deleteServiceCatalog(id) {
   try {
-    const [insertedRow] = await pool.execute(
-      `DELETE FROM serviceCatalog WHERE id = ?`,
-      [id]
+    if (!(await isServiceCatalogExisted(id)))
+      return Promise.reject(new Error("Can't find service catalog"));
+
+    const serviceGroups = await ServiceGroup.findAll({
+      where: {
+        serviceCatalogId: id,
+      },
+    });
+    await Promise.all(
+      serviceGroups.map((sg) => {
+        const sgId = sg.id;
+        return deleteServiceGroup(sgId);
+      })
     );
-    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
-    return Promise.resolve(new Error("Could not delete, wrong id"));
+    const serviceCatalog = await ServiceCatalog.findByPk(id);
+    if (!serviceCatalog) return Promise.resolve(false);
+    if (serviceCatalog.image?.length) deleteFile(serviceCatalog.image);
+    await serviceCatalog.destroy();
+    return Promise.resolve(true);
   } catch (err) {
     return Promise.reject(new Error(err));
   }

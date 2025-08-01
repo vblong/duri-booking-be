@@ -35,3 +35,16 @@ export async function getServiceExtrasTotalPriceAndDuration(serviceExtraIds) {
     return Promise.reject(new Error(err));
   }
 }
+
+export async function deleteServiceExtra(id) {
+  try {
+    const serviceExtra = await ServiceExtra.findByPk(id);
+    if (!serviceExtra)
+      return Promise.reject(new Error("Can't find service extra"));
+    if (serviceExtra?.image?.length) deleteFile(serviceExtra.image);
+    await serviceExtra.destroy();
+    return Promise.resolve(true);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}

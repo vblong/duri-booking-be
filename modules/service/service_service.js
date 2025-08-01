@@ -1,11 +1,12 @@
 import { Op } from "sequelize";
-import { Service } from "../../db/model_registry.js";
+import { Service, ServiceExtra } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import { deleteFile } from "../../helper/fileUpload.js";
 import { isServiceGroupExisted } from "../service-group/service-groups_service.js";
+import { deleteServiceExtra } from "../service-extra/service_extra.service.js";
 
 export async function getServiceById(id) {
   try {
@@ -106,6 +107,19 @@ export async function deleteService(id) {
   try {
     const service = await Service.findByPk(id);
     if (!service) return Promise.reject(new Error("Can't find service"));
+
+    // Delete its service extras
+    const serviceExtras = await ServiceExtra.findAll({
+      where: {
+        serviceId: id,
+      },
+    });
+    await Promise.all(
+      serviceExtras.map((se) => {
+        const xtraId = se.id;
+        return deleteServiceExtra(xtraId);
+      })
+    );
 
     if (service?.image?.length) deleteFile(service.image);
     await service.destroy();

@@ -1,11 +1,12 @@
 import { pool } from "../../db/db.js";
-import { ServiceGroup } from "../../db/model_registry.js";
+import { Service, ServiceGroup } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import { deleteFile } from "../../helper/fileUpload.js";
 import { isServiceCatalogExisted } from "../service-catalog/service_catalog_service.js";
+import { deleteService } from "../service/service_service.js";
 
 export async function getServiceGroupsByServiceCatalogId(serviceCatalogId) {
   try {
@@ -124,6 +125,18 @@ export async function deleteServiceGroup(id) {
     if (!(await isServiceGroupExisted(id)))
       return Promise.reject(new Error("Can't find service group"));
 
+    // Delete its services
+    const services = await Service.findAll({
+      where: {
+        serviceGroupId: id,
+      },
+    });
+    await Promise.all(
+      services.map((s) => {
+        const sId = s.id;
+        return deleteService(sId);
+      })
+    );
     const serviceGroup = await ServiceGroup.findByPk(id);
     if (!serviceGroup) return Promise.resolve(false);
 
