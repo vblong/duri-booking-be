@@ -52,8 +52,14 @@ export async function isServiceCatalogExisted(id) {
 }
 
 export async function createServiceCatalog(input) {
-  const { name, image, sortOrder, studioId, createdBy } = input;
+  const { name, image, studioId, createdBy } = input;
   try {
+    // Get the count of existing rows in serviceCatalog table
+    const [countResult] = await pool.execute(
+      "SELECT COUNT(*) as count FROM serviceCatalog"
+    );
+    const sortOrder = countResult[0].count;
+    
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceCatalog (id, name, image, sortOrder, createdBy, studioId)
       VALUES(UUID(), ?, ?, ?, ?, ?)

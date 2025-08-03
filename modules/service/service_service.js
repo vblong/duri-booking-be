@@ -39,7 +39,6 @@ export async function createService(input) {
       description,
       price,
       durationInMinutes,
-      sortOrder,
       createdBy,
       serviceGroupId,
     } = input;
@@ -47,7 +46,6 @@ export async function createService(input) {
     error =
       isStringError(name, "name") ||
       isPositiveNumberError(price, "price") ||
-      isPositiveNumberError(sortOrder, "sortOrder") ||
       isPositiveNumberError(durationInMinutes, "durationInMinutes") ||
       isStringError(createdBy, "createdBy") ||
       isStringError(serviceGroupId, "serviceGroupId");
@@ -56,7 +54,18 @@ export async function createService(input) {
     if (!(await isServiceGroupExisted(serviceGroupId)))
       return Promise.reject(new Error("Can't find service group"));
 
-    const newService = await Service.create(input);
+    // Get the count of existing services in the specific serviceGroupId
+    const existingServices = await Service.count({
+      where: {
+        serviceGroupId: serviceGroupId,
+      },
+    });
+    const sortOrder = existingServices;
+
+    const newService = await Service.create({
+      ...input,
+      sortOrder,
+    });
     return Promise.resolve(newService);
   } catch (err) {
     return Promise.reject(new Error(err));

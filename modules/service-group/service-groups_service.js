@@ -67,7 +67,6 @@ export async function createServicegroup(input) {
     name,
     description,
     image,
-    sortOrder,
     createdBy,
     serviceCatalogId,
   } = input;
@@ -76,13 +75,20 @@ export async function createServicegroup(input) {
     error =
       isStringError(name, "name") ||
       isStringError(description, "description") ||
-      isPositiveNumberError(sortOrder, "sortOrder") ||
       isStringError(createdBy, "createdBy") ||
       isStringError(serviceCatalogId, "serviceCatalogId");
     if (error) return Promise.reject(error);
 
     if (!(await isServiceCatalogExisted(serviceCatalogId)))
       return Promise.reject(new Error("Can't find service catalog"));
+    
+    // Get the count of existing rows in serviceGroup table for the specific serviceCatalogId
+    const [countResult] = await pool.execute(
+      "SELECT COUNT(*) as count FROM serviceGroup WHERE serviceCatalogId = ?",
+      [serviceCatalogId]
+    );
+    const sortOrder = countResult[0].count;
+    
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceGroup (id, name, description, image, sortOrder, createdBy, serviceCatalogId) VALUES(?, ?, ?, ?, ?, ?, ?)`,
       [id, name, description, image, sortOrder, createdBy, serviceCatalogId]

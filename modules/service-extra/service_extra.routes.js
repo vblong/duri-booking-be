@@ -53,9 +53,18 @@ router.post(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
+      // Get the count of existing service extras for the specific serviceId
+      const existingServiceExtras = await ServiceExtra.count({
+        where: {
+          serviceId: req.body.serviceId,
+        },
+      });
+      const sortOrder = existingServiceExtras;
+
       const data = {
         ...req.body,
         id: uuidv4(), // Ensure ID is UUID
+        sortOrder,
       };
       const serviceExtra = await ServiceExtra.create(data);
       res.status(201).json(serviceExtra);
