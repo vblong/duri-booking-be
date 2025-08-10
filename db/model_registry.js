@@ -10,6 +10,10 @@ import { defineUser } from "../modules/user/user_model.js";
 import { sequelize } from "./sequelize.js";
 import { defineStudioEmployee } from "../modules/studio-employee/studio-employee.model.js";
 import { defineBookingType } from "../modules/booking-type/booking-type.model.js";
+import { definePaymentType } from "../modules/payment_type/payment_type.model.js";
+import { definePaymentMetadata } from "../modules/payment_metadata/payment_metadata.model.js";
+import { definePaymentStudio } from "../modules/payment_studio/payment_studio.model.js";
+import { definePayment } from "../modules/payment/payment.model.js";
 
 export let User = null;
 export let Studio = null;
@@ -22,6 +26,10 @@ export let BookingService = null;
 export let EmployeeService = null;
 export let ServiceExtra = null;
 export let StudioEmployee = null;
+export let PaymentType = null;
+export let PaymentMetadata = null;
+export let PaymentStudio = null;
+export let Payment = null;
 
 export function registerModels() {
   User = defineUser(sequelize);
@@ -35,6 +43,10 @@ export function registerModels() {
   EmployeeService = defineEmployeeService(sequelize);
   StudioEmployee = defineStudioEmployee(sequelize);
   ServiceExtra = defineServiceExtra(sequelize);
+  PaymentType = definePaymentType(sequelize);
+  PaymentMetadata = definePaymentMetadata(sequelize);
+  PaymentStudio = definePaymentStudio(sequelize);
+  Payment = definePayment(sequelize);
 
   // Associations
   User.hasMany(Studio, { foreignKey: "createdBy" });
