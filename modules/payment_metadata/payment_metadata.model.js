@@ -11,6 +11,10 @@ export function definePaymentMetadata(sequelize) {
         autoIncrement: true,
         allowNull: false,
       },
+      name: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
       dataType: {
         type: DataTypes.ENUM("INT", "FLOAT", "STRING", "BOOLEAN"),
         defaultValue: "STRING",
