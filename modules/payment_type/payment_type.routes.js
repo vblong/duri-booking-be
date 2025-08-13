@@ -3,7 +3,7 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
-import { PaymentType } from "../../db/model_registry.js";
+import { PaymentMetadata, PaymentType } from "../../db/model_registry.js";
 import {
   endpointBadRequest,
   endpointError,
@@ -88,6 +88,13 @@ router.delete(
       const { paymentTypeId } = req.params;
       const paymentType = await PaymentType.findByPk(paymentTypeId);
       if (!paymentType) return endpointBadRequest(res, "Not found");
+      let metadatas = await PaymentMetadata.findAll({
+        where: {
+          paymentTypeId: paymentTypeId,
+        },
+      });
+
+      await Promise.all(metadatas.map((mt) => mt.destroy()));
       await paymentType.destroy();
       return endpointSuccess(res);
     } catch (err) {

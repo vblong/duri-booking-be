@@ -43,6 +43,26 @@ router.get(
   }
 );
 
+// get by paymentTypeId
+router.get(
+  "/payment-metadata/payment-type/:paymentTypeId",
+  authenticateToken,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const { paymentTypeId } = req.params;
+      const paymentMetadata = await PaymentMetadata.findAll({
+        where: {
+          paymentTypeId: paymentTypeId,
+        },
+      });
+      return res.json(paymentMetadata);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
 // create
 router.post(
   "/payment-metadata",
