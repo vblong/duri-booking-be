@@ -3,7 +3,11 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
-import { PaymentMetadata, PaymentType } from "../../db/model_registry.js";
+import {
+  PaymentMetadata,
+  PaymentStudio,
+  PaymentType,
+} from "../../db/model_registry.js";
 import {
   endpointBadRequest,
   endpointError,
@@ -95,6 +99,13 @@ router.delete(
       });
 
       await Promise.all(metadatas.map((mt) => mt.destroy()));
+
+      const paymentTypeStudio = await PaymentStudio.findAll({
+        where: {
+          paymentTypeId: paymentTypeId,
+        },
+      });
+      await Promise.all(paymentTypeStudio.map((mts) => mts.destroy()));
       await paymentType.destroy();
       return endpointSuccess(res);
     } catch (err) {
