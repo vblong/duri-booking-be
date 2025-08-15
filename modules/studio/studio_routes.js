@@ -14,7 +14,22 @@ import { canAccountEditStudio } from "./studio_service.js";
 
 export const router = express.Router();
 
-// get by createdBy
+// get all
+router.get(
+  "/studio-all",
+  authenticateToken,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const studios = await Studio.findAll();
+      return res.json(studios);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// get by createdBy (get my studio)
 router.get(
   "/studio",
   authenticateToken,
@@ -99,17 +114,14 @@ router.delete(
 );
 
 // get studio by id (public route - no authentication required)
-router.get(
-  "/studio/:id",
-  async (req, res) => {
-    try {
-      const studio = await Studio.findByPk(req.params.id);
-      if (!studio) {
-        return endpointBadRequest(res, "Studio not found");
-      }
-      return res.json(studio);
-    } catch (error) {
-      return endpointError(res, error);
+router.get("/studio/:id", async (req, res) => {
+  try {
+    const studio = await Studio.findByPk(req.params.id);
+    if (!studio) {
+      return endpointBadRequest(res, "Studio not found");
     }
+    return res.json(studio);
+  } catch (error) {
+    return endpointError(res, error);
   }
-);
+});
