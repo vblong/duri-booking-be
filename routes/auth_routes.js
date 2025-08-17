@@ -12,7 +12,7 @@ const generateToken = (user) => {
     { id: user.id, email: user.email, role: user.role },
     SECRET_KEY,
     {
-      expiresIn: "168h",
+      expiresIn: "90d",
     }
   );
 };
