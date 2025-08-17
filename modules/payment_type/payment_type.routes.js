@@ -20,7 +20,7 @@ export const router = express.Router();
 router.get(
   "/payment-type",
   authenticateToken,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const paymentTypes = await PaymentType.findAll();

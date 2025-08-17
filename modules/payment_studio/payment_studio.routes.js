@@ -9,6 +9,10 @@ import {
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
+import {
+  canManageStudio,
+  isEmployeeInStudio,
+} from "../studio-employee/studio-employee.service.js";
 
 export const router = express.Router();
 
@@ -31,7 +35,7 @@ router.get(
 router.get(
   "/payment-studio/:studioId",
   authenticateToken,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { studioId } = req.params;
@@ -68,16 +72,22 @@ router.post(
 router.put(
   "/payment-studio",
   authenticateToken,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { paymentTypeId, studioId } = req.body;
+      const user = req.user;
+      let canManage = await canManageStudio(user.id, studioId);
+      if (user.role === "admin") canManage = true;
+      if (!canManage) return endpointBadRequest(res, "Not permitted");
+
       const [paymentStudio] = await PaymentStudio.findAll({
         where: {
           paymentTypeId: paymentTypeId,
           studioId: studioId,
         },
       });
+
       if (!paymentStudio) return endpointBadRequest(res, "Not found");
       await paymentStudio.update(req.body);
       return res.json(paymentStudio);

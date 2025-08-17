@@ -16,7 +16,7 @@ export const router = express.Router();
 router.get(
   "/payment-metadata",
   authenticateToken,
-  authorizeRoles(["admin"]),
+  authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const paymentMetadatas = await PaymentMetadata.findAll();

@@ -20,6 +20,21 @@ export async function getEmployees(studioId) {
   }
 }
 
+export async function canManageStudio(employeeId, studioId) {
+  try {
+    const relationship = await StudioEmployee.findAll({
+      where: {
+        studioId: studioId,
+        employeeId: employeeId,
+      },
+    });
+    if (relationship.length) return Promise.resolve(true);
+    return Promise.resolve(false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
+
 export async function isEmployeeInStudio(employeeId, studioId) {
   try {
     const relationship = await StudioEmployee.findAll({
