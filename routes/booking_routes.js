@@ -389,7 +389,7 @@ router.post(
 
       // Query bookings within the date range using raw SQL
       let [bookings] = await pool.execute(
-        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ?",
+        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ? AND status != 'cancel'",
         [startDate, endDate]
       );
       const bookingIds = bookings.map((e) => e.id);
