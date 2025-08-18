@@ -30,8 +30,14 @@ import {
 } from "../../helper/mailSender.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
-import { getServiceExtrasTotalPriceAndDuration } from "../service-extra/service_extra.service.js";
-import { getServicesTotalPriceAndDuration } from "../service/service_service.js";
+import {
+  getServiceExtraListByIds,
+  getServiceExtrasTotalPriceAndDuration,
+} from "../service-extra/service_extra.service.js";
+import {
+  getServiceListByIds,
+  getServicesTotalPriceAndDuration,
+} from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
 
 export async function create(input, adminOverride) {
@@ -265,6 +271,17 @@ export async function createBooking(input) {
       )
     );
 
+    /**
+     * Sending emails
+     */
+    let serviceLists = await getServiceListByIds(serviceIds);
+    serviceLists = serviceLists.map((s) => s.get({ plain: true }));
+    let serviceExtraLists = await getServiceExtraListByIds(serviceIds);
+    serviceExtraLists = serviceExtraLists.map((se) => se.get({ plain: true }));
+    let hierachyServiceList = serviceLists.map((s) => ({
+      ...s,
+      serviceExtras: serviceExtraLists.filter((se) => se.serviceId === s.id),
+    }));
     const emailBookingObj = {
       generatedBookingId,
       name,
@@ -273,6 +290,7 @@ export async function createBooking(input) {
       notes,
       startTime,
       endTime,
+      services: hierachyServiceList,
       totalDuration,
       totalPrice,
       customerId,

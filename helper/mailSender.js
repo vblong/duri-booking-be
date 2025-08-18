@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 export function sendMail(recipientEmail, subject, content) {
   // Email options
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     text: content,
@@ -34,7 +34,7 @@ export function sendMail(recipientEmail, subject, content) {
 // Booking cancel confirmation to customer
 export function sendBookingCancel(recipientEmail, subject, booking) {
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
@@ -66,7 +66,7 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
 // Booking cancel confirmation to admin & manager
 export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
@@ -106,9 +106,22 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     "Sending booking confirmation email (admin & manager & employee)..."
   );
 
+  const hierachyServiceList = booking?.services;
+  let serviceListMailContent = `<ul>`;
+  hierachyServiceList.forEach((s) => {
+    serviceListMailContent += `<li>${s.name}</li>`;
+    if (s.serviceExtras.length) {
+      serviceListMailContent += `<ul>`;
+      s.serviceExtras.forEach((se) => {
+        serviceListMailContent += `<li>${se.name}</li>`;
+      });
+      serviceListMailContent += `</ul>`;
+    }
+  });
+  serviceListMailContent += `</ul>`;
   // Email options
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `    
@@ -123,11 +136,12 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
       Constants.EURO_SYMBOL
     }</strong></li>
         <li>Payment: Vor Ort</li>
+        <li>Services:${serviceListMailContent}</li>
     </ul>
     <p>&nbsp;</p>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
       booking.generatedBookingId
-    }" target="_blank">here</a> if you want to reschedule or cancel.</p>
+    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 24 hours before your appointment.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -154,9 +168,22 @@ export function sendBookingConfirmationEmailAdmin(
   booking
 ) {
   console.log("Sending booking confirmation email (admin)...");
+  const hierachyServiceList = booking?.services;
+  let serviceListMailContent = `<ul>`;
+  hierachyServiceList.forEach((s) => {
+    serviceListMailContent += `<li>${s.name}</li>`;
+    if (s.serviceExtras.length) {
+      serviceListMailContent += `<ul>`;
+      s.serviceExtras.forEach((se) => {
+        serviceListMailContent += `<li>${se.name}</li>`;
+      });
+      serviceListMailContent += `</ul>`;
+    }
+  });
+  serviceListMailContent += `</ul>`;
   // Email options
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     // text: content,
@@ -172,6 +199,7 @@ export function sendBookingConfirmationEmailAdmin(
       Constants.EURO_SYMBOL
     }</strong></li>
         <li>Payment: Vor Ort</li>
+        <li>Services:${serviceListMailContent}</li>
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -202,7 +230,7 @@ export function sendBookingEditConfirmation(
   newTime
 ) {
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
@@ -237,7 +265,7 @@ export function sendBookingEditConfirmationAdmin(
   newTime
 ) {
   const mailOptions = {
-    from: process.env.GMAIL_EMAIL,
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
