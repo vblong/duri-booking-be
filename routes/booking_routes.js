@@ -67,7 +67,7 @@ router.post("/available-timeslots", async (req, res) => {
 
     // Fetch existing bookings for the given date
     const [bookings] = await pool.execute(
-      "SELECT bookingTime, bookingEndTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ?",
+      "SELECT bookingTime, bookingEndTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND status = 'open'",
       [new Date(date).toISOString().split("T")[0]]
     );
     // Generate all possible start times

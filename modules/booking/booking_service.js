@@ -1,4 +1,4 @@
-import { col, fn, where } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import {
   Booking,
@@ -334,10 +334,15 @@ export async function isBookingTimeConflict(
     );
     const existingBookings = await Booking.findAll({
       attributes: ["bookingTime", "bookingDurationInMinutes"],
-      where: where(
-        fn("DATE", col("bookingTime")),
-        bookingTimeDate.toISOString().split("T")[0]
-      ),
+      where: {
+        [Op.and]: [
+          where(
+            fn("DATE", col("bookingTime")),
+            bookingTimeDate.toISOString().split("T")[0]
+          ),
+          { status: "open" },
+        ],
+      },
     });
 
     const conflicted = await isConflicting(
