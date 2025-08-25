@@ -66,11 +66,8 @@ export async function create(input, adminOverride) {
       isStringError(bookingTypeId, "bookingTypeId");
 
     if (!error) {
-      if (flexibleTime) {
-        error =
-          isStringError(name, "name") ||
-          isStringError(bookingEndTime, "bookingEndTime");
-      } else error = isArrayError(serviceIds, "serviceIds");
+      if (flexibleTime) error = isStringError(bookingEndTime, "bookingEndTime");
+      else error = isArrayError(serviceIds, "serviceIds");
 
       if (internal) error = isStringError(bookingEndTime, "bookingEndTime");
     }

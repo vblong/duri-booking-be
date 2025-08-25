@@ -106,7 +106,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     "Sending booking confirmation email (admin & manager & employee)..."
   );
 
-  const hierachyServiceList = booking?.services;
+  const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
   hierachyServiceList.forEach((s) => {
     serviceListMailContent += `<li>${s.name}</li>`;
@@ -168,7 +168,7 @@ export function sendBookingConfirmationEmailAdmin(
   booking
 ) {
   console.log("Sending booking confirmation email (admin)...");
-  const hierachyServiceList = booking?.services;
+  const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
   hierachyServiceList.forEach((s) => {
     serviceListMailContent += `<li>${s.name}</li>`;
