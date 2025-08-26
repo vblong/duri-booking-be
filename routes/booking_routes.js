@@ -5,6 +5,7 @@ import {
   endpointBadRequest,
   endpointBoolean,
   endpointError,
+  endpointSuccess,
 } from "../helper/endpoint_helper.js";
 import {
   sendBookingCancel,
@@ -496,7 +497,8 @@ router.post(
 router.delete("/booking-cancle/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const updatedBooking = await cancelBooking(id);
+    const { sendNotification } = req.query;
+    const updatedBooking = await cancelBooking(id, sendNotification === "true");
     return res.json(updatedBooking);
   } catch (err) {
     return endpointError(res, err);

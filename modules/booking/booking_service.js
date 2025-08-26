@@ -368,7 +368,7 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
   });
 }
 
-export async function cancelBooking(id) {
+export async function cancelBooking(id, sendEmailNotification) {
   try {
     let booking = await Booking.findByPk(id);
     if (!booking) return Promise.reject(new Error("Not found"));
@@ -390,7 +390,7 @@ export async function cancelBooking(id) {
       ...booking.get({ plain: true }),
       employee: employee,
     };
-    if (!booking.internal) {
+    if (!booking.internal && sendEmailNotification) {
       sendBookingCancelToAdmin(
         [
           process.env.DURI_ADMIN_EMAIL,
