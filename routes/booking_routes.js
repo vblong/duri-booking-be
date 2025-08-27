@@ -216,16 +216,20 @@ router.post("/getBookingById", async (req, res) => {
           .map((e) => `'${e.serviceId}'`)
           .join(",")})`
       );
-      [allServiceGroups] = await pool.execute(
-        `SELECT * FROM serviceGroup WHERE id IN (${allServices
-          .map((service) => `'${service.serviceGroupId}'`)
-          .join(",")})`
-      );
-      [allServiceCatalogs] = await pool.execute(
-        `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
-          .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
-          .join(",")})`
-      );
+      if (allServices.length) {
+        [allServiceGroups] = await pool.execute(
+          `SELECT * FROM serviceGroup WHERE id IN (${allServices
+            .map((service) => `'${service.serviceGroupId}'`)
+            .join(",")})`
+        );
+      }
+      if (allServiceGroups.length) {
+        [allServiceCatalogs] = await pool.execute(
+          `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
+            .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
+            .join(",")})`
+        );
+      }
     }
     if (bookings.length)
       [employees] = await pool.execute(
