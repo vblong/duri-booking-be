@@ -143,7 +143,7 @@ router.post(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      const input = { ...req.body };
+      const input = { ...req.body, createdBy: req?.user?.id };
       const result = await create(input, true);
       return endpointBoolean(res, result);
     } catch (err) {

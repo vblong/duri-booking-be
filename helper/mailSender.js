@@ -192,6 +192,7 @@ export function sendBookingConfirmationEmailAdmin(
     <p>&nbsp;</p>
     <p>Có một lịch hẹn mới.</p>
     <ul>
+        <li>Name: <strong>${booking?.name ?? ""}</strong></li>
         <li>Date time: <strong>${strToEmailTime(
           booking.startTime
         )}</strong> to <strong>${strToEmailTime(booking.endTime)}</strong></li>

@@ -40,6 +40,7 @@ import {
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
 
+// ADMIN
 export async function create(input, adminOverride) {
   try {
     const {
@@ -54,6 +55,7 @@ export async function create(input, adminOverride) {
       employeeId,
       bookingTypeId,
       sendEmail,
+      createdBy,
     } = input;
     const bookingType = await getBookingTypeById(bookingTypeId);
     const flexibleTime = bookingType?.flexibleTime;
@@ -128,6 +130,7 @@ export async function create(input, adminOverride) {
       paymentStatus: "pending",
       employeeId: employeeId,
       bookingTypeId: bookingTypeId,
+      createdBy: createdBy,
     });
 
     await insertBookingService(generatedBookingId, serviceIds);
@@ -140,7 +143,9 @@ export async function create(input, adminOverride) {
         phone,
         notes,
         startTime,
+        endTime,
         totalDuration: finalTotalDuration,
+        totalPrice,
         customerId,
         employeeId,
       };
@@ -165,6 +170,7 @@ export async function create(input, adminOverride) {
   }
 }
 
+// CLIENT
 export async function createBooking(input) {
   try {
     let {
