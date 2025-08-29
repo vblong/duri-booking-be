@@ -431,6 +431,20 @@ export async function bookingEditAdmin(input) {
       isBooleanError(input.sendNotification, "sendNotification");
     if (error) return Promise.reject(new Error(error));
     const booking = await Booking.findByPk(input.id);
+    const formatMySQLDate = (mysqlDate) => {
+      const date = new Date(mysqlDate); // Sequelize gives '2025-09-03T08:15:00.000Z'
+
+      const pad = (n) => n.toString().padStart(2, "0");
+
+      const year = date.getFullYear();
+      const month = pad(date.getMonth() + 1);
+      const day = pad(date.getDate());
+      const hours = pad(date.getHours()); // <-- local time
+      const minutes = pad(date.getMinutes());
+
+      return `${year}-${month}-${day} ${hours}:${minutes}`;
+    };
+    const oldBookingTime = formatMySQLDate(booking.bookingTime);
 
     if (!booking) return Promise.reject(new Error("Not found"));
 
@@ -452,7 +466,8 @@ export async function bookingEditAdmin(input) {
       const bookingNotiObj = {
         ...booking.get({ plain: true }),
         totalPrice: "",
-        employee: employee,
+        bookingTime: oldBookingTime,
+        employee: employee.get({ plain: true }),
       };
       sendBookingEditConfirmation(
         [booking.customerEmail],

@@ -275,7 +275,9 @@ export function sendBookingEditConfirmationAdmin(
     <p>Có lịch hẹn đã đổi giờ:</p>
     <ul>
         <li>Khách: <strong>${booking.customerName}</strong></li>
-        <li>Giờ cũ: <s>${strToEmailTime(booking.bookingTime)}</s></li>
+        <li>Giờ cũ: <s>${strToEmailTime(
+          booking.bookingTime.replace(" ", "T") + "Z"
+        )}</s></li>
         <li>Giờ mới: <strong>${strToEmailTime(newTime)}</strong></li>
         <li>Đơn giá: <strong>${booking.totalPrice}€</strong></li>
         <li>Thanh toán: tiền mặt</li>

@@ -602,10 +602,15 @@ router.post("/booking-edit/:id", async (req, res) => {
       totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
       employee: employees?.[0] ?? {},
     };
-    await pool.execute("UPDATE booking SET bookingTime = ? WHERE id = ?", [
-      bookingTime,
-      id,
-    ]);
+    const newStartTime = new Date(`${bookingTime}Z`);
+    const newEndTime = new Date(newStartTime);
+    newEndTime.setUTCMinutes(
+      newEndTime.getUTCMinutes() + booking.bookingDurationInMinutes
+    );
+    await pool.execute(
+      "UPDATE booking SET bookingTime = ?, bookingEndTime = ? WHERE id = ?",
+      [bookingTime, newEndTime.toISOString().slice(0, 19).replace("T", " "), id]
+    );
 
     sendBookingEditConfirmation(
       [booking.customerEmail],
