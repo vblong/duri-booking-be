@@ -477,7 +477,109 @@ export async function bookingEditAdmin(input) {
   }
 }
 
-export async function getAvailableTimeslots(serviceIds, dateStr) {}
+export async function getAvailableTimeslots(
+  serviceIds,
+  dateStr,
+  totalDuration,
+  studioId
+) {
+  try {
+    let studio = await Studio.findByPk(studioId);
+    if (!studio) return Promise.reject(new Error("Studio not found"));
+    studio = studio.get({ plain: true });
+
+    let bookings = await Booking.findAll({
+      attributes: ["bookingTime", "bookingEndTime", "bookingDurationInMinutes"],
+      where: {
+        [Op.and]: [
+          where(
+            fn("DATE", col("bookingTime")),
+            new Date(dateStr).toISOString().split("T")[0]
+          ),
+          { status: "open" },
+        ],
+      },
+    });
+    bookings = bookings
+      .map((e) => e.get({ plain: true }))
+      .sort((a, b) => a.bookingTime.getTime() - b.bookingTime.getTime());
+
+    const interval = 15;
+    const onlyDate = new Date(dateStr).toISOString().split("T")[0];
+    const weekDate = getISOWeekDate(dateStr);
+    const OPENING_HOUR = parseInt(
+      studio[`${weekDate.isoDayTxt}OpeningTime`]?.slice(0, 2)
+    );
+    const CLOSING_HOUR = parseInt(
+      studio[`${weekDate.isoDayTxt}ClosingTime`]?.slice(0, 2)
+    );
+    if (OPENING_HOUR === 0 && CLOSING_HOUR === 0) {
+      return Promise.resolve([]);
+    }
+
+    const storeOpeningTime = new Date(onlyDate);
+    storeOpeningTime.setUTCHours(OPENING_HOUR);
+    const storeClosingTime = new Date(onlyDate);
+    storeClosingTime.setUTCHours(CLOSING_HOUR);
+    const results = [];
+
+    let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
+    let bookingIdx = 0;
+    startTime.setUTCHours(OPENING_HOUR);
+    console.log(startTime);
+    while (true) {
+      const endTime = new Date(startTime);
+      endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+      if (endTime > storeClosingTime) {
+        break;
+      }
+
+      if (bookings.length && bookingIdx < bookings.length) {
+        const currBooking = bookings[bookingIdx];
+        const bookingStart = new Date(`${currBooking.bookingTime}Z`);
+        const bookingEnd = new Date(bookingStart);
+        bookingEnd.setUTCMinutes(
+          bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes
+        );
+        const conflict = !(
+          endTime.getTime() <= bookingStart.getTime() ||
+          startTime.getTime() >= bookingEnd.getTime()
+        );
+        if (conflict) {
+          startTime.setTime(bookingEnd.getTime());
+          bookingIdx += 1;
+        } else {
+          results.push(startTime.toISOString());
+          if (bookings.length && bookingIdx - 1 >= 0) {
+            const prevBooking = bookings[bookingIdx - 1];
+            const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
+            const prevBookingEnd = new Date(prevBookingStart);
+            prevBookingEnd.setUTCMinutes(
+              prevBookingEnd.getUTCMinutes() +
+                prevBooking.bookingDurationInMinutes
+            );
+            if (startTime.getTime() === prevBookingEnd.getTime()) {
+              startTime.setUTCMinutes(startTime.getUTCMinutes() + interval * 2);
+            } else {
+              startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
+            }
+          } else {
+            startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
+          }
+          if (startTime.getTime() === bookingEnd.getTime()) {
+            startTime.setUTCMinutes(startTime.getUTCMinutes() + 30);
+          }
+        }
+      } else {
+        results.push(startTime.toISOString());
+        startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
+      }
+    }
+    return Promise.resolve(results);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
 
 /**
  *

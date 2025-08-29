@@ -18,10 +18,16 @@ import {
   cancelBooking,
   create,
   createBooking,
+  getAvailableTimeslots,
   getISOWeekDate,
 } from "../modules/booking/booking_service.js";
-import { Service, ServiceExtra, Studio } from "../db/model_registry.js";
-import { Op, where } from "sequelize";
+import {
+  Booking,
+  Service,
+  ServiceExtra,
+  Studio,
+} from "../db/model_registry.js";
+import { col, fn, Op, where } from "sequelize";
 import {
   isArrayEmptyError,
   isStringError,
@@ -31,6 +37,7 @@ export const router = express.Router();
 
 router.post("/available-timeslots", async (req, res) => {
   try {
+    /** INPUT VALIDATION */
     const { serviceIds, date, studioId } = req.body;
     const error =
       isArrayEmptyError(serviceIds, "serviceIds") ||
@@ -60,6 +67,8 @@ router.post("/available-timeslots", async (req, res) => {
 
     let studio = await Studio.findByPk(studioId);
     if (!studio) return endpointError(res, new Error("Studio not found"));
+    /** END INPUT VALIDATION */
+
     studio = studio.get({ plain: true });
 
     const totalDuration =
@@ -67,70 +76,76 @@ router.post("/available-timeslots", async (req, res) => {
       serviceExtras.reduce((sum, s) => sum + s.durationInMinutes, 0);
 
     // Fetch existing bookings for the given date
-    const [bookings] = await pool.execute(
-      "SELECT bookingTime, bookingEndTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND status = 'open'",
-      [new Date(date).toISOString().split("T")[0]]
+    // const [bookings] = await pool.execute(
+    //   "SELECT bookingTime, bookingEndTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND status = 'open'",
+    //   [new Date(date).toISOString().split("T")[0]]
+    // );
+    // // Generate all possible start times
+    // const interval = 15; // 5-minute shifts
+    // const availableSlots = [];
+
+    // const onlyDate = new Date(date).toISOString().split("T")[0];
+    // const weekDate = getISOWeekDate(date);
+
+    // const STORE_OPENING_TIME = parseInt(
+    //   studio[`${weekDate.isoDayTxt}OpeningTime`]?.slice(0, 2)
+    // );
+    // const STORE_CLOSING_TIME = parseInt(
+    //   studio[`${weekDate.isoDayTxt}ClosingTime`]?.slice(0, 2)
+    // );
+
+    // if (STORE_OPENING_TIME === 0 && STORE_CLOSING_TIME === 0) {
+    //   return res.json({ availableSlots: [] });
+    // }
+
+    // const storeOpeningTime = new Date(onlyDate);
+    // storeOpeningTime.setUTCHours(STORE_OPENING_TIME);
+    // const storeClosingTime = new Date(onlyDate);
+    // storeClosingTime.setUTCHours(STORE_CLOSING_TIME);
+    // for (
+    //   let hour = parseInt(STORE_OPENING_TIME);
+    //   hour < parseInt(STORE_CLOSING_TIME);
+    //   hour++
+    // ) {
+    //   for (let minute = 0; minute <= 59; minute += interval) {
+    //     const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
+
+    //     possibleStartTime.setUTCHours(hour);
+    //     possibleStartTime.setUTCMinutes(minute);
+    //     const possibleEndTime = new Date(possibleStartTime);
+    //     possibleEndTime.setUTCMinutes(
+    //       possibleEndTime.getUTCMinutes() + totalDuration
+    //     );
+    //     // Check if slot is available
+    //     const conflicts = bookings.some((booking) => {
+    //       const bookingStart = new Date(`${booking.bookingTime}Z`);
+    //       const bookingEnd = new Date(bookingStart);
+    //       bookingEnd.setUTCMinutes(
+    //         bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
+    //       );
+    //       return !(
+    //         possibleEndTime.getTime() <= bookingStart.getTime() ||
+    //         possibleStartTime.getTime() >= bookingEnd.getTime()
+    //       );
+    //     });
+
+    //     if (!conflicts) {
+    //       if (
+    //         possibleStartTime.getTime() >= storeOpeningTime.getTime() &&
+    //         possibleEndTime.getTime() <= storeClosingTime.getTime()
+    //       ) {
+    //         availableSlots.push(possibleStartTime.toISOString());
+    //       }
+    //     }
+    //   }
+    // }
+
+    const availableSlots = await getAvailableTimeslots(
+      serviceIds,
+      date,
+      totalDuration,
+      studioId
     );
-    // Generate all possible start times
-    const interval = 15; // 5-minute shifts
-    const availableSlots = [];
-
-    const onlyDate = new Date(date).toISOString().split("T")[0];
-    const weekDate = getISOWeekDate(date);
-
-    const STORE_OPENING_TIME = parseInt(
-      studio[`${weekDate.isoDayTxt}OpeningTime`]?.slice(0, 2)
-    );
-    const STORE_CLOSING_TIME = parseInt(
-      studio[`${weekDate.isoDayTxt}ClosingTime`]?.slice(0, 2)
-    );
-
-    if (STORE_OPENING_TIME === 0 && STORE_CLOSING_TIME === 0) {
-      return res.json({ availableSlots: [] });
-    }
-
-    const storeOpeningTime = new Date(onlyDate);
-    storeOpeningTime.setUTCHours(STORE_OPENING_TIME);
-    const storeClosingTime = new Date(onlyDate);
-    storeClosingTime.setUTCHours(STORE_CLOSING_TIME);
-    for (
-      let hour = parseInt(STORE_OPENING_TIME);
-      hour < parseInt(STORE_CLOSING_TIME);
-      hour++
-    ) {
-      for (let minute = 0; minute <= 59; minute += interval) {
-        const possibleStartTime = new Date(`${onlyDate}T00:00:00.000Z`);
-
-        possibleStartTime.setUTCHours(hour);
-        possibleStartTime.setUTCMinutes(minute);
-        const possibleEndTime = new Date(possibleStartTime);
-        possibleEndTime.setUTCMinutes(
-          possibleEndTime.getUTCMinutes() + totalDuration
-        );
-        // Check if slot is available
-        const conflicts = bookings.some((booking) => {
-          const bookingStart = new Date(`${booking.bookingTime}Z`);
-          const bookingEnd = new Date(bookingStart);
-          bookingEnd.setUTCMinutes(
-            bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
-          );
-          return !(
-            possibleEndTime.getTime() <= bookingStart.getTime() ||
-            possibleStartTime.getTime() >= bookingEnd.getTime()
-          );
-        });
-
-        if (!conflicts) {
-          if (
-            possibleStartTime.getTime() >= storeOpeningTime.getTime() &&
-            possibleEndTime.getTime() <= storeClosingTime.getTime()
-          ) {
-            availableSlots.push(possibleStartTime.toISOString());
-          }
-        }
-      }
-    }
-
     return res.json({ availableSlots });
   } catch (error) {
     return endpointError(res, error);
