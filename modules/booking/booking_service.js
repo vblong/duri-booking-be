@@ -538,6 +538,7 @@ export async function getAvailableTimeslots(
     storeClosingTime.setUTCHours(CLOSING_HOUR);
     const results = [];
 
+    const now = new Date();
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
     startTime.setUTCHours(OPENING_HOUR);
@@ -564,7 +565,7 @@ export async function getAvailableTimeslots(
           startTime.setTime(bookingEnd.getTime());
           bookingIdx += 1;
         } else {
-          results.push(startTime.toISOString());
+          if (startTime > now) results.push(startTime.toISOString());
           if (bookings.length && bookingIdx - 1 >= 0) {
             const prevBooking = bookings[bookingIdx - 1];
             const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
@@ -586,7 +587,7 @@ export async function getAvailableTimeslots(
           }
         }
       } else {
-        results.push(startTime.toISOString());
+        if (startTime > now) results.push(startTime.toISOString());
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
