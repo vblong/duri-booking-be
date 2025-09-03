@@ -493,7 +493,7 @@ export async function bookingEditAdmin(input) {
 }
 
 export async function getAvailableTimeslots(
-  serviceIds,
+  excludeBookingIds,
   dateStr,
   totalDuration,
   studioId
@@ -512,6 +512,11 @@ export async function getAvailableTimeslots(
             new Date(dateStr).toISOString().split("T")[0]
           ),
           { status: "open" },
+          {
+            id: {
+              [Op.notIn]: excludeBookingIds,
+            },
+          },
         ],
       },
     });

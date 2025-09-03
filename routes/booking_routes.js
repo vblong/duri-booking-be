@@ -29,7 +29,7 @@ export const router = express.Router();
 router.post("/available-timeslots", async (req, res) => {
   try {
     /** INPUT VALIDATION */
-    const { serviceIds, date, studioId } = req.body;
+    const { serviceIds, date, studioId, excludeBookingIds } = req.body;
     const error =
       isArrayEmptyError(serviceIds, "serviceIds") ||
       isStringError(date, "date") ||
@@ -65,7 +65,7 @@ router.post("/available-timeslots", async (req, res) => {
       serviceExtras.reduce((sum, s) => sum + s.durationInMinutes, 0);
 
     const availableSlots = await getAvailableTimeslots(
-      serviceIds,
+      excludeBookingIds,
       date,
       totalDuration,
       studioId
