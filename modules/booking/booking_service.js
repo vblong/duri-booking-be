@@ -449,8 +449,8 @@ export async function bookingEditAdmin(input) {
     if (!booking) return Promise.reject(new Error("Not found"));
 
     const employee = await User.findByPk(booking.employeeId);
-
     const bookingTime = input.bookingTime;
+    const customerNotes = input.customerNotes ?? "";
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
     const startTime = germanString2Date(bookingTime);
     let endTime = germanString2Date(bookingTime);
@@ -460,6 +460,7 @@ export async function bookingEditAdmin(input) {
 
     booking.bookingTime = date2DBString(startTime);
     booking.bookingEndTime = date2DBString(endTime);
+    booking.customerNotes = customerNotes;
     const updatedBooking = await booking.save();
 
     if (input.sendNotification) {
@@ -469,12 +470,13 @@ export async function bookingEditAdmin(input) {
         bookingTime: oldBookingTime,
         employee: employee.get({ plain: true }),
       };
-      sendBookingEditConfirmation(
-        [booking.customerEmail],
-        "Booking rescheduled",
-        bookingNotiObj,
-        startTime.toISOString()
-      );
+      if (booking?.customerEmail)
+        sendBookingEditConfirmation(
+          [booking.customerEmail],
+          "Booking rescheduled",
+          bookingNotiObj,
+          startTime.toISOString()
+        );
       sendBookingEditConfirmationAdmin(
         [
           process.env.DURI_ADMIN_EMAIL,
