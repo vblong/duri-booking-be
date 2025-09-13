@@ -240,7 +240,7 @@ export function sendBookingEditConfirmation(
     <p>Your booking is rescheduled:</p>
     <ul>
         <li>New time: <strong>${strToEmailTime(newTime)}</strong></li>
-        <li>Price: <strong>${booking.totalPrice}€</strong></li>
+        <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -279,7 +279,7 @@ export function sendBookingEditConfirmationAdmin(
           booking.bookingTime.replace(" ", "T") + "Z"
         )}</s></li>
         <li>Giờ mới: <strong>${strToEmailTime(newTime)}</strong></li>
-        <li>Đơn giá: <strong>${booking.totalPrice}€</strong></li>
+        <li>Đơn giá: <strong>${booking.bookingTotalPrice}€</strong></li>
         <li>Thanh toán: tiền mặt</li>
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>
