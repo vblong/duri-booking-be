@@ -9,7 +9,7 @@ import {
   endpointBoolean,
   endpointError,
 } from "../../helper/endpoint_helper.js";
-import { upload } from "../../helper/fileUpload.js";
+import { normalizeImage, upload } from "../../helper/fileUpload.js";
 import {
   changeServiceGroupImage,
   createServicegroup,
@@ -102,6 +102,7 @@ router.post(
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   upload.single("image"),
+  normalizeImage,
   async (req, res) => {
     try {
       const { id } = req.params;
