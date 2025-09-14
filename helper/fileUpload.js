@@ -2,6 +2,9 @@ import multer from "multer";
 import path from "path";
 import { v4 as uuidv4 } from "uuid";
 import { promises as fs } from "fs";
+import heicConvert from "heic-convert";
+import sharp from "sharp";
+
 // Configure Multer Storage
 export const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -26,11 +29,11 @@ export const storage = multer.diskStorage({
 
 // Multer File Filter
 export const fileFilter = (req, file, cb) => {
-  const fileTypes = /jpeg|jpg|png|gif/;
+  const fileTypes = /jpeg|jpg|png|gif|heic|heif/; // 👈 added heic/heif
   const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimeType = fileTypes.test(file.mimetype);
+  const mimeType = fileTypes.test(file.mimetype.toLowerCase());
 
-  if (extname && mimeType) {
+  if (extname || mimeType) {
     return cb(null, true);
   }
   cb(new Error("Images only!"));
@@ -56,4 +59,55 @@ export async function deleteFile(filename) {
       console.error(`Error deleting file: ${err}`);
     }
   }
+}
+export async function normalizeImage(req, res, next) {
+  if (!req.file) return next();
+
+  const uploadDir = "./uploads";
+  const inputPath = path.join(uploadDir, req.file.filename);
+
+  let finalFilename = `${req.fileUuid}.jpg`;
+  const outputPath = path.join(uploadDir, finalFilename);
+
+  // 1. Handle HEIC separately
+  if (req.file.originalname.toLowerCase().endsWith(".heic")) {
+    const inputBuffer = await fs.readFile(inputPath);
+    const outputBuffer = await heicConvert({
+      buffer: inputBuffer,
+      format: "JPEG",
+      quality: 1,
+    });
+
+    await sharp(outputBuffer)
+      .resize({
+        width: 1024,
+        height: 1024,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 90 })
+      .toFile(outputPath);
+
+    await fs.unlink(inputPath);
+  } else {
+    // 2. All other formats (jpg, png, gif, etc.)
+    await sharp(inputPath)
+      .resize({
+        width: 1024,
+        height: 1024,
+        fit: "inside",
+        withoutEnlargement: true,
+      })
+      .jpeg({ quality: 90 })
+      .toFile(outputPath);
+
+    await fs.unlink(inputPath);
+  }
+
+  // 3. Update req.file so routes always see .jpg
+  req.file.filename = finalFilename;
+  req.file.path = outputPath;
+  req.file.mimetype = "image/jpeg";
+
+  next();
 }

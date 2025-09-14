@@ -11,7 +11,7 @@ import {
   endpointBoolean,
   endpointError,
 } from "../../helper/endpoint_helper.js";
-import { upload } from "../../helper/fileUpload.js";
+import { normalizeImage, upload } from "../../helper/fileUpload.js";
 import {
   changeServiceImage,
   createService,
@@ -99,12 +99,13 @@ router.post(
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   upload.single("image"),
+  normalizeImage,
   async (req, res) => {
     try {
       const { id } = req.params;
       if (!req?.file?.filename)
         return endpointBadRequest(res, "File must be provided");
-      const result = await changeServiceImage(id, req?.file?.filename);
+      const result = await changeServiceImage(id, req.file.filename);
       return endpointBoolean(res, result);
     } catch (err) {
       return endpointError(res, err);
@@ -180,12 +181,14 @@ router.post("/services/get-by-studio", async (req, res) => {
           .map((serviceGroup) => {
             return {
               ...serviceGroup,
-              services: services.filter(
-                (s) => s.serviceGroupId === serviceGroup?.id
-              ).map(service => ({
-                ...service,
-                serviceExtras: serviceExtras.filter(extra => extra.serviceId === service.id)
-              })),
+              services: services
+                .filter((s) => s.serviceGroupId === serviceGroup?.id)
+                .map((service) => ({
+                  ...service,
+                  serviceExtras: serviceExtras.filter(
+                    (extra) => extra.serviceId === service.id
+                  ),
+                })),
             };
           }),
       });
