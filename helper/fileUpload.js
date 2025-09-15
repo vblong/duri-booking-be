@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from "uuid";
 import { promises as fs } from "fs";
 import heicConvert from "heic-convert";
 import sharp from "sharp";
+import { uploadsFolder } from "../environment.js";
 
 // Configure Multer Storage
 export const storage = multer.diskStorage({
@@ -65,7 +66,6 @@ export async function normalizeImage(req, res, next) {
 
   const uploadDir = "./uploads";
   const inputPath = path.join(uploadDir, req.file.filename);
-
   let finalFilename = `${req.fileUuid}.jpg`;
   const outputPath = path.join(uploadDir, finalFilename);
 
@@ -100,7 +100,6 @@ export async function normalizeImage(req, res, next) {
       })
       .jpeg({ quality: 90 })
       .toFile(outputPath);
-
     await fs.unlink(inputPath);
   }
 

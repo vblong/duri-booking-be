@@ -37,3 +37,9 @@ export function isBooleanError(data, name = "data") {
   if (typeof data !== "boolean") return new Error(`${name} is not a boolean`);
   return null;
 }
+
+export function isNullError(data, name = "data") {
+  if (data === null || data === undefined)
+    return new Error(`${name} is null or undefined`);
+  return null;
+}

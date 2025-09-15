@@ -7,12 +7,20 @@ export async function getEmployees(studioId) {
       where: { studioId: studioId },
     });
     const employeeIds = relationships.map((se) => se.employeeId);
-    const employees = await User.findAll({
+    let employees = await User.findAll({
       where: {
         id: {
           [Op.in]: employeeIds,
         },
       },
+    });
+
+    employees = employees.map((e) => {
+      const re = relationships.find((r) => r.employeeId === e.id);
+      return {
+        ...e.get({ plain: true }),
+        relationShip: re,
+      };
     });
     return Promise.resolve(employees);
   } catch (err) {

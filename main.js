@@ -18,6 +18,7 @@ import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio
 import { router as paymentTypeRoutes } from "./modules/payment_type/payment_type.routes.js";
 import { router as paymentMetadataRoutes } from "./modules/payment_metadata/payment_metadata.routes.js";
 import { router as paymentStudioRoutes } from "./modules/payment_studio/payment_studio.routes.js";
+import { router as userRoutes } from "./modules/user/user_routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -42,6 +43,7 @@ app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);
 app.use(paymentStudioRoutes);
+app.use(userRoutes);
 
 console.log("Args:", process.argv);
 
