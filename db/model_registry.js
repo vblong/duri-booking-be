@@ -1,6 +1,5 @@
 import { defineBookingService } from "../modules/booking-service/booking_service_model.js";
 import { defineBooking } from "../modules/booking/booking_model.js";
-import { defineEmployeeService } from "../modules/employee_service/employee_service_model.js";
 import { defineServiceCatalog } from "../modules/service-catalog/service_catalog_model.js";
 import { defineServiceGroup } from "../modules/service-group/service_group_model.js";
 import { defineServiceExtra } from "../modules/service-extra/service_extra_model.js";
@@ -14,17 +13,18 @@ import { definePaymentType } from "../modules/payment_type/payment_type.model.js
 import { definePaymentMetadata } from "../modules/payment_metadata/payment_metadata.model.js";
 import { definePaymentStudio } from "../modules/payment_studio/payment_studio.model.js";
 import { definePayment } from "../modules/payment/payment.model.js";
+import { defineServiceEmployee } from "../modules/service-employee/service-employee.model.js";
 
 export let User = null;
 export let Studio = null;
 export let ServiceCatalog = null;
 export let ServiceGroup = null;
 export let Service = null;
+export let ServiceEmployee = null;
+export let ServiceExtra = null;
 export let Booking = null;
 export let BookingType = null;
 export let BookingService = null;
-export let EmployeeService = null;
-export let ServiceExtra = null;
 export let StudioEmployee = null;
 export let PaymentType = null;
 export let PaymentMetadata = null;
@@ -33,16 +33,28 @@ export let Payment = null;
 
 export function registerModels() {
   User = defineUser(sequelize);
+  models["User"] = User;
   Studio = defineStudio(sequelize);
+  models["Studio"] = Studio;
   ServiceCatalog = defineServiceCatalog(sequelize);
+  models["ServiceCatalog"] = ServiceCatalog;
   ServiceGroup = defineServiceGroup(sequelize);
+  models["ServiceGroup"] = ServiceGroup;
   Service = defineService(sequelize);
-  BookingType = defineBookingType(sequelize);
-  Booking = defineBooking(sequelize);
-  BookingService = defineBookingService(sequelize);
-  EmployeeService = defineEmployeeService(sequelize);
-  StudioEmployee = defineStudioEmployee(sequelize);
+  models["Service"] = Service;
+  ServiceEmployee = defineServiceEmployee(sequelize);
+  models["ServiceEmployee"] = ServiceEmployee;
   ServiceExtra = defineServiceExtra(sequelize);
+  models["ServiceExtra"] = ServiceExtra;
+  BookingType = defineBookingType(sequelize);
+  models["BookingType"] = BookingType;
+  Booking = defineBooking(sequelize);
+  models["Booking"] = Booking;
+  BookingService = defineBookingService(sequelize);
+  models["BookingService"] = BookingService;
+  StudioEmployee = defineStudioEmployee(sequelize);
+  models["StudioEmployee"] = StudioEmployee;
+
   PaymentType = definePaymentType(sequelize);
   PaymentMetadata = definePaymentMetadata(sequelize);
   PaymentStudio = definePaymentStudio(sequelize);
@@ -76,15 +88,11 @@ export function registerModels() {
   Service.hasMany(BookingService, { foreignKey: "serviceId" });
   BookingService.belongsTo(Service, { foreignKey: "serviceId" });
 
-  Service.hasMany(EmployeeService, { foreignKey: "serviceId" });
-  EmployeeService.belongsTo(Service, { foreignKey: "serviceId" });
-
-  User.hasMany(EmployeeService, { foreignKey: "employeeId" });
-  EmployeeService.belongsTo(User, { foreignKey: "employeeId" });
-
   Service.hasMany(ServiceExtra, { foreignKey: "serviceId" });
   ServiceExtra.belongsTo(Service, { foreignKey: "serviceId" });
 
   User.hasMany(ServiceExtra, { foreignKey: "createdBy" });
   ServiceExtra.belongsTo(User, { foreignKey: "createdBy" });
 }
+
+export const models = {};

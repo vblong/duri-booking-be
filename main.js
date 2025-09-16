@@ -4,11 +4,12 @@ import cors from "cors";
 import express from "express";
 import { initializeDatabase } from "./db/db.js";
 
-import { registerModels } from "./db/model_registry.js";
+import { registerModels, ServiceEmployee } from "./db/model_registry.js";
 import { runMigrations, syncDB } from "./db/sequelize.js";
 import { router as serviceCatalogRoutes } from "./modules/service-catalog/services_catalog_routes.js";
 import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
+import { router as serviceEmployeesRoutes } from "./modules/service-employee/service-employee.routes.js";
 import { router as authRoutes } from "./routes/auth_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
 import { router as bookingTypeRoutes } from "./modules/booking-type/booking-type.routes.js";
@@ -19,6 +20,10 @@ import { router as paymentTypeRoutes } from "./modules/payment_type/payment_type
 import { router as paymentMetadataRoutes } from "./modules/payment_metadata/payment_metadata.routes.js";
 import { router as paymentStudioRoutes } from "./modules/payment_studio/payment_studio.routes.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
+import { DependencyManager } from "./helper/dependency-injector/container.js";
+import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
+import { ServiceEmployeeService } from "./modules/service-employee/service-employee.service.js";
+import { defineServiceEmployee } from "./modules/service-employee/service-employee.model.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -37,19 +42,27 @@ app.use(bookingRoutes);
 app.use(serviceCatalogRoutes);
 app.use(serviceGroupRoutes);
 app.use(serviceExtraRoutes);
+app.use(serviceEmployeesRoutes);
 app.use(studioRoutes);
 app.use(studioEmployeeRoutes);
 app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);
 app.use(paymentStudioRoutes);
+app.use(paymentProviderPaypalRoutes);
 app.use(userRoutes);
 
 console.log("Args:", process.argv);
-
 // Database
 registerModels();
 syncDB();
+
+// Dependency injection
+export const diManager = new DependencyManager();
+diManager.register(
+  "serviceEmployeeService",
+  () => new ServiceEmployeeService()
+);
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {
