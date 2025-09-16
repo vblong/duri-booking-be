@@ -19,9 +19,10 @@ import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio
 import { router as paymentTypeRoutes } from "./modules/payment_type/payment_type.routes.js";
 import { router as paymentMetadataRoutes } from "./modules/payment_metadata/payment_metadata.routes.js";
 import { router as paymentStudioRoutes } from "./modules/payment_studio/payment_studio.routes.js";
+// import { router as paymentProviderPaypalRoutes } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
-import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
+// import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import { ServiceEmployeeService } from "./modules/service-employee/service-employee.service.js";
 import { defineServiceEmployee } from "./modules/service-employee/service-employee.model.js";
 
@@ -49,7 +50,7 @@ app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);
 app.use(paymentStudioRoutes);
-app.use(paymentProviderPaypalRoutes);
+// app.use(paymentProviderPaypalRoutes);
 app.use(userRoutes);
 
 console.log("Args:", process.argv);
