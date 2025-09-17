@@ -1,8 +1,8 @@
+import "./env.js"; // Make sure this line is always at the top
 import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
 import { initializeDatabase } from "./db/db.js";
-import "./env.js"; // Make sure this line is always at the top
 
 import { registerModels } from "./db/model_registry.js";
 import { runMigrations, syncDB } from "./db/sequelize.js";
