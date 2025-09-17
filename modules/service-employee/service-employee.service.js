@@ -1,16 +1,17 @@
-import { Op, where } from "sequelize";
+import { Op } from "sequelize";
 import { models, StudioEmployee } from "../../db/model_registry.js";
-import { isEmployeeInStudio } from "../studio-employee/studio-employee.service.js";
 import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import { isServiceExisted } from "../service/service_service.js";
+import { isEmployeeInStudio } from "../studio-employee/studio-employee.service.js";
 
 export class ServiceEmployeeService {
   getModel() {
     return models["ServiceEmployee"];
   }
+
   async getByStudioId(studioId) {
     const serviceEmployeeModel = models["ServiceEmployee"];
     const employees = await StudioEmployee.findAll({

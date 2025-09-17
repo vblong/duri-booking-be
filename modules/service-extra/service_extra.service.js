@@ -48,3 +48,12 @@ export async function deleteServiceExtra(id) {
     return Promise.reject(new Error(err));
   }
 }
+
+export async function isServiceExtraExisted(id) {
+  try {
+    const serviceExtra = await ServiceExtra.findByPk(id);
+    return Promise.resolve(serviceExtra ? true : false);
+  } catch (err) {
+    return Promise.reject(new Error(err));
+  }
+}
