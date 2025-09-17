@@ -14,7 +14,7 @@ export function defineServiceExtraEmployee(sequelize) {
         onDelete: "CASCADE",
       },
       serviceExtraId: {
-        type: DataTypes.UUID,
+        type: DataTypes.CHAR(36),
         primaryKey: true,
         references: {
           model: "serviceExtra",
