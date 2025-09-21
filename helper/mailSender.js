@@ -131,7 +131,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     <ul>
         <li>Date time: <strong>${strToEmailTime(
           booking.startTime
-        )}</strong> to <strong>${strToEmailTime(booking.endTime)}</strong></li>
+        )}</strong></li>
         <li>Price: <strong>${booking.totalPrice} ${
       Constants.EURO_SYMBOL
     }</strong></li>
@@ -193,9 +193,8 @@ export function sendBookingConfirmationEmailAdmin(
     <p>Có một lịch hẹn mới.</p>
     <ul>
         <li>Name: <strong>${booking?.name ?? ""}</strong></li>
-        <li>Date time: <strong>${strToEmailTime(
-          booking.startTime
-        )}</strong> to <strong>${strToEmailTime(booking.endTime)}</strong></li>
+        <li>Date time: <strong>${strToEmailTime(booking.startTime)}</strong>
+        </li>
         <li>Price: <strong>${booking.totalPrice} ${
       Constants.EURO_SYMBOL
     }</strong></li>
