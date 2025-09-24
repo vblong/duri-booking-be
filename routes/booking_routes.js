@@ -323,9 +323,12 @@ router.post(
   authorizeRoles(["admin", "employee", "manager"]),
   async (req, res) => {
     try {
-      const { from, to } = req.body; // Expecting date in 'YYYY-MM-DD' format
-      if (!from) return res.status(400).json({ error: "from is required" });
-      if (!to) return res.status(400).json({ error: "to is required" });
+      const { from, to, employeeId } = req.body; // Expecting date in 'YYYY-MM-DD' format
+      const error =
+        isStringError(from, "from") ||
+        isStringError(to, "to") ||
+        isStringError(employeeId, "employeeId");
+      if (error) return endpointBadRequest(res, error);
 
       // Define the start and end of the day for the given date
       const startDate = `${from} 00:00:00`;
@@ -333,8 +336,8 @@ router.post(
 
       // Query bookings within the date range using raw SQL
       let [bookings] = await pool.execute(
-        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ? AND status != 'cancel'",
-        [startDate, endDate]
+        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ? AND status != 'cancel' AND employeeId = ?",
+        [startDate, endDate, employeeId]
       );
       const bookingIds = bookings.map((e) => e.id);
       let mapBookingServices = [];
