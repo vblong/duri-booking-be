@@ -500,18 +500,19 @@ export async function getAvailableTimeslots(
   totalDuration,
   studioId
 ) {
-  console.log("Getting available timeslots for");
-  console.log("excludeBookingIds", excludeBookingIds);
-  console.log("dateStr", dateStr);
-  console.log("totalDuration", totalDuration);
-  console.log("studioId", studioId);
   try {
     let studio = await Studio.findByPk(studioId);
     if (!studio) return Promise.reject(new Error("Studio not found"));
     studio = studio.get({ plain: true });
 
     let bookings = await Booking.findAll({
-      attributes: ["bookingTime", "bookingEndTime", "bookingDurationInMinutes"],
+      attributes: [
+        "bookingTime",
+        "bookingEndTime",
+        "bookingDurationInMinutes",
+        "id",
+        "employeeId",
+      ],
       where: {
         [Op.and]: [
           where(
@@ -530,7 +531,6 @@ export async function getAvailableTimeslots(
     bookings = bookings
       .map((e) => e.get({ plain: true }))
       .sort((a, b) => a.bookingTime.getTime() - b.bookingTime.getTime());
-    console.log("Existing bookings retrieved", bookings);
     const interval = 15;
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     const weekDate = getISOWeekDate(dateStr);
@@ -543,7 +543,6 @@ export async function getAvailableTimeslots(
     if (OPENING_HOUR === 0 && CLOSING_HOUR === 0) {
       return Promise.resolve([]);
     }
-
     const storeOpeningTime = new Date(onlyDate);
     storeOpeningTime.setUTCHours(OPENING_HOUR);
     const storeClosingTime = new Date(onlyDate);
@@ -554,13 +553,20 @@ export async function getAvailableTimeslots(
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
     startTime.setUTCHours(OPENING_HOUR);
-    console.log(startTime);
+
+    // Check special cases: a booking existed before opening time
+    if (bookings.length) {
+      const firstBooking = bookings[0];
+      const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
+      if (firstBookingStartTime.getTime() < startTime.getTime()) {
+        startTime.setTime(firstBookingStartTime.getTime());
+      }
+    }
+
     while (true) {
       const endTime = new Date(startTime);
       endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
-      console.log("==== ENDTIME = ", endTime);
       if (endTime > storeClosingTime) {
-        console.log("*** END ***");
         break;
       }
 
@@ -575,20 +581,13 @@ export async function getAvailableTimeslots(
           endTime.getTime() <= bookingStart.getTime() ||
           startTime.getTime() >= bookingEnd.getTime()
         );
-        console.log(":: CHECKING BOOKING");
-        console.log("How about this time:", startTime, "=>", endTime);
-        console.log("Booking time:", bookingStart, "=>", bookingEnd);
-        console.log("conflict?:", conflict);
+        // If it's conflict with currenct booking
         if (conflict) {
-          console.log(1);
           startTime.setTime(bookingEnd.getTime());
           bookingIdx += 1;
         } else {
-          console.log(2);
-          if (startTime > now) {
-            console.log("push 1");
-            results.push(startTime.toISOString());
-          }
+          // If it's not conflicted and not in the past, push
+          if (startTime > now) results.push(startTime.toISOString());
           if (bookings.length && bookingIdx - 1 >= 0) {
             const prevBooking = bookings[bookingIdx - 1];
             const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
@@ -610,14 +609,13 @@ export async function getAvailableTimeslots(
           }
         }
       } else {
+        // If there is no existing bookings, push the time to results & increase by `internval`
         if (startTime > now) {
-          console.log("push 2");
           results.push(startTime.toISOString());
         }
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
-    console.log("Results:", results);
     return Promise.resolve(results);
   } catch (err) {
     return Promise.reject(new Error(err));
