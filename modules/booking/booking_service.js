@@ -505,7 +505,6 @@ export async function getAvailableTimeslots(
   console.log("dateStr", dateStr);
   console.log("totalDuration", totalDuration);
   console.log("studioId", studioId);
-  console.log("employeeId", employeeId);
   try {
     let studio = await Studio.findByPk(studioId);
     if (!studio) return Promise.reject(new Error("Studio not found"));
