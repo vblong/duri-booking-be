@@ -500,6 +500,12 @@ export async function getAvailableTimeslots(
   totalDuration,
   studioId
 ) {
+  console.log("Getting available timeslots for");
+  console.log("excludeBookingIds", excludeBookingIds);
+  console.log("dateStr", dateStr);
+  console.log("totalDuration", totalDuration);
+  console.log("studioId", studioId);
+  console.log("employeeId", employeeId);
   try {
     let studio = await Studio.findByPk(studioId);
     if (!studio) return Promise.reject(new Error("Studio not found"));
@@ -525,7 +531,7 @@ export async function getAvailableTimeslots(
     bookings = bookings
       .map((e) => e.get({ plain: true }))
       .sort((a, b) => a.bookingTime.getTime() - b.bookingTime.getTime());
-
+    console.log("Existing bookings retrieved", bookings);
     const interval = 15;
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     const weekDate = getISOWeekDate(dateStr);
@@ -598,6 +604,7 @@ export async function getAvailableTimeslots(
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
+    console.log("Results:", results);
     return Promise.resolve(results);
   } catch (err) {
     return Promise.reject(new Error(err));
