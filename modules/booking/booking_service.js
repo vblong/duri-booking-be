@@ -558,7 +558,9 @@ export async function getAvailableTimeslots(
     while (true) {
       const endTime = new Date(startTime);
       endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+      console.log("==== ENDTIME = ", endTime);
       if (endTime > storeClosingTime) {
+        console.log("*** END ***");
         break;
       }
 
@@ -573,11 +575,20 @@ export async function getAvailableTimeslots(
           endTime.getTime() <= bookingStart.getTime() ||
           startTime.getTime() >= bookingEnd.getTime()
         );
+        console.log(":: CHECKING BOOKING");
+        console.log(currBooking);
+        console.log(bookingStart, "=>", bookingEnd);
+        console.log("conflict?:", conflict);
         if (conflict) {
+          console.log(1);
           startTime.setTime(bookingEnd.getTime());
           bookingIdx += 1;
         } else {
-          if (startTime > now) results.push(startTime.toISOString());
+          console.log(2);
+          if (startTime > now) {
+            console.log("push 1");
+            results.push(startTime.toISOString());
+          }
           if (bookings.length && bookingIdx - 1 >= 0) {
             const prevBooking = bookings[bookingIdx - 1];
             const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
@@ -599,7 +610,10 @@ export async function getAvailableTimeslots(
           }
         }
       } else {
-        if (startTime > now) results.push(startTime.toISOString());
+        if (startTime > now) {
+          console.log("push 2");
+          results.push(startTime.toISOString());
+        }
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
