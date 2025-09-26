@@ -30,6 +30,30 @@ export function defineUser(sequelize) {
       timestamps: true,
       updatedAt: "updatedAt",
       createdAt: "createdAt",
+      defaultScope: {
+        attributes: {
+          exclude: ["password", "createdAt", "updatedAt"],
+        },
+      },
+      scopes: {
+        withPassword: { attributes: { exclude: ["createdAt", "updatedAt"] } },
+        withEmail: {
+          attributes: { exclude: ["password", "createdAt", "updatedAt"] },
+        },
+      },
     }
   );
 }
+
+/**
+ * USAGE EXAMPLE 
+  // Default: password, createdAt, updatedAt excluded
+const users = await User.findAll();
+
+// Include password explicitly
+const usersWithPassword = await User.scope("withPassword").findAll();
+
+// Show email explicitly (but still exclude password & timestamps)
+const usersWithEmail = await User.scope("withEmail").findAll();
+
+ */
