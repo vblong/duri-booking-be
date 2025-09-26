@@ -576,8 +576,8 @@ export async function getAvailableTimeslots(
           startTime.getTime() >= bookingEnd.getTime()
         );
         console.log(":: CHECKING BOOKING");
-        console.log(currBooking);
-        console.log(bookingStart, "=>", bookingEnd);
+        console.log("How about this time:", startTime, "=>", endTime);
+        console.log("Booking time:", bookingStart, "=>", bookingEnd);
         console.log("conflict?:", conflict);
         if (conflict) {
           console.log(1);
