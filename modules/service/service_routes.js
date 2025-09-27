@@ -19,6 +19,8 @@ import {
   getServiceById,
   updateService,
 } from "./service_service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -127,6 +129,17 @@ router.delete(
     }
   }
 );
+
+router.get("/v2/services/studio/:studioId", async (req, res) => {
+  try {
+    const { studioId } = req.params;
+    const service = diManager.get(SERVICE_TOKEN.SERVICE);
+    const servableServices = await service.getByStudio(studioId);
+    return res.json(servableServices);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});
 
 router.post("/services/get-by-studio", async (req, res) => {
   try {

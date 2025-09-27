@@ -6,10 +6,19 @@ import {
 } from "../../helper/endpoint_validator.js";
 import { isServiceExisted } from "../service/service_service.js";
 import { isEmployeeInStudio } from "../studio-employee/studio-employee.service.js";
+import { BaseService } from "../core/base-service.js";
 
-export class ServiceEmployeeService {
-  getModel() {
-    return models["ServiceEmployee"];
+export class ServiceEmployeeService extends BaseService {
+  async getByServiceId(serviceId) {
+    try {
+      const model = this.getModel();
+      const se = (await model.findAll({ where: { serviceId: serviceId } })).map(
+        (e) => e.get({ plain: true })
+      );
+      return Promise.resolve(se);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
   }
 
   async getByStudioId(studioId) {

@@ -5,8 +5,23 @@ import {
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import { deleteFile } from "../../helper/fileUpload.js";
+import { BaseService } from "../core/base-service.js";
 import { isServiceCatalogExisted } from "../service-catalog/service_catalog_service.js";
 import { deleteService } from "../service/service_service.js";
+
+export class ServiceGroupService extends BaseService {
+  async getByServiceCatalogId(serviceCatalogId) {
+    try {
+      const model = this.getModel();
+      const sg = (
+        await model.findAll({ where: { serviceCatalogId: serviceCatalogId } })
+      ).map((sg) => sg.get({ plain: true }));
+      return Promise.resolve(sg);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
 
 export async function getServiceGroupsByServiceCatalogId(serviceCatalogId) {
   try {
@@ -62,14 +77,7 @@ export async function changeServiceGroupImage(id, filename) {
 }
 
 export async function createServicegroup(input) {
-  const {
-    id,
-    name,
-    description,
-    image,
-    createdBy,
-    serviceCatalogId,
-  } = input;
+  const { id, name, description, image, createdBy, serviceCatalogId } = input;
   try {
     let error;
     error =
@@ -81,14 +89,14 @@ export async function createServicegroup(input) {
 
     if (!(await isServiceCatalogExisted(serviceCatalogId)))
       return Promise.reject(new Error("Can't find service catalog"));
-    
+
     // Get the count of existing rows in serviceGroup table for the specific serviceCatalogId
     const [countResult] = await pool.execute(
       "SELECT COUNT(*) as count FROM serviceGroup WHERE serviceCatalogId = ?",
       [serviceCatalogId]
     );
     const sortOrder = countResult[0].count;
-    
+
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceGroup (id, name, description, image, sortOrder, createdBy, serviceCatalogId) VALUES(?, ?, ?, ?, ?, ?, ?)`,
       [id, name, description, image, sortOrder, createdBy, serviceCatalogId]

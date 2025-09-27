@@ -23,9 +23,7 @@ import { router as bookingRoutes } from "./routes/booking_routes.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
-import { ServiceEmployeeService } from "./modules/service-employee/service-employee.service.js";
 import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
-import { ServiceExtraEmployeeService } from "./modules/service-extra-employee/service-extra-employee.service.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -62,14 +60,7 @@ syncDB();
 
 // Dependency injection
 export const diManager = new DependencyManager();
-diManager.register(
-  "serviceEmployeeService",
-  () => new ServiceEmployeeService()
-);
-diManager.register(
-  "serviceExtraEmployeeService",
-  () => new ServiceExtraEmployeeService()
-);
+diManager.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {

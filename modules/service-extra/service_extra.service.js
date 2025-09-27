@@ -1,5 +1,22 @@
 import { Op } from "sequelize";
 import { ServiceExtra } from "../../db/model_registry.js";
+import { BaseService } from "../core/base-service.js";
+
+export class ServiceExtraService extends BaseService {
+  async getByServiceId(serviceId, enabled, internal) {
+    try {
+      const model = this.getModel();
+      const se = (
+        await model.findAll({
+          where: { serviceId: serviceId, enabled: enabled, internal: internal },
+        })
+      ).map((e) => e.get({ plain: true }));
+      return Promise.resolve(se);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
 
 export async function getServiceExtraListByIds(ids) {
   try {

@@ -1,7 +1,22 @@
 import { pool } from "../../db/db.js";
 import { ServiceCatalog, ServiceGroup } from "../../db/model_registry.js";
 import { deleteFile } from "../../helper/fileUpload.js";
+import { BaseService } from "../core/base-service.js";
 import { deleteServiceGroup } from "../service-group/service-groups_service.js";
+
+export class ServiceCatalogService extends BaseService {
+  async getByStudioId(studioId) {
+    try {
+      const model = this.getModel();
+      const sc = (await model.findAll({ studioId: studioId })).map((sc) =>
+        sc.get({ plain: true })
+      );
+      return Promise.resolve(sc);
+    } catch {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
 
 export async function getServiceCatalogsByUserId(userId) {
   try {
@@ -59,7 +74,7 @@ export async function createServiceCatalog(input) {
       "SELECT COUNT(*) as count FROM serviceCatalog"
     );
     const sortOrder = countResult[0].count;
-    
+
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceCatalog (id, name, image, sortOrder, createdBy, studioId)
       VALUES(UUID(), ?, ?, ?, ?, ?)

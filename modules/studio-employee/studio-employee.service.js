@@ -1,6 +1,39 @@
 import { Op } from "sequelize";
-import { StudioEmployee, User } from "../../db/model_registry.js";
+import { models, StudioEmployee, User } from "../../db/model_registry.js";
+import { BaseService } from "../core/base-service.js";
+import { SERVICE_MODEL_TOKEN } from "../core/service-token.js";
 
+export class StudioEmployeeService extends BaseService {
+  async getByStudioId(studioId) {
+    try {
+      const model = this.getModel();
+      const userModel = models[SERVICE_MODEL_TOKEN.USER];
+      const relationships = await model.findAll({
+        where: { studioId: studioId },
+      });
+      const employeeIds = relationships.map((se) => se.employeeId);
+      let employees = await userModel.findAll({
+        where: {
+          id: {
+            [Op.in]: employeeIds,
+          },
+        },
+      });
+      employees = employees.map((e) => {
+        const re = relationships.find((r) => r.employeeId === e.id);
+        return {
+          ...e.get({ plain: true }),
+          relationShip: re?.get({ plain: true }) ?? {},
+        };
+      });
+      return Promise.resolve(employees);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
+
+// DEPRECATED THIS
 export async function getEmployees(studioId) {
   try {
     const relationships = await StudioEmployee.findAll({

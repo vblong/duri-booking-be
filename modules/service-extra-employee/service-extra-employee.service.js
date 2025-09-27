@@ -1,15 +1,24 @@
 import { Op } from "sequelize";
-import { models, StudioEmployee } from "../../db/model_registry.js";
+import { StudioEmployee } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
+import { BaseService } from "../core/base-service.js";
 import { isServiceExtraExisted } from "../service-extra/service_extra.service.js";
 import { isEmployeeInStudio } from "../studio-employee/studio-employee.service.js";
 
-export class ServiceExtraEmployeeService {
-  getModel() {
-    return models["ServiceExtraEmployee"];
+export class ServiceExtraEmployeeService extends BaseService {
+  async getByServiceExtraId(serviceExtraId) {
+    try {
+      const model = this.getModel();
+      const se = (
+        await model.findAll({ where: { serviceExtraId: serviceExtraId } })
+      ).map((e) => e.get({ plain: true }));
+      return Promise.resolve(se);
+    } catch (err) {
+      return new Promise.reject(new Error(err));
+    }
   }
 
   async getByStudioId(studioId) {

@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, where } from "sequelize";
 import { Service, ServiceExtra } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
@@ -7,6 +7,168 @@ import {
 import { deleteFile } from "../../helper/fileUpload.js";
 import { isServiceGroupExisted } from "../service-group/service-groups_service.js";
 import { deleteServiceExtra } from "../service-extra/service_extra.service.js";
+import { BaseService } from "../core/base-service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
+
+export class ServiceService extends BaseService {
+  async getByStudio(studioId) {
+    try {
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const serviceCatalogService = diManager.get(
+        SERVICE_TOKEN.SERVICE_CATALOG
+      );
+      const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
+      const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
+      const serviceEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EMPLOYEE
+      );
+      const serviceExtraEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      );
+      const employees = await studioEmployeeService.getByStudioId(studioId);
+      const allServiceCatalogs = await serviceCatalogService.getByStudioId(
+        studioId
+      );
+      const allServiceGroups = (
+        await Promise.all(
+          allServiceCatalogs.map((e) =>
+            serviceGroupService.getByServiceCatalogId(e.id)
+          )
+        )
+      ).flat();
+      const allServices = (
+        await Promise.all(
+          allServiceGroups.map((e) =>
+            this.getByServiceGroupId(e.id, true, false)
+          )
+        )
+      ).flat();
+      const allServiceExtras = (
+        await Promise.all(
+          allServices.map((e) =>
+            serviceExtraService.getByServiceId(e.id, true, false)
+          )
+        )
+      ).flat();
+      const allServiceEmployees = (
+        await Promise.all(
+          allServices.map((e) => serviceEmployeeService.getByServiceId(e.id))
+        )
+      ).flat();
+      const allServiceExtraEmployees = (
+        await Promise.all(
+          allServiceExtras.map((e) =>
+            serviceExtraEmployeeService.getByServiceExtraId(e.id)
+          )
+        )
+      ).flat();
+
+      const results = [];
+      employees.forEach((e) => {
+        results.push({
+          employee: { ...e },
+          serviceCatalogs: [
+            ...this.#getServicesByEmployee(
+              e.id,
+              allServiceCatalogs,
+              allServiceGroups,
+              allServices,
+              allServiceExtras,
+              allServiceEmployees,
+              allServiceExtraEmployees
+            ),
+          ],
+        });
+      });
+      return Promise.resolve(results);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  #getServicesByEmployee(
+    employeeId,
+    allServiceCatalogs,
+    allServiceGroups,
+    allServices,
+    allServiceExtras,
+    allServiceEmployees,
+    allServiceExtraEmployees
+  ) {
+    const filteredServiceEmployeeIds = allServiceEmployees
+      .filter((se) => se.employeeId === employeeId)
+      .map((se) => se.serviceId);
+    const filteredServiceExtraEmployeeIds = allServiceExtraEmployees
+      .filter((see) => see.employeeId === employeeId)
+      .map((see) => see.serviceExtraId);
+
+    // Keep only serviceExtras that are assigned to this employee & convert to ids array
+    let filteredServiceExtras = allServiceExtras.filter((serviceExtra) =>
+      filteredServiceExtraEmployeeIds.includes(serviceExtra.id)
+    );
+
+    // Keep only services that are assigned to this employee & convert to ids array
+    let filteredServices = allServices.filter((service) =>
+      filteredServiceEmployeeIds.includes(service.id)
+    );
+    // Merge serviceExtras into services but keep only those which has corresponding parent service
+    filteredServices = filteredServices.map((s) => {
+      return {
+        ...s,
+        serviceExtras: filteredServiceExtras.filter(
+          (se) => se.serviceId === s.id
+        ),
+      };
+    });
+
+    // Keep only serviceGroups that have at least one filtered services
+    let filteredServiceGroups = allServiceGroups.filter((sg) =>
+      filteredServices.map((s) => s.serviceGroupId).includes(sg.id)
+    );
+    filteredServiceGroups = filteredServiceGroups.map((sg) => {
+      return {
+        ...sg,
+        services: filteredServices.filter((s) => s.serviceGroupId === sg.id),
+      };
+    });
+
+    // Keep only serviceCatalogs that have at least one filtered serviceGroup
+    let filteredServiceCatalogs = allServiceCatalogs.filter((sc) =>
+      filteredServiceGroups.map((sg) => sg.serviceCatalogId).includes(sc.id)
+    );
+    filteredServiceCatalogs = filteredServiceCatalogs.map((sc) => {
+      return {
+        ...sc,
+        serviceGroups: filteredServiceGroups.filter(
+          (sg) => sg.serviceCatalogId === sc.id
+        ),
+      };
+    });
+
+    return filteredServiceCatalogs;
+  }
+
+  async getByServiceGroupId(serviceGroupId, enabled, internal) {
+    try {
+      const model = this.getModel();
+      const s = (
+        await model.findAll({
+          where: {
+            serviceGroupId: serviceGroupId,
+            enabled: enabled,
+            internal: internal,
+          },
+        })
+      ).map((s) => s.get({ plain: true }));
+      return Promise.resolve(s);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
 
 export async function getServiceById(id) {
   try {
