@@ -29,6 +29,11 @@ export function defineStudioEmployee(sequelize) {
         },
         onDelete: "CASCADE",
       },
+      role: {
+        type: DataTypes.ENUM("owner", "manager", "employee", "observer"),
+        allowNull: false,
+        defaultValue: "employee",
+      },
     },
     { tableName: "studio_employee", timestamps: true }
   );
