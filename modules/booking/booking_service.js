@@ -581,6 +581,11 @@ export async function getAvailableTimeslots(
           endTime.getTime() <= bookingStart.getTime() ||
           startTime.getTime() >= bookingEnd.getTime()
         );
+        if (bookingEnd.getTime() < startTime.getTime()) {
+          bookingIdx += 1;
+          continue;
+        }
+
         // If it's conflict with currenct booking
         if (conflict) {
           startTime.setTime(bookingEnd.getTime());
