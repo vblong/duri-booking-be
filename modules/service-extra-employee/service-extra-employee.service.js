@@ -6,6 +6,8 @@ import {
 } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
 import { isServiceExtraExisted } from "../service-extra/service_extra.service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export class ServiceExtraEmployeeService extends BaseService {
   async getByServiceExtraId(serviceExtraId) {
@@ -41,6 +43,7 @@ export class ServiceExtraEmployeeService extends BaseService {
   async create(input) {
     const { studioId, serviceExtraId, employeeId, durationInMinutes, price } =
       input;
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
     const error =
       isStringError(studioId, "studioId") ||
       isStringError(employeeId, "employeeId") ||
@@ -48,7 +51,7 @@ export class ServiceExtraEmployeeService extends BaseService {
       isPositiveNumberError(durationInMinutes, "durationInMinutes") ||
       isPositiveNumberError(price, "price");
     if (error) return Promise.reject(new Error(error));
-    const employeeInStudio = await this.isEmployeeInStudio(
+    const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
       employeeId,
       studioId
     );
