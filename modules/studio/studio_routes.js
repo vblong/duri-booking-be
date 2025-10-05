@@ -11,6 +11,8 @@ import {
 import { Studio } from "../../db/model_registry.js";
 import { v4 as uuidv4 } from "uuid";
 import { canAccountEditStudio } from "./studio_service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -36,9 +38,11 @@ router.get(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      if (!req?.user?.id) return endpointBadRequest(res, "createdBy not found");
-      const createdBy = req.user.id;
-      const studios = await Studio.findAll({ where: { createdBy } });
+      const actor = req.user;
+      if (!actor) return endpointBadRequest(res, "Can't identify actor");
+
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studios = await studioService.getMyStudios(actor.id);
       return res.json(studios);
     } catch (err) {
       return endpointError(res, err);

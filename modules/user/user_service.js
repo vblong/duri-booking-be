@@ -1,4 +1,4 @@
-import { Op, where } from "sequelize";
+import { Op } from "sequelize";
 import { User } from "../../db/model_registry.js";
 import { isNullError } from "../../helper/endpoint_validator.js";
 

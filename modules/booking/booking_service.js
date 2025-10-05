@@ -155,11 +155,8 @@ export async function create(input, adminOverride) {
         emailBookingObj
       );
       sendBookingConfirmationEmailAdmin(
-        [
-          employee?.email,
-          process.env.DURI_MANAGER_EMAIL,
-          process.env.DURI_ADMIN_EMAIL,
-        ],
+        [employee?.email, process.env.DURI_ADMIN_EMAIL],
+        employee?.name ?? "Team member",
         "Có lịch hẹn mới!",
         emailBookingObj
       );
@@ -237,7 +234,8 @@ export async function createBooking(input) {
 
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
-      totalDuration
+      totalDuration,
+      employeeId
     );
     if (bookingTimeConflicted)
       return Promise.reject(new Error("Booking time conflicted"));
@@ -305,11 +303,8 @@ export async function createBooking(input) {
       emailBookingObj
     );
     sendBookingConfirmationEmailAdmin(
-      [
-        employee.email,
-        process.env.DURI_MANAGER_EMAIL,
-        process.env.DURI_ADMIN_EMAIL,
-      ],
+      [employee.email, process.env.DURI_ADMIN_EMAIL],
+      employee.name ?? "Team member",
       "Có lịch hẹn mới!",
       emailBookingObj
     );
@@ -323,11 +318,13 @@ export async function createBooking(input) {
  *
  * @param {*} bookingTime : example "2025-07-20 15:40"
  * @param {*} totalDurationInMinutes: example 90
+ * @param {*} employeeId: a 64base string
  * @returns true | false
  */
 export async function isBookingTimeConflict(
   bookingTime,
-  totalDurationInMinutes
+  totalDurationInMinutes,
+  employeeId
 ) {
   try {
     const bookingTimeDate = DBString2Date(bookingTime);
@@ -344,6 +341,7 @@ export async function isBookingTimeConflict(
             bookingTimeDate.toISOString().split("T")[0]
           ),
           { status: "open" },
+          { employeeId: employeeId },
         ],
       },
     });
@@ -398,11 +396,7 @@ export async function cancelBooking(id, sendEmailNotification) {
     };
     if (!booking.internal && sendEmailNotification) {
       sendBookingCancelToAdmin(
-        [
-          process.env.DURI_ADMIN_EMAIL,
-          process.env.DURI_MANAGER_EMAIL,
-          employee.email,
-        ],
+        [process.env.DURI_ADMIN_EMAIL, employee.email],
         "Booking cancelled",
         booking
       );
@@ -478,11 +472,7 @@ export async function bookingEditAdmin(input) {
           startTime.toISOString()
         );
       sendBookingEditConfirmationAdmin(
-        [
-          process.env.DURI_ADMIN_EMAIL,
-          process.env.DURI_MANAGER_EMAIL,
-          employee.email,
-        ],
+        [process.env.DURI_ADMIN_EMAIL, employee.email],
         "Booking rescheduled",
         bookingNotiObj,
         startTime.toISOString()
@@ -498,7 +488,8 @@ export async function getAvailableTimeslots(
   excludeBookingIds,
   dateStr,
   totalDuration,
-  studioId
+  studioId,
+  employeeId
 ) {
   try {
     let studio = await Studio.findByPk(studioId);
@@ -524,6 +515,9 @@ export async function getAvailableTimeslots(
             id: {
               [Op.notIn]: excludeBookingIds,
             },
+          },
+          {
+            employeeId: employeeId,
           },
         ],
       },

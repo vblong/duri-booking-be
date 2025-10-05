@@ -9,10 +9,8 @@ import {
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
-import {
-  canManageStudio,
-  isEmployeeInStudio,
-} from "../studio-employee/studio-employee.service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -76,8 +74,14 @@ router.put(
   async (req, res) => {
     try {
       const { paymentTypeId, studioId } = req.body;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
       const user = req.user;
-      let canManage = await canManageStudio(user.id, studioId);
+      let canManage = await studioEmployeeService.canManageStudio(
+        user.id,
+        studioId
+      );
       if (user.role === "admin") canManage = true;
       if (!canManage) return endpointBadRequest(res, "Not permitted");
 

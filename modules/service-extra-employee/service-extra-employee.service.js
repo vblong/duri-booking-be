@@ -6,7 +6,6 @@ import {
 } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
 import { isServiceExtraExisted } from "../service-extra/service_extra.service.js";
-import { isEmployeeInStudio } from "../studio-employee/studio-employee.service.js";
 
 export class ServiceExtraEmployeeService extends BaseService {
   async getByServiceExtraId(serviceExtraId) {
@@ -17,7 +16,7 @@ export class ServiceExtraEmployeeService extends BaseService {
       ).map((e) => e.get({ plain: true }));
       return Promise.resolve(se);
     } catch (err) {
-      return new Promise.reject(new Error(err));
+      return Promise.reject(new Error(err));
     }
   }
 
@@ -49,7 +48,10 @@ export class ServiceExtraEmployeeService extends BaseService {
       isPositiveNumberError(durationInMinutes, "durationInMinutes") ||
       isPositiveNumberError(price, "price");
     if (error) return Promise.reject(new Error(error));
-    const employeeInStudio = await isEmployeeInStudio(employeeId, studioId);
+    const employeeInStudio = await this.isEmployeeInStudio(
+      employeeId,
+      studioId
+    );
     if (!employeeInStudio)
       return Promise.reject(new Error("Employee not in studio"));
     const serviceExtraExisted = await isServiceExtraExisted(serviceExtraId);

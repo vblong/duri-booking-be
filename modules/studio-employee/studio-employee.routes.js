@@ -4,21 +4,21 @@ import {
   authorizeRoles,
 } from "../../helper/authentication.js";
 import {
+  endpointBadRequest,
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
-import {
-  deleteRelationship,
-  getEmployees,
-  insertEmployee,
-} from "./studio-employee.service.js";
+import { deleteRelationship } from "./studio-employee.service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 export const router = express.Router();
 
 // get employees by studio
 router.get("/studio-employee/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const employees = await getEmployees(id);
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const employees = await studioEmployeeService.getByStudioId(id);
     return res.json(employees);
   } catch (err) {
     return endpointError(res, err);
@@ -33,7 +33,85 @@ router.post(
   async (req, res) => {
     try {
       const { studioId, employeeId } = req.body;
-      const relationship = await insertEmployee(employeeId, studioId);
+      const actor = req.user;
+
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+
+      const canManage = await studioEmployeeService.canManageStudio(
+        actor.id,
+        studioId
+      );
+      if (!canManage) return endpointBadRequest(res, "Prohibited");
+
+      const relationship = await studioEmployeeService.insertEmployee(
+        employeeId,
+        studioId
+      );
+      return res.json(relationship);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// change role
+router.put(
+  "/studio-employee",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { studioId } = req.body;
+      const actor = req.user;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+
+      const canManage = await studioEmployeeService.canManageStudio(
+        actor.id,
+        studioId
+      );
+
+      if (!canManage) return endpointBadRequest(res, "Prohibited");
+
+      const result = await studioEmployeeService.updateRelationship({
+        ...req.body,
+        actorId: actor.id,
+      });
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+router.post(
+  "/studio-employee/remove",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { studioId, employeeId } = req.body;
+      const actor = req.user;
+
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+
+      const canManage = await studioEmployeeService.canManageStudio(
+        actor.id,
+        studioId
+      );
+
+      if (!canManage) return endpointBadRequest(res, "Prohibited");
+
+      const relationship = await studioEmployeeService.removeEmployee(
+        employeeId,
+        studioId,
+        actor.id
+      );
       return res.json(relationship);
     } catch (err) {
       return endpointError(res, err);
@@ -45,7 +123,7 @@ router.post(
 router.delete(
   "/studio-employee/:id",
   authenticateToken,
-  authorizeRoles(["admin", "manager"]),
+  authorizeRoles(["admin"]),
   async (req, res) => {
     try {
       const { id } = req.params;

@@ -70,7 +70,7 @@ export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
     to: recipientEmail,
     subject: subject,
     html: `
-    <p>Chào Henna,</p>
+    <p>Chào ${booking.employee?.name ?? "Team member"},</p>
     <p>&nbsp;</p>
     <p>Lịch hẹn sau đây đã bị hủy:</p>
     <ul>
@@ -164,6 +164,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
 // Send booking confirmation to admin & manager
 export function sendBookingConfirmationEmailAdmin(
   recipientEmail,
+  recipientName,
   subject,
   booking
 ) {
@@ -188,7 +189,7 @@ export function sendBookingConfirmationEmailAdmin(
     subject: subject,
     // text: content,
     html: `
-    <p>Chào Henna,</p>
+    <p>Chào ${recipientName},</p>
     <p>&nbsp;</p>
     <p>Có một lịch hẹn mới.</p>
     <ul>
@@ -269,7 +270,7 @@ export function sendBookingEditConfirmationAdmin(
     to: recipientEmail,
     subject: subject,
     html: `
-    <p>Chào Henna,</p>
+    <p>Chào ${booking?.employee?.name ?? "Team member"},</p>
     <p>&nbsp;</p>
     <p>Có lịch hẹn đã đổi giờ:</p>
     <ul>

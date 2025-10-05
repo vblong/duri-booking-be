@@ -29,8 +29,10 @@ export const router = express.Router();
 router.post("/available-timeslots", async (req, res) => {
   try {
     /** INPUT VALIDATION */
-    const { serviceIds, date, studioId, excludeBookingIds } = req.body;
+    const { serviceIds, date, studioId, excludeBookingIds, employeeId } =
+      req.body;
     const error =
+      isStringError(employeeId, "employeeId") ||
       isArrayEmptyError(serviceIds, "serviceIds") ||
       isStringError(date, "date") ||
       isStringError(studioId, "studioId");
@@ -68,7 +70,8 @@ router.post("/available-timeslots", async (req, res) => {
       excludeBookingIds,
       date,
       totalDuration,
-      studioId
+      studioId,
+      employeeId
     );
     return res.json({ availableSlots });
   } catch (error) {
@@ -546,11 +549,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       startTime.toISOString()
     );
     sendBookingEditConfirmationAdmin(
-      [
-        process.env.DURI_ADMIN_EMAIL,
-        process.env.DURI_MANAGER_EMAIL,
-        employees?.[0]?.email,
-      ],
+      [process.env.DURI_ADMIN_EMAIL, employees?.[0]?.email],
       "Booking rescheduled",
       booking,
       startTime.toISOString()

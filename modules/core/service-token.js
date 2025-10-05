@@ -1,4 +1,5 @@
 export const SERVICE_TOKEN = {
+  STUDIO: "Studio",
   STUDIO_EMPLOYEE: "StudioEmployeeService",
 
   SERVICE_EMPLOYEE: "serviceEmployeeService",

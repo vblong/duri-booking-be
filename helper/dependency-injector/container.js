@@ -9,6 +9,7 @@ import { ServiceExtraService } from "../../modules/service-extra/service_extra.s
 import { ServiceGroupService } from "../../modules/service-group/service-groups_service.js";
 import { ServiceService } from "../../modules/service/service_service.js";
 import { StudioEmployeeService } from "../../modules/studio-employee/studio-employee.service.js";
+import { StudioService } from "../../modules/studio/studio_service.js";
 
 export class DependencyManager {
   constructor() {
@@ -16,6 +17,10 @@ export class DependencyManager {
   }
 
   initialRegister() {
+    this.register(
+      SERVICE_TOKEN.STUDIO,
+      () => new StudioService(SERVICE_MODEL_TOKEN.STUDIO)
+    );
     this.register(
       SERVICE_TOKEN.STUDIO_EMPLOYEE,
       () => new StudioEmployeeService(SERVICE_MODEL_TOKEN.STUDIO_EMPLOYEE)
