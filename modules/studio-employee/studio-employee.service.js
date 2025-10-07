@@ -143,11 +143,22 @@ export class StudioEmployeeService extends BaseService {
         },
       });
       if (!relationshipToUpdate) return Promise.reject(new Error("Not found"));
+
+      // Remove "owner" role is not possible
+      if (relationshipToUpdate.role === "owner")
+        return Promise.reject(new Error("Can't change owner"));
+
+      // Change role to employee
+      // Owner can change to employee
+      // Manager can change to employee
       if (role === "employee") {
         relationshipToUpdate.role = "employee";
         await relationshipToUpdate.save();
         return Promise.resolve(relationshipToUpdate);
       }
+
+      // Change role to manager
+      // Owner can change to manager
       if (role === "manager") {
         const actorRelationship = await model.findOne({
           where: {
