@@ -1,6 +1,58 @@
 import { Op } from "sequelize";
 import { User } from "../../db/model_registry.js";
 import { isNullError } from "../../helper/endpoint_validator.js";
+import { BaseService } from "../core/base-service.js";
+
+export class UserService extends BaseService {
+  async updateUser(userId, input) {
+    try {
+      const model = this.getModel();
+      const user = await model.findByPk(userId);
+      if (!user) return Promise.reject(new Error("User not found"));
+      await user.update(input, {
+        fields: ["name", "address", "phoneNumber", "description"],
+      });
+      return Promise.resolve(user);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  async getUserById(id) {
+    try {
+      const model = this.getModel();
+      const user = await model.findByPk(id);
+      if (!user) return Promise.reject(new Error("Can't find user"));
+      return Promise.resolve(user.get({ plain: true }));
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  async getUserWithPasswordById(id) {
+    try {
+      const model = this.getModel();
+      const user = await model.scope("withPassword").findByPk(id);
+      if (!user) return Promise.reject(new Error("Can't find user"));
+      return Promise.resolve(user.get({ plain: true }));
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  async updatePassword(id, hashedPassword) {
+    try {
+      const model = this.getModel();
+      const user = await model.scope("withPassword").findByPk(id);
+      if (!user) return Promise.reject(new Error("Can't find user"));
+      user.password = hashedPassword;
+      await user.save();
+      return Promise.resolve(user.get({ plain: true }));
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+}
 
 export async function getUserById(id) {
   try {

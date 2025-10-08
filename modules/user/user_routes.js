@@ -3,8 +3,14 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
-import { endpointError } from "../../helper/endpoint_helper.js";
+import {
+  endpointBadRequest,
+  endpointError,
+  endpointSuccess,
+} from "../../helper/endpoint_helper.js";
 import { getUsers } from "./user_service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -23,3 +29,15 @@ router.post(
     }
   }
 );
+
+router.post("/me", authenticateToken, async (req, res) => {
+  try {
+    const userid = req.user.id;
+    if (!userid) return endpointBadRequest(res, "Login required");
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const updatedUser = await userService.updateUser(userid, req.body);
+    return res.json(updatedUser);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});

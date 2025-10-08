@@ -3,6 +3,10 @@ import { authenticateToken, SECRET_KEY } from "../helper/authentication.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { pool } from "../db/db.js";
+import { endpointError, endpointSuccess } from "../helper/endpoint_helper.js";
+import { isStringError } from "../helper/endpoint_validator.js";
+import { diManager } from "../main.js";
+import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 
 export const router = express.Router();
 
@@ -73,5 +77,29 @@ router.get("/me", authenticateToken, async (req, res) => {
     res.status(200).json(user);
   } catch (error) {
     res.status(500).json({ message: "Database error", error });
+  }
+});
+
+router.post("/change-pwd", authenticateToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { oldPassword, newPassword } = req.body;
+    const error =
+      isStringError(oldPassword, "oldPassword") ||
+      isStringError(newPassword, "newPassword");
+    if (error) return endpointError(res, error);
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const user = await userService.getUserWithPasswordById(userId);
+
+    const oldPasswordCorrect = await bcrypt.compare(oldPassword, user.password);
+    if (!oldPasswordCorrect)
+      return endpointError(res, new Error("Old password is incorrect"));
+
+    const newPasswordHashed = await bcrypt.hash(newPassword, 10);
+
+    await userService.updatePassword(userId, newPasswordHashed);
+    return endpointSuccess(res);
+  } catch (err) {
+    return endpointError(req, err);
   }
 });
