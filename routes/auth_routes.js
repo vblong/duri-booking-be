@@ -60,9 +60,10 @@ router.post("/login", async (req, res) => {
 // Get user details
 router.get("/me", authenticateToken, async (req, res) => {
   try {
-    const [rows] = await pool.execute(`SELECT * FROM user WHERE id = ?`, [
-      req.user.id,
-    ]);
+    const [rows] = await pool.execute(
+      `SELECT id, name, address, email, image, description, role FROM user WHERE id = ?`,
+      [req.user.id]
+    );
     const user = rows[0];
 
     if (!user) {
