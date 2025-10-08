@@ -8,8 +8,8 @@ export class ServiceCatalogService extends BaseService {
   async getByStudioId(studioId) {
     try {
       const model = this.getModel();
-      const sc = (await model.findAll({ studioId: studioId })).map((sc) =>
-        sc.get({ plain: true })
+      const sc = (await model.findAll({ where: { studioId: studioId } })).map(
+        (sc) => sc.get({ plain: true })
       );
       return Promise.resolve(sc);
     } catch {
