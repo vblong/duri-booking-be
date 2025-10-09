@@ -12,7 +12,7 @@ export function defineStudioEmployeeWorkingTime(sequelize) {
         allowNull: false,
       },
       studioEmployeeId: {
-        type: CHAR(36),
+        type: DataTypes.CHAR(36),
         allowNull: false,
         references: {
           model: StudioEmployee,
