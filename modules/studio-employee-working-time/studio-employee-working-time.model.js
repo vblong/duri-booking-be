@@ -15,7 +15,7 @@ export function defineStudioEmployeeWorkingTime(sequelize) {
         type: DataTypes.UUID,
         allowNull: false,
         references: {
-          model: StudioEmployee,
+          model: "StudioEmployee",
           key: "id",
         },
         onDelete: "CASCADE",
