@@ -5,6 +5,16 @@ import { SERVICE_MODEL_TOKEN } from "../core/service-token.js";
 import { isStringError } from "../../helper/endpoint_validator.js";
 
 export class StudioEmployeeService extends BaseService {
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const relationships = await model.findByPk(id);
+      return Promise.resolve(relationships);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
   async getByEmployeeId(employeeId) {
     try {
       const model = this.getModel();

@@ -16,6 +16,7 @@ import { router as serviceExtraRoutes } from "./modules/service-extra/service_ex
 import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
 import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio-employee.routes.js";
+import { router as studioEmployeeWorkingTime } from "./modules/studio-employee-working-time/studio-employee-working-time.routes.js";
 import { router as studioRoutes } from "./modules/studio/studio_routes.js";
 import { router as authRoutes } from "./routes/auth_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
@@ -46,6 +47,7 @@ app.use(serviceExtraEmployeeRoutes);
 app.use(serviceEmployeesRoutes);
 app.use(studioRoutes);
 app.use(studioEmployeeRoutes);
+app.use(studioEmployeeWorkingTime);
 app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);

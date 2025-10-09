@@ -15,6 +15,7 @@ import { definePaymentStudio } from "../modules/payment_studio/payment_studio.mo
 import { definePayment } from "../modules/payment/payment.model.js";
 import { defineServiceEmployee } from "../modules/service-employee/service-employee.model.js";
 import { defineServiceExtraEmployee } from "../modules/service-extra-employee/service-extra-employee.model.js";
+import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-working-time/studio-employee-working-time.model.js";
 
 export let User = null;
 export let Studio = null;
@@ -28,6 +29,7 @@ export let Booking = null;
 export let BookingType = null;
 export let BookingService = null;
 export let StudioEmployee = null;
+export let StudioEmployeeWorkingTime = null;
 export let PaymentType = null;
 export let PaymentMetadata = null;
 export let PaymentStudio = null;
@@ -58,6 +60,8 @@ export function registerModels() {
   models["BookingService"] = BookingService;
   StudioEmployee = defineStudioEmployee(sequelize);
   models["StudioEmployee"] = StudioEmployee;
+  StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
+  models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
 
   PaymentType = definePaymentType(sequelize);
   PaymentMetadata = definePaymentMetadata(sequelize);

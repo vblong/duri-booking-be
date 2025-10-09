@@ -8,6 +8,7 @@ import { ServiceExtraEmployeeService } from "../../modules/service-extra-employe
 import { ServiceExtraService } from "../../modules/service-extra/service_extra.service.js";
 import { ServiceGroupService } from "../../modules/service-group/service-groups_service.js";
 import { ServiceService } from "../../modules/service/service_service.js";
+import { StudioEmployeeWorkingTimeService } from "../../modules/studio-employee-working-time/studio-employee-working-time-service.js";
 import { StudioEmployeeService } from "../../modules/studio-employee/studio-employee.service.js";
 import { StudioService } from "../../modules/studio/studio_service.js";
 import { UserService } from "../../modules/user/user_service.js";
@@ -21,14 +22,21 @@ export class DependencyManager {
     this.register(
       SERVICE_TOKEN.USER,
       () => new UserService(SERVICE_MODEL_TOKEN.USER)
-    ),
-      this.register(
-        SERVICE_TOKEN.STUDIO,
-        () => new StudioService(SERVICE_MODEL_TOKEN.STUDIO)
-      );
+    );
+    this.register(
+      SERVICE_TOKEN.STUDIO,
+      () => new StudioService(SERVICE_MODEL_TOKEN.STUDIO)
+    );
     this.register(
       SERVICE_TOKEN.STUDIO_EMPLOYEE,
       () => new StudioEmployeeService(SERVICE_MODEL_TOKEN.STUDIO_EMPLOYEE)
+    );
+    this.register(
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+      () =>
+        new StudioEmployeeWorkingTimeService(
+          SERVICE_MODEL_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+        )
     );
     this.register(
       SERVICE_TOKEN.SERVICE_EMPLOYEE,
