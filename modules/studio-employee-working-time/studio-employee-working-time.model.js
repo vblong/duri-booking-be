@@ -12,10 +12,10 @@ export function defineStudioEmployeeWorkingTime(sequelize) {
         allowNull: false,
       },
       studioEmployeeId: {
-        type: DataTypes.UUID,
+        type: CHAR(36),
         allowNull: false,
         references: {
-          model: "studio_employee",
+          model: StudioEmployee,
           key: "id",
         },
         onDelete: "CASCADE",
