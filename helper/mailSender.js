@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
+import { formatMinutes } from "./date_helper.js";
 // Create a transporter using Gmail
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -132,6 +133,8 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
         <li>Date time: <strong>${strToEmailTime(
           booking.startTime
         )}</strong></li>
+        <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
+        <li>By: <strong>${booking?.employee.name ?? ""}</strong></li>
         <li>Price: <strong>${booking.totalPrice} ${
       Constants.EURO_SYMBOL
     }</strong></li>
@@ -194,8 +197,10 @@ export function sendBookingConfirmationEmailAdmin(
     <p>Có một lịch hẹn mới.</p>
     <ul>
         <li>Name: <strong>${booking?.name ?? ""}</strong></li>
-        <li>Date time: <strong>${strToEmailTime(booking.startTime)}</strong>
-        </li>
+        <li>Date time: <strong>${strToEmailTime(
+          booking.startTime
+        )}</strong></li>
+        <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>Price: <strong>${booking.totalPrice} ${
       Constants.EURO_SYMBOL
     }</strong></li>
@@ -243,6 +248,10 @@ export function sendBookingEditConfirmation(
         <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
     </ul>
     <p>&nbsp;</p>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${
+      booking.id
+    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+    <p>Please note that canceling is possible until 24 hours before your appointment.</p>
     <p>Henna Nagelstudio</p>
     <p>Blutenburgstraße 17</p>
     <p>80636 München</p>

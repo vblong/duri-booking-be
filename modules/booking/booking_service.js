@@ -151,6 +151,7 @@ export async function create(input, adminOverride) {
         totalPrice,
         customerId,
         employeeId,
+        employee,
       };
       sendBookingConfirmationEmail(
         email,
@@ -308,6 +309,7 @@ export async function createBooking(input) {
       totalPrice,
       customerId,
       employeeId,
+      employee,
     };
     sendBookingConfirmationEmail(
       email,
@@ -344,19 +346,21 @@ export async function isBookingTimeConflict(
     bookingEndTimeDate.setUTCMinutes(
       bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes
     );
-    const existingBookings = await Booking.findAll({
-      attributes: ["bookingTime", "bookingDurationInMinutes"],
-      where: {
-        [Op.and]: [
-          where(
-            fn("DATE", col("bookingTime")),
-            bookingTimeDate.toISOString().split("T")[0]
-          ),
-          { status: "open" },
-          { employeeId: employeeId },
-        ],
-      },
-    });
+    const existingBookings = (
+      await Booking.findAll({
+        attributes: ["bookingTime", "bookingDurationInMinutes"],
+        where: {
+          [Op.and]: [
+            where(
+              fn("DATE", col("bookingTime")),
+              bookingTimeDate.toISOString().split("T")[0]
+            ),
+            { status: "open" },
+            { employeeId: employeeId },
+          ],
+        },
+      })
+    ).map((e) => e.get({ plain: true }));
 
     const conflicted = await isConflicting(
       bookingTimeDate,
