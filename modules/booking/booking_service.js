@@ -11,6 +11,7 @@ import {
   date2DBString,
   DBString2Date,
   germanString2Date,
+  getISOWeekDate,
 } from "../../helper/date_helper.js";
 import { endpointBadRequest } from "../../helper/endpoint_helper.js";
 import {
@@ -39,6 +40,8 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 // ADMIN
 export async function create(input, adminOverride) {
@@ -193,7 +196,9 @@ export async function createBooking(input) {
       isArrayEmptyError(serviceIds, "serviceIds");
 
     if (error) return Promise.reject(new Error(error));
-
+    const studioEmployeeWorkingTimeService = diManager.get(
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+    );
     const bookingType = await getBookingTypeById(bookingTypeId);
     if (bookingType.flexibleTime || bookingType.internal)
       return Promise.reject(new Error("Bad bookingType"));
@@ -201,20 +206,27 @@ export async function createBooking(input) {
     const studioId = bookingType.studioId;
     let studio = await Studio.findByPk(studioId);
     if (!studio) return Promise.reject(new Error("Studio not found"));
-    studio = studio.get({ plain: true });
 
     const bookingTimeParts = bookingTime.split(" ");
     if (bookingTimeParts.length !== 2)
       return Promise.reject(new Error("Bad booking time format"));
-    const bookingWeekDate = getISOWeekDate(bookingTimeParts[0]);
+    const weekDate = getISOWeekDate(bookingTimeParts[0]);
+    const shift = (
+      await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
+        studioId,
+        employeeId
+      )
+    )
+      .map((e) => e.get({ plain: true }))
+      .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
+    if (!shift) return Promise.reject(new Error("Outside business hours"));
+
+    const OPENING_HOUR = parseInt(shift.startTime?.slice(0, 2));
+    const CLOSING_HOUR = parseInt(shift.endTime?.slice(0, 2));
     const storeOpeningTime = new Date(bookingTimeParts[0]);
-    storeOpeningTime.setHours(
-      parseInt(studio[`${bookingWeekDate.isoDayTxt}OpeningTime`]?.slice(0, 2))
-    );
+    storeOpeningTime.setHours(OPENING_HOUR);
     const storeClosingTime = new Date(bookingTimeParts[0]);
-    storeClosingTime.setHours(
-      parseInt(studio[`${bookingWeekDate.isoDayTxt}ClosingTime`]?.slice(0, 2))
-    );
+    storeClosingTime.setHours(CLOSING_HOUR);
 
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
@@ -492,9 +504,9 @@ export async function getAvailableTimeslots(
   employeeId
 ) {
   try {
-    let studio = await Studio.findByPk(studioId);
-    if (!studio) return Promise.reject(new Error("Studio not found"));
-    studio = studio.get({ plain: true });
+    const studioEmployeeWorkingTimeService = diManager.get(
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+    );
 
     let bookings = await Booking.findAll({
       attributes: [
@@ -528,15 +540,17 @@ export async function getAvailableTimeslots(
     const interval = 15;
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     const weekDate = getISOWeekDate(dateStr);
-    const OPENING_HOUR = parseInt(
-      studio[`${weekDate.isoDayTxt}OpeningTime`]?.slice(0, 2)
-    );
-    const CLOSING_HOUR = parseInt(
-      studio[`${weekDate.isoDayTxt}ClosingTime`]?.slice(0, 2)
-    );
-    if (OPENING_HOUR === 0 && CLOSING_HOUR === 0) {
-      return Promise.resolve([]);
-    }
+    const shift = (
+      await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
+        studioId,
+        employeeId
+      )
+    )
+      .map((e) => e.get({ plain: true }))
+      .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
+    if (!shift) return Promise.resolve([]);
+    const OPENING_HOUR = parseInt(shift.startTime?.slice(0, 2));
+    const CLOSING_HOUR = parseInt(shift.endTime?.slice(0, 2));
     const storeOpeningTime = new Date(onlyDate);
     storeOpeningTime.setUTCHours(OPENING_HOUR);
     const storeClosingTime = new Date(onlyDate);
@@ -619,47 +633,4 @@ export async function getAvailableTimeslots(
   } catch (err) {
     return Promise.reject(new Error(err));
   }
-}
-
-/**
- *
- * @param {*} dateString : example: "2025-07-29"
- * @returns
- */
-export function getISOWeekDate(dateString) {
-  const date = new Date(dateString + "T00:00:00"); // Avoid timezone issues
-  const weekDateText = {
-    1: "monday",
-    2: "tuesday",
-    3: "wednesday",
-    4: "thursday",
-    5: "friday",
-    6: "saturday",
-    7: "sunday",
-  };
-  // ISO day of week (Monday = 1, Sunday = 7)
-  const dayOfWeek = date.getDay() === 0 ? 7 : date.getDay();
-
-  // Thursday of the current week determines the ISO year
-  const thursday = new Date(date);
-  thursday.setDate(date.getDate() + (4 - dayOfWeek));
-
-  // First Thursday of the ISO year
-  const yearStart = new Date(thursday.getFullYear(), 0, 1);
-  const firstThursday = new Date(yearStart);
-  firstThursday.setDate(
-    yearStart.getDate() + ((4 - (yearStart.getDay() || 7) + 7) % 7)
-  );
-
-  // Calculate ISO week number
-  const weekNumber = Math.ceil(
-    ((thursday.getTime() - firstThursday.getTime()) / 86400000 + 1) / 7
-  );
-
-  return {
-    isoYear: thursday.getFullYear(),
-    isoWeek: weekNumber,
-    isoDay: dayOfWeek,
-    isoDayTxt: weekDateText[dayOfWeek],
-  };
 }

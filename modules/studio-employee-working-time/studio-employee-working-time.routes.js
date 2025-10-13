@@ -72,13 +72,9 @@ router.get(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      const actor = req.user;
       const { studioEmployeeId } = req.params;
       const service = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME);
-      const shifts = await service.getByStudioEmployeeId(
-        studioEmployeeId,
-        actor
-      );
+      const shifts = await service.getByStudioEmployeeId(studioEmployeeId);
       return res.json(shifts);
     } catch (err) {
       return endpointError(res, err);

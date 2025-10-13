@@ -52,3 +52,46 @@ export function DBString2Date(timeString) {
   const date = new Date(year, month - 1, day, hour, minute);
   return date;
 }
+
+/**
+ *
+ * @param {*} dateString : example: "2025-07-29"
+ * @returns
+ */
+export function getISOWeekDate(dateString) {
+  const date = new Date(dateString + "T00:00:00"); // Avoid timezone issues
+  const weekDateText = {
+    1: "monday",
+    2: "tuesday",
+    3: "wednesday",
+    4: "thursday",
+    5: "friday",
+    6: "saturday",
+    7: "sunday",
+  };
+  // ISO day of week (Monday = 1, Sunday = 7)
+  const dayOfWeek = date.getDay() === 0 ? 7 : date.getDay();
+
+  // Thursday of the current week determines the ISO year
+  const thursday = new Date(date);
+  thursday.setDate(date.getDate() + (4 - dayOfWeek));
+
+  // First Thursday of the ISO year
+  const yearStart = new Date(thursday.getFullYear(), 0, 1);
+  const firstThursday = new Date(yearStart);
+  firstThursday.setDate(
+    yearStart.getDate() + ((4 - (yearStart.getDay() || 7) + 7) % 7)
+  );
+
+  // Calculate ISO week number
+  const weekNumber = Math.ceil(
+    ((thursday.getTime() - firstThursday.getTime()) / 86400000 + 1) / 7
+  );
+
+  return {
+    isoYear: thursday.getFullYear(),
+    isoWeek: weekNumber,
+    isoDay: dayOfWeek,
+    isoDayTxt: weekDateText[dayOfWeek],
+  };
+}

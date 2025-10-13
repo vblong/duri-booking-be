@@ -1,8 +1,8 @@
 import { Op } from "sequelize";
 import { models, StudioEmployee } from "../../db/model_registry.js";
+import { isStringError } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_MODEL_TOKEN } from "../core/service-token.js";
-import { isStringError } from "../../helper/endpoint_validator.js";
 
 export class StudioEmployeeService extends BaseService {
   async getById(id) {
@@ -10,6 +10,21 @@ export class StudioEmployeeService extends BaseService {
       const model = this.getModel();
       const relationships = await model.findByPk(id);
       return Promise.resolve(relationships);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  async getByStudioEmployee(studioId, employeeId) {
+    try {
+      const model = this.getModel();
+      const relationship = await model.findOne({
+        where: {
+          employeeId: employeeId,
+          studioId: studioId,
+        },
+      });
+      return Promise.resolve(relationship);
     } catch (err) {
       return Promise.reject(new Error(err));
     }

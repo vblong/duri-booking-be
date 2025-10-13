@@ -30,6 +30,14 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         where: { studioEmployeeId, dayOfWeek },
       });
 
+      // Check weekdate exist
+      if (existingShifts.find((shift) => shift.dayOfWeek === dayOfWeek)) {
+        return Promise.reject(
+          new Error(`Working time for ${dayOfWeek} existed`)
+        );
+      }
+
+      // Check overlapping
       const overlaps = existingShifts.some(
         (shift) => startTime < shift.endTime && endTime > shift.startTime
       );
@@ -51,14 +59,40 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
     }
   }
 
-  async getByStudioEmployeeId(studioEmployeeId, actor) {
+  async getByStudioEmployeeId(studioEmployeeId) {
     try {
-      const canManage = await this.canManageStudioRelationship(
-        studioEmployeeId,
-        actor.id
-      );
-      if (!canManage) return Promise.reject(new Error("Can't manage studio"));
+      const model = this.getModel();
+      const shifts = await model.findAll({
+        where: {
+          studioEmployeeId,
+        },
+      });
+      return Promise.resolve(shifts);
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
 
+  async getBusinessHoursByStudioEmployee(studioId, employeeId) {
+    try {
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const relationship = await studioEmployeeService.getByStudioEmployee(
+        studioId,
+        employeeId
+      );
+      if (!relationship) return Promise.resolve([]);
+      return await this.getBusinessHoursByRelationshipId(
+        relationship.get({ plain: true }).id
+      );
+    } catch (err) {
+      return Promise.reject(new Error(err));
+    }
+  }
+
+  async getBusinessHoursByRelationshipId(studioEmployeeId) {
+    try {
       const model = this.getModel();
       const shifts = await model.findAll({
         where: {
@@ -112,6 +146,7 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
       const model = this.getModel();
       const existingShifts = await model.findAll({
         where: {
+          studioEmployeeId,
           id: { [Op.notIn]: [id] },
           dayOfWeek,
         },
