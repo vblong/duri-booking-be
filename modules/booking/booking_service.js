@@ -432,6 +432,7 @@ export async function cancelBooking(id, sendEmailNotification) {
 
 export async function bookingEditAdmin(input) {
   try {
+    const { employeeId } = input;
     const error =
       isStringError(input.bookingTime, "bookingTime") ||
       isPositiveNumberError(
@@ -458,7 +459,7 @@ export async function bookingEditAdmin(input) {
 
     if (!booking) return Promise.reject(new Error("Not found"));
 
-    const employee = await User.findByPk(booking.employeeId);
+    const employee = await User.findByPk(employeeId ?? booking.employeeId);
     const bookingTime = input.bookingTime;
     const customerNotes = input.customerNotes ?? "";
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
@@ -471,6 +472,7 @@ export async function bookingEditAdmin(input) {
     booking.bookingTime = date2DBString(startTime);
     booking.bookingEndTime = date2DBString(endTime);
     booking.customerNotes = customerNotes;
+    if (employeeId) booking.employeeId = employeeId;
     const updatedBooking = await booking.save();
 
     if (input.sendNotification) {
