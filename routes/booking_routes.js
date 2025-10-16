@@ -23,6 +23,8 @@ import {
   createBooking,
   getAvailableTimeslots,
 } from "../modules/booking/booking_service.js";
+import { diManager } from "../main.js";
+import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 
 export const router = express.Router();
 
@@ -462,6 +464,31 @@ router.post(
     try {
       const { id } = req.params;
       const result = await bookingEditAdmin({ ...req.body, id });
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+router.post(
+  "/booking-edit/:bookingId/employee/:employeeId",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { bookingId, employeeId } = req.params;
+      const { sendNotification } = req.body;
+      const actor = req.user;
+      const bookingManagementService = await diManager.get(
+        SERVICE_TOKEN.BOOKING
+      );
+      const result = await bookingManagementService.changeEmployee(
+        bookingId,
+        employeeId,
+        actor,
+        sendNotification
+      );
       return res.json(result);
     } catch (err) {
       return endpointError(res, err);

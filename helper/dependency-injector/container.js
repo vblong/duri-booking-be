@@ -1,3 +1,5 @@
+import { BookingTypeService } from "../../modules/booking-type/booking-type.service.js";
+import { BookingManagementService } from "../../modules/booking/booking_service.js";
 import {
   SERVICE_MODEL_TOKEN,
   SERVICE_TOKEN,
@@ -19,6 +21,14 @@ export class DependencyManager {
   }
 
   initialRegister() {
+    this.register(
+      SERVICE_TOKEN.BOOKING,
+      () => new BookingManagementService(SERVICE_MODEL_TOKEN.BOOKING)
+    );
+    this.register(
+      SERVICE_TOKEN.BOOKING_TYPE,
+      () => new BookingTypeService(SERVICE_MODEL_TOKEN.BOOKING_TYPE)
+    );
     this.register(
       SERVICE_TOKEN.USER,
       () => new UserService(SERVICE_MODEL_TOKEN.USER)

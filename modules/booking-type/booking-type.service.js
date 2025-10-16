@@ -1,4 +1,17 @@
 import { BookingType } from "../../db/model_registry.js";
+import { BaseService } from "../core/base-service.js";
+
+export class BookingTypeService extends BaseService {
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const bookingType = await model.findByPk(id);
+      return Promise.resolve(bookingType);
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+}
 
 export async function getBookingTypes(studioId) {
   try {

@@ -1,4 +1,6 @@
 export const SERVICE_TOKEN = {
+  BOOKING: "BookingManagementService",
+  BOOKING_TYPE: "BookingTypeService",
   USER: "userService",
   STUDIO: "Studio",
   STUDIO_EMPLOYEE: "StudioEmployeeService",

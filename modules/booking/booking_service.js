@@ -28,9 +28,14 @@ import {
   sendBookingConfirmationEmailAdmin,
   sendBookingEditConfirmation,
   sendBookingEditConfirmationAdmin,
+  sendBookingTeamMemberEditConfirmation,
+  sendBookingTeamMemberEditConfirmationToAdmin,
 } from "../../helper/mailSender.js";
+import { diManager } from "../../main.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
+import { BaseService } from "../core/base-service.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 import {
   getServiceExtraListByIds,
   getServiceExtrasTotalPriceAndDuration,
@@ -40,8 +45,77 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
-import { diManager } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+
+export class BookingManagementService extends BaseService {
+  async changeEmployee(bookingId, employeeId, actor, sendNotification) {
+    try {
+      const model = this.getModel();
+      const canManage = await this.canManageBooking(bookingId, actor.id);
+      if (!canManage) throw new Error("Can't manage booking");
+
+      const booking = await model.findByPk(bookingId);
+      if (!booking) throw new Error("Booking not found");
+
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const relationships = await studioEmployeeService.getByEmployeeId(
+        employeeId
+      );
+      if (relationships.length !== 1) throw new Error("Employee not found");
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const oldEmployee = await userService.getUserById(booking.employeeId);
+      const employee = await userService.getUserById(employeeId);
+      if (!employee) throw new Error("Employee not existed");
+
+      booking.employeeId = employeeId;
+      await booking.save();
+      if (sendNotification === true) {
+        sendBookingTeamMemberEditConfirmation(
+          [booking.customerEmail],
+          "Booking changed",
+          booking,
+          oldEmployee?.name ?? "Unknown",
+          employee?.name ?? "Unknown"
+        );
+        sendBookingTeamMemberEditConfirmationToAdmin(
+          [process.env.DURI_ADMIN_EMAIL, employee.email, oldEmployee.email],
+          "Booking changed",
+          booking,
+          oldEmployee?.name ?? "Unknown",
+          employee?.name ?? "Unknown"
+        );
+      }
+
+      return booking;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async canManageBooking(bookingId, actorId) {
+    try {
+      const model = this.getModel();
+      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const booking = await model.findByPk(bookingId);
+      if (!booking) throw new Error("Booking not found");
+
+      const bookingType = await bookingTypeService.getById(
+        booking.bookingTypeId
+      );
+      const canManage = await studioEmployeeService.canManageStudio(
+        actorId,
+        bookingType.studioId
+      );
+      return canManage;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+}
 
 // ADMIN
 export async function create(input, adminOverride) {

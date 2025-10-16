@@ -309,6 +309,91 @@ export function sendBookingEditConfirmationAdmin(
   });
 }
 
+// //////////////////////////////////////////////
+// Send booking team member edit confirmation
+// //////////////////////////////////////////////
+// Send booking team member edit confirmation to customer
+export function sendBookingTeamMemberEditConfirmation(
+  recipientEmail,
+  subject,
+  booking,
+  oldTeamMemberName,
+  newTeamMemberName
+) {
+  const mailOptions = {
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+    to: recipientEmail,
+    subject: subject,
+    html: `
+    <p>Dear ${booking.customerName},</p>
+    <p>&nbsp;</p>
+    <p>Your booking is changed:</p>
+    <ul>
+        <li>Your new assigned team member: <strong>${newTeamMemberName}</strong></li>
+    </ul>
+    <p>&nbsp;</p>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id}?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+    <p>Please note that canceling is possible until 24 hours before your appointment.</p>
+    <p>&nbsp;</p>
+    <p>Henna Nagelstudio</p>
+    <p>Blutenburgstraße 17</p>
+    <p>80636 München</p>
+    <p>_________________________</p>
+    <p>Powered by Duri Booking</p>
+  `,
+  };
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      console.log("Error:", error);
+    } else {
+      console.log("Email sent:", info.response);
+    }
+  });
+}
+export function sendBookingTeamMemberEditConfirmationToAdmin(
+  recipientEmail,
+  subject,
+  booking,
+  oldTeamMemberName,
+  newTeamMemberName
+) {
+  const d = new Date(booking.bookingTime);
+  const pad = (n) => n.toString().padStart(2, "0");
+  const bookingTimeInString = `${pad(d.getDate())}.${pad(d.getMonth())}.${pad(
+    d.getFullYear()
+  )} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const mailOptions = {
+    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+    to: recipientEmail,
+    subject: subject,
+    html: `
+    <p>Xin chào,</p>
+    <p>&nbsp;</p>
+    <p>Lịch hẹn sau đây có những thay đổi:</p>
+    <ul>
+        <li>Khách: <strong>${booking.customerName}</strong></li>
+        <li>Thời gian: <strong>${bookingTimeInString}</strong></li>
+        <li>Người thực hiện cũ: <s>${oldTeamMemberName}</s></li>        
+        <li>Người thực hiện mới: <strong>${newTeamMemberName}</strong></li>        
+        <li>Booking id: <strong>${booking.id}</strong></li>
+    </ul>
+    <p>&nbsp;</p>
+    <p>Henna Nagelstudio</p>
+    <p>Blutenburgstraße 17</p>
+    <p>80636 München</p>
+    <p>_________________________</p>
+    <p>Powered by Duri Booking</p>
+  `,
+  };
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      console.log("Error:", error);
+    } else {
+      console.log("Email sent:", info.response);
+    }
+  });
+}
+
 export function strToEmailTime(input) {
   if (!input) return "";
   const date = new Date(input);
