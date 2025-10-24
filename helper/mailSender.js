@@ -359,9 +359,9 @@ export function sendBookingTeamMemberEditConfirmationToAdmin(
 ) {
   const d = new Date(booking.bookingTime);
   const pad = (n) => n.toString().padStart(2, "0");
-  const bookingTimeInString = `${pad(d.getDate())}.${pad(d.getMonth())}.${pad(
-    d.getFullYear()
-  )} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const bookingTimeInString = `${pad(d.getDate())}.${pad(
+    d.getMonth() + 1
+  )}.${pad(d.getFullYear())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
