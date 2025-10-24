@@ -27,6 +27,16 @@ export class StudioService extends BaseService {
       return Promise.reject(new Error(err));
     }
   }
+
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const studio = await model.findByPk(id);
+      return studio;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
 }
 
 export async function canAccountEditStudio(accountId, studioId) {

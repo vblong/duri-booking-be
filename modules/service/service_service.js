@@ -168,8 +168,58 @@ export class ServiceService extends BaseService {
       return Promise.reject(new Error(err));
     }
   }
+
+  async canManage(serviceId, actorId) {
+    try {
+      const studio = await this.getStudioOfService(serviceId);
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const canManage = await studioEmployeeService.canManageStudio(
+        actorId,
+        studio.id
+      );
+      return canManage;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getStudioOfService(serviceId) {
+    try {
+      const model = this.getModel();
+      const service = await model.findByPk(serviceId);
+      if (!service) throw new Error("Service not found");
+
+      const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
+      const serviceCatalogService = diManager.get(
+        SERVICE_TOKEN.SERVICE_CATALOG
+      );
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+
+      const sg = await serviceGroupService.getServiceGroup(
+        service.serviceGroupId
+      );
+      const sc = await serviceCatalogService.getById(sg.serviceCatalogId);
+      const studio = await studioService.getById(sc.studioId);
+      return studio;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const service = await model.findByPk(id);
+      return service;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
 }
 
+// TODO DEPRECATED
 export async function getServiceById(id) {
   try {
     const service = await Service.findByPk(id);

@@ -16,9 +16,19 @@ export class ServiceGroupService extends BaseService {
       const sg = (
         await model.findAll({ where: { serviceCatalogId: serviceCatalogId } })
       ).map((sg) => sg.get({ plain: true }));
-      return Promise.resolve(sg);
+      return sg;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
+    }
+  }
+
+  async getServiceGroup(id) {
+    try {
+      const model = this.getModel();
+      const serviceGroup = await model.findByPk(id);
+      return serviceGroup;
+    } catch (err) {
+      throw new Error(err);
     }
   }
 }

@@ -11,9 +11,19 @@ export class ServiceCatalogService extends BaseService {
       const sc = (await model.findAll({ where: { studioId: studioId } })).map(
         (sc) => sc.get({ plain: true })
       );
-      return Promise.resolve(sc);
-    } catch {
-      return Promise.reject(new Error(err));
+      return sc;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const sc = await model.findByPk(id);
+      return sc;
+    } catch (err) {
+      throw new Error(err);
     }
   }
 }

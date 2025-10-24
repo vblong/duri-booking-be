@@ -1,6 +1,8 @@
 import { Op } from "sequelize";
 import { ServiceExtra } from "../../db/model_registry.js";
 import { BaseService } from "../core/base-service.js";
+import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export class ServiceExtraService extends BaseService {
   async getByServiceId(serviceId, enabled, internal) {
@@ -14,6 +16,30 @@ export class ServiceExtraService extends BaseService {
       return Promise.resolve(se);
     } catch (err) {
       return Promise.reject(new Error(err));
+    }
+  }
+
+  async getStudioOfServiceExtra(serviceExtraId) {
+    try {
+      const model = this.getModel();
+      const serviceExtra = await model.findByPk(serviceExtraId);
+      if (!serviceExtra)
+        throw new Error(`Service extra ${serviceExtraId} not found`);
+
+      const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+      const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
+      const serviceCatalogService = diManager.get(
+        SERVICE_TOKEN.SERVICE_CATALOG
+      );
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+
+      const s = await serviceService.getById(serviceExtra.serviceId);
+      const sg = await serviceGroupService.getServiceGroup(s.serviceGroupId);
+      const sc = await serviceCatalogService.getById(sg.serviceCatalogId);
+      const studio = await studioService.getById(sc.studioId);
+      return studio;
+    } catch (err) {
+      throw new Error(err);
     }
   }
 }

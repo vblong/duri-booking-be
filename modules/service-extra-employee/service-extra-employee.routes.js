@@ -9,6 +9,7 @@ import {
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -47,6 +48,28 @@ router.get(
   }
 );
 
+router.get(
+  "/service-extra-employee/studio/:studioId/employee/:employeeId",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const serviceExtraEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      );
+      const { studioId, employeeId } = req.params;
+      const result = await serviceExtraEmployeeService.getByStudioEmployee(
+        studioId,
+        employeeId,
+        req.user.id
+      );
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
 // Create
 router.post(
   "/service-extra-employee",
@@ -61,6 +84,28 @@ router.post(
         req.body
       );
       return res.json(serviceExtraEmployee);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// Multi update
+router.post(
+  "/service-extra-employee/multi-update",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const serviceExtraEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      );
+      const input = {
+        ...req.body,
+        actorId: req.user.id,
+      };
+      const result = await serviceExtraEmployeeService.multiUpdate(input);
+      return res.json(result);
     } catch (err) {
       return endpointError(res, err);
     }

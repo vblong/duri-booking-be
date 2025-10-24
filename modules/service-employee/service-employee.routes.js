@@ -11,6 +11,7 @@ import {
 } from "../../helper/endpoint_helper.js";
 import { where } from "sequelize";
 import { diManager } from "../../main.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -48,6 +49,29 @@ router.get(
   }
 );
 
+// Get by studioId and employeeId
+router.get(
+  "/service-employee/studio/:studioId/employee/:employeeId",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const serviceEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EMPLOYEE
+      );
+      const { studioId, employeeId } = req.params;
+      const result = await serviceEmployeeService.getByStudioEmployee(
+        studioId,
+        employeeId,
+        req.user.id
+      );
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
 // Create
 router.post(
   "/service-employee",
@@ -58,6 +82,28 @@ router.post(
       const serviceEmployeeService = diManager.get("serviceEmployeeService");
       const serviceEmployee = await serviceEmployeeService.create(req.body);
       return res.json(serviceEmployee);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// Multi update
+router.post(
+  "/service-employee/multi-update",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const serviceEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EMPLOYEE
+      );
+      const input = {
+        ...req.body,
+        actorId: req.user.id,
+      };
+      const result = await serviceEmployeeService.multiUpdate(input);
+      return res.json(result);
     } catch (err) {
       return endpointError(res, err);
     }

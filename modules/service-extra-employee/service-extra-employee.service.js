@@ -16,9 +16,9 @@ export class ServiceExtraEmployeeService extends BaseService {
       const se = (
         await model.findAll({ where: { serviceExtraId: serviceExtraId } })
       ).map((e) => e.get({ plain: true }));
-      return Promise.resolve(se);
+      return se;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -38,6 +38,94 @@ export class ServiceExtraEmployeeService extends BaseService {
       },
     });
     return Promise.resolve(serviceExtraEmployees);
+  }
+
+  async getByStudioEmployee(studioId, employeeId, actorId) {
+    try {
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const canManageStudio = await studioEmployeeService.canManageStudio(
+        actorId,
+        studioId
+      );
+      if (!canManageStudio) throw new Error("Prohibited");
+
+      const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
+        employeeId,
+        studioId
+      );
+      if (!employeeInStudio)
+        throw new Error("Employee not belong to the studio");
+
+      const allServiceExtraEmployeesOfStudio = (
+        await this.getByStudioId(studioId)
+      ).map((e) => e.get({ plain: true }));
+      const filteredByEmployeeId = allServiceExtraEmployeesOfStudio.filter(
+        (e) => e.employeeId === employeeId
+      );
+      return filteredByEmployeeId;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async multiUpdate(input) {
+    try {
+      const { studioId, actorId, changedServices } = input;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
+      const canManage = await studioEmployeeService.canManageStudio(
+        actorId,
+        studioId
+      );
+
+      if (!canManage) throw new Error("Prohibited");
+
+      // Check if service belongs to the studio
+      for (const see of changedServices) {
+        const { serviceExtraId } = see;
+        const studio = await serviceExtraService.getStudioOfServiceExtra(
+          serviceExtraId
+        );
+        if (studio?.id !== studioId)
+          throw new Error(`Service ${serviceExtraId} not belong to the studio`);
+      }
+
+      // Perform the update
+      const model = this.getModel();
+      await Promise.all(
+        changedServices.map(async (see) => {
+          const { employeeId, serviceExtraId, price, durationInMinutes } = see;
+
+          const entry = await model.findOne({
+            where: {
+              serviceExtraId,
+              employeeId,
+            },
+          });
+
+          if (entry) {
+            // Delete
+            if (price === -1 || durationInMinutes === -1)
+              return this.delete({ employeeId, serviceExtraId }, false);
+
+            // Update
+            return this.update(see);
+          }
+
+          // Create
+          if (price >= 0 && durationInMinutes >= 0)
+            return this.create({ ...see, studioId });
+          return false;
+        })
+      );
+      return true;
+    } catch (err) {
+      throw new Error(err);
+    }
   }
 
   async create(input) {
@@ -84,10 +172,10 @@ export class ServiceExtraEmployeeService extends BaseService {
     return Promise.resolve(serviceExtraEmployee);
   }
 
-  async delete(input) {
+  async delete(input, checkExistence = true) {
     const { serviceExtraId, employeeId } = input;
     const error = isStringError(serviceExtraId) || isStringError(employeeId);
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw new Error(error);
     const model = this.getModel();
     const results = await model.findAll({
       where: {
@@ -95,9 +183,9 @@ export class ServiceExtraEmployeeService extends BaseService {
         serviceExtraId: serviceExtraId,
       },
     });
-    if (!results.length) return Promise.reject(new Error("Not found"));
+    if (!results.length && checkExistence) throw new Error("Not found");
     const serviceExtraEmployee = results[0];
     await serviceExtraEmployee.destroy();
-    return Promise.resolve(true);
+    return true;
   }
 }
