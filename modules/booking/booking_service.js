@@ -465,17 +465,15 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
 export async function cancelBooking(id, sendEmailNotification) {
   try {
     let booking = await Booking.findByPk(id);
-    if (!booking) return Promise.reject(new Error("Not found"));
+    if (!booking) throw new Error("Not found");
 
-    if (booking.status === "cancel")
-      return Promise.reject(new Error("Already cancelled"));
+    if (booking.status === "cancel") throw new Error("Already cancelled");
 
     const bookingType = await BookingType.findByPk(booking.bookingTypeId);
-    if (!bookingType)
-      return Promise.reject(new Error("Can't find booking type"));
+    if (!bookingType) throw new Error("Can't find booking type");
 
     const employee = await User.findByPk(booking.employeeId);
-    if (!employee) return Promise.reject(new Error("Can't find employee"));
+    if (!employee) throw new Error("Can't find employee");
 
     booking.status = "cancel";
     await booking.save();
@@ -498,9 +496,9 @@ export async function cancelBooking(id, sendEmailNotification) {
         );
       }
     }
-    return Promise.resolve(booking);
+    return booking;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 

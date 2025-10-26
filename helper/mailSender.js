@@ -45,7 +45,11 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
     <ul>
       <li>Time: <strong>${
         booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
-      }</strong></li>
+      }</strong>
+      </li>
+      <li>
+        By: <strong>${booking?.employee?.name ?? ""}</strong>
+      </li>
     </ul>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -243,15 +247,20 @@ export function sendBookingEditConfirmation(
     <p>Dear ${booking.customerName},</p>
     <p>&nbsp;</p>
     <p>Your booking is rescheduled:</p>
-    <ul>
+    <ul>    
         <li>New time: <strong>${strToEmailTime(newTime)}</strong></li>
+        <li>Duration: <strong>${formatMinutes(
+          booking.bookingDurationInMinutes
+        )}</strong>
         <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
+        <li>By: <strong>${booking?.employee?.name ?? ""}</strong></li>
     </ul>
     <p>&nbsp;</p>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
       booking.id
     }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 24 hours before your appointment.</p>
+    <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
     <p>Blutenburgstraße 17</p>
     <p>80636 München</p>
