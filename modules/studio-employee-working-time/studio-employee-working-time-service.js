@@ -3,15 +3,16 @@ import { isNullError, isStringError } from "../../helper/endpoint_validator.js";
 import { diManager } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
+import { compareHours } from "../../helper/date_helper.js";
 
 export class StudioEmployeeWorkingTimeService extends BaseService {
   async getAll() {
     try {
       const model = this.getModel();
       const kt = await model.findAll();
-      return Promise.resolve(kt);
+      return kt;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -23,7 +24,7 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         isStringError(startTime, "startTime") ||
         isStringError(endTime, "endTime") ||
         isStringError(dayOfWeek, "dayOfWeek");
-      if (error) return Promise.reject(new Error(error));
+      if (error) throw new Error(error);
       const model = this.getModel();
 
       const existingShifts = await model.findAll({
@@ -31,10 +32,8 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
       });
 
       // Check weekdate exist
-      if (existingShifts.find((shift) => shift.dayOfWeek === dayOfWeek)) {
-        return Promise.reject(
-          new Error(`Working time for ${dayOfWeek} existed`)
-        );
+      if (existingShifts.some((shift) => shift.dayOfWeek === dayOfWeek)) {
+        throw new Error(`Working time for ${dayOfWeek} existed`);
       }
 
       // Check overlapping
@@ -43,9 +42,10 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
       );
 
       if (overlaps)
-        return Promise.reject(
-          new Error("Time range overlaps with existing working times")
-        );
+        throw new Error("Time range overlaps with existing working times");
+
+      if (compareHours(startTime, endTime) === 1)
+        throw new Error(`Start time must be greater than end time`);
 
       const newWorkingTime = await model.create({
         studioEmployeeId: studioEmployeeId,
@@ -53,9 +53,9 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         startTime: startTime,
         endTime: endTime,
       });
-      return Promise.resolve(newWorkingTime);
+      return newWorkingTime;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -67,9 +67,9 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
           studioEmployeeId,
         },
       });
-      return Promise.resolve(shifts);
+      return shifts;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -82,12 +82,12 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         studioId,
         employeeId
       );
-      if (!relationship) return Promise.resolve([]);
+      if (!relationship) return [];
       return await this.getBusinessHoursByRelationshipId(
         relationship.get({ plain: true }).id
       );
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -99,9 +99,9 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
           studioEmployeeId,
         },
       });
-      return Promise.resolve(shifts);
+      return shifts;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -118,9 +118,9 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         relationship.studioId
       );
 
-      return Promise.resolve(canManage);
+      return canManage;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -135,13 +135,14 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         isStringError(endTime, "endTime") ||
         isStringError(dayOfWeek, "dayOfWeek") ||
         isNullError(actor, "actor");
-      if (error) return Promise.reject(new Error(err));
+
+      if (error) throw new Error(err);
 
       const canManage = await this.canManageStudioRelationship(
         studioEmployeeId,
         actor.id
       );
-      if (!canManage) return Promise.reject(new Error("Can't manage studio"));
+      if (!canManage) throw new Error("Can't manage studio");
 
       const model = this.getModel();
       const existingShifts = await model.findAll({
@@ -151,23 +152,28 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
           dayOfWeek,
         },
       });
+
       const overlaps = existingShifts.some(
         (shift) => startTime < shift.endTime && endTime > shift.startTime
       );
 
       if (overlaps)
-        return Promise.reject(
-          new Error("Time range overlaps with existing working times")
-        );
+        throw new new Error(
+          "Time range overlaps with existing working times"
+        )();
+
+      if (compareHours(startTime, endTime) === 1)
+        throw new Error(`Start time must be greater than end time`);
 
       const shift = await model.findByPk(id);
+      if (!shift) throw new Error("Shift not found");
       shift.startTime = startTime;
       shift.endTime = endTime;
       shift.dayOfWeek = dayOfWeek;
       await shift.save();
-      return Promise.resolve(shift);
+      return shift;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 

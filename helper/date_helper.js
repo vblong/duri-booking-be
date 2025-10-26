@@ -105,3 +105,33 @@ export function formatMinutes(minutes) {
   if (mins === 0) return `${hours}h`;
   return `${hours}h ${mins}m`;
 }
+
+// time1 & time2 are string in format hh:mm:ss or hh:mm (will be converted to hh:mm:ss)
+// return -1 if time1 < time2
+// return 0 if time1 = time2
+// return 1 if time1 > time2
+export function compareHours(time1, time2) {
+  // Convert "hh:mm" to "hh:mm:ss"
+  if (/^\d{2}:\d{2}$/.test(time1)) time1 += ":00";
+  if (/^\d{2}:\d{2}$/.test(time2)) time2 += ":00";
+
+  const isValidTime = (time) => {
+    // Matches hh:mm:ss where hh = 00–23, mm = 00–59, ss = 00–59
+    const regex = /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/;
+    return regex.test(time);
+  };
+
+  if (!isValidTime(time1) || !isValidTime(time2))
+    throw new Error(`Invalid time ${time1} or ${time2}`);
+
+  const toSeconds = (time) => {
+    const [h, m, s] = time.split(":").map(Number);
+    return h * 3600 + m * 60 + s;
+  };
+
+  const time1Secs = toSeconds(time1);
+  const time2Secs = toSeconds(time2);
+  if (time1Secs < time2Secs) return -1;
+  if (time1Secs > time2Secs) return 1;
+  return 0;
+}
