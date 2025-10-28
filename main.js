@@ -83,6 +83,7 @@ app.get("/helloworld", async (req, res) => {
     toTimeString: a.toTimeString(),
     getHours: a.getHours(),
     getUTCHours: a.getUTCHours(),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
 });
 
