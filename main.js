@@ -66,7 +66,25 @@ diManager.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {
-  return res.status(200).json({ message: "Helloworld v1" });
+  const DBString2Date = (timeString) => {
+    const [datePart, timePart] = timeString.split(" ");
+    const [year, month, day] = datePart.split("-").map(Number);
+    const [hour, minute] = timePart.split(":").map(Number);
+    // month - 1 because months are zero-indexed in JS Date
+    console.log(day, month, year, hour, minute);
+    const date = new Date(year, month - 1, day, hour, minute);
+    return date;
+  };
+
+  const a = DBString2Date("2025-11-04 11:40");
+  console.log(a.toTimeString(), a.getHours());
+  return res.status(200).json({
+    message: "Helloworld v1",
+    toTimeString: a.toTimeString(),
+    getHours: a.getHours(),
+    getUTCHours: a.getUTCHours(),
+    getISOHours: a.getISOHours(),
+  });
 });
 
 // Example: User CRUD
