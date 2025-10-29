@@ -25,6 +25,7 @@ import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
+import dayjs from "dayjs";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -76,10 +77,12 @@ app.get("/helloworld", async (req, res) => {
     return date;
   };
 
-  const a = DBString2Date("2025-11-04 11:40");
-  console.log(a.toTimeString(), a.getHours());
+  const a = DBString2Date("2025-10-29 12:32");
   return res.status(200).json({
     message: "Helloworld v1",
+    strToEmailTime: dayjs("2025-10-29 12:32", "YYYY-MM-DD HH:mm").format(
+      "DD.MM.YYYY HH:mm"
+    ),
     toTimeString: a.toTimeString(),
     getHours: a.getHours(),
     getUTCHours: a.getUTCHours(),
