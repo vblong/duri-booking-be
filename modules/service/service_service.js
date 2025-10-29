@@ -67,7 +67,7 @@ export class ServiceService extends BaseService {
       ).flat();
 
       const results = [];
-      employees.forEach((e) => {
+      for (const e of employees) {
         results.push({
           employee: { ...e },
           serviceCatalogs: [
@@ -82,10 +82,10 @@ export class ServiceService extends BaseService {
             ),
           ],
         });
-      });
-      return Promise.resolve(results);
+      }
+      return results;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -98,22 +98,50 @@ export class ServiceService extends BaseService {
     allServiceEmployees,
     allServiceExtraEmployees
   ) {
-    const filteredServiceEmployeeIds = allServiceEmployees
-      .filter((se) => se.employeeId === employeeId)
-      .map((se) => se.serviceId);
-    const filteredServiceExtraEmployeeIds = allServiceExtraEmployees
-      .filter((see) => see.employeeId === employeeId)
-      .map((see) => see.serviceExtraId);
+    // Keep only serviceEmployees and serviceExtraEmployees of the provided employeeId
+    const filteredServiceEmployees = allServiceEmployees.filter(
+      (se) => se.employeeId === employeeId
+    );
+    const filteredServiceEmployeeIds = filteredServiceEmployees.map(
+      (se) => se.serviceId
+    );
+    const seMap = {};
+    for (const se of filteredServiceEmployees) seMap[se.serviceId] = se;
+
+    const filteredServiceExtraEmployees = allServiceExtraEmployees.filter(
+      (see) => see.employeeId === employeeId
+    );
+    const filteredServiceExtraEmployeeIds = filteredServiceExtraEmployees.map(
+      (see) => see.serviceExtraId
+    );
+    const seeMap = {};
+    for (const see of filteredServiceExtraEmployees)
+      seeMap[see.serviceExtraId] = see;
 
     // Keep only serviceExtras that are assigned to this employee & convert to ids array
     let filteredServiceExtras = allServiceExtras.filter((serviceExtra) =>
       filteredServiceExtraEmployeeIds.includes(serviceExtra.id)
     );
+    // apply modified price & durationInMinutes
+    filteredServiceExtras = filteredServiceExtras.map((see) => ({
+      ...see,
+      price: seeMap[see.id]?.price ?? see.price,
+      durationInMinutes:
+        seeMap[see.id]?.durationInMinutes ?? see.durationInMinutes,
+    }));
 
     // Keep only services that are assigned to this employee & convert to ids array
     let filteredServices = allServices.filter((service) =>
       filteredServiceEmployeeIds.includes(service.id)
     );
+    // apply modified price & durationInMinutes
+    filteredServices = filteredServices.map((se) => ({
+      ...se,
+      price: seMap[se.id]?.price ?? se.price,
+      durationInMinutes:
+        seMap[se.id]?.durationInMinutes ?? se.durationInMinutes,
+    }));
+
     // Merge serviceExtras into services but keep only those which has corresponding parent service
     filteredServices = filteredServices.map((s) => {
       return {
@@ -359,7 +387,7 @@ export async function isServiceExisted(id) {
   }
 }
 
-export async function getServicesTotalPriceAndDuration(serviceIds) {
+export async function getServicesTotalPriceAndDuration(serviceIds, employeeId) {
   try {
     const entries = await Service.findAll({
       where: {
@@ -368,13 +396,27 @@ export async function getServicesTotalPriceAndDuration(serviceIds) {
         },
       },
     });
-    let totalPrice = entries.reduce((acc, curr) => acc + curr.price, 0);
-    let totalDuration = entries.reduce(
-      (acc, curr) => acc + curr.durationInMinutes,
+    const serviceEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EMPLOYEE
+    );
+    const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
+      employeeId,
+    ]);
+    const seMap = {};
+    for (const e of se) seMap[e.serviceId] = e;
+
+    let totalPrice = entries.reduce(
+      (acc, service) => acc + (seMap[service.id]?.price ?? service.price),
       0
     );
-    return Promise.resolve({ totalPrice, totalDuration });
+    let totalDuration = entries.reduce(
+      (acc, service) =>
+        acc +
+        (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
+      0
+    );
+    return { totalPrice, totalDuration };
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }

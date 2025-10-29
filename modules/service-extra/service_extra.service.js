@@ -59,7 +59,10 @@ export async function getServiceExtraListByIds(ids) {
   }
 }
 
-export async function getServiceExtrasTotalPriceAndDuration(serviceExtraIds) {
+export async function getServiceExtrasTotalPriceAndDuration(
+  serviceExtraIds,
+  employeeId
+) {
   try {
     const entries = await ServiceExtra.findAll({
       where: {
@@ -68,14 +71,28 @@ export async function getServiceExtrasTotalPriceAndDuration(serviceExtraIds) {
         },
       },
     });
-    const totalPrice = entries.reduce((acc, curr) => acc + curr.price, 0);
-    const totalDuration = entries.reduce(
-      (acc, curr) => acc + curr.durationInMinutes,
+    const serviceExtraEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+    );
+    const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
+      serviceExtraIds,
+      [employeeId]
+    );
+    const seMap = {};
+    for (const e of see) seMap[e.serviceExtraId] = e;
+    const totalPrice = entries.reduce(
+      (acc, service) => acc + (seMap[service.id]?.price ?? service.price),
       0
     );
-    return Promise.resolve({ totalPrice, totalDuration });
+    const totalDuration = entries.reduce(
+      (acc, service) =>
+        acc +
+        (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
+      0
+    );
+    return { totalPrice, totalDuration };
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 

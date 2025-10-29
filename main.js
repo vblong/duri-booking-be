@@ -15,8 +15,8 @@ import { router as serviceEmployeesRoutes } from "./modules/service-employee/ser
 import { router as serviceExtraRoutes } from "./modules/service-extra/service_extra.routes.js";
 import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
-import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio-employee.routes.js";
 import { router as studioEmployeeWorkingTime } from "./modules/studio-employee-working-time/studio-employee-working-time.routes.js";
+import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio-employee.routes.js";
 import { router as studioRoutes } from "./modules/studio/studio_routes.js";
 import { router as authRoutes } from "./routes/auth_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
@@ -24,8 +24,9 @@ import { router as bookingRoutes } from "./routes/booking_routes.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
-import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
 import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat.js";
+import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -61,6 +62,9 @@ console.log("Args:", process.argv);
 registerModels();
 syncDB();
 
+// Configure dayjs
+dayjs.extend(customParseFormat);
+
 // Dependency injection
 export const diManager = new DependencyManager();
 diManager.initialRegister();
@@ -80,9 +84,7 @@ app.get("/helloworld", async (req, res) => {
   const a = DBString2Date("2025-10-29 12:32");
   return res.status(200).json({
     message: "Helloworld v1",
-    strToEmailTime: dayjs("2025-10-29 12:32", "YYYY-MM-DD HH:mm").format(
-      "DD.MM.YYYY HH:mm"
-    ),
+    strToEmailTime: dayjs(a, "YYYY-MM-DD HH:mm").format("DD.MM.YYYY HH:mm"),
     toTimeString: a.toTimeString(),
     getHours: a.getHours(),
     getUTCHours: a.getUTCHours(),

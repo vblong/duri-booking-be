@@ -40,7 +40,9 @@ router.post("/available-timeslots", async (req, res) => {
       isStringError(studioId, "studioId");
     if (error) return endpointError(res, new Error(error));
 
-    // Check for internal services or service extras
+    // Validate services & serviceExtras:
+    // - not internal
+    // - must be existed
     const serviceObjs = await Service.findAll({
       where: { id: { [Op.in]: serviceIds } },
     });
@@ -53,21 +55,47 @@ router.post("/available-timeslots", async (req, res) => {
     if (serviceExtraObjs.some((s) => s.internal)) {
       return endpointBadRequest(res, "A service extra is internal");
     }
-
     const services = serviceObjs.map((e) => e.get({ plain: true }));
     const serviceExtras = serviceExtraObjs.map((e) => e.get({ plain: true }));
     if (services.length + serviceExtras.length === 0) {
       return res.status(400).json({ error: "No valid services/extras found" });
     }
 
+    // Validate if they are assigned to the employee
+    const serviceEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EMPLOYEE
+    );
+    const serviceExtraEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+    );
+    const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
+      employeeId,
+    ]);
+    const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
+      serviceIds,
+      [employeeId]
+    );
+    const seMap = {};
+    const seeMap = {};
+    for (const e of se) seMap[e.serviceId] = e;
+    for (const e of see) seeMap[e.serviceExtraId] = e;
+
     const studio = await Studio.findByPk(studioId);
     if (!studio) return endpointError(res, new Error("Studio not found"));
     /** END INPUT VALIDATION */
 
     const totalDuration =
-      services.reduce((sum, service) => sum + service.durationInMinutes, 0) +
-      serviceExtras.reduce((sum, s) => sum + s.durationInMinutes, 0);
-
+      services.reduce(
+        (sum, service) =>
+          sum +
+          (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
+        0
+      ) +
+      serviceExtras.reduce(
+        (sum, s) =>
+          sum + (seeMap[s.id]?.durationInMinutes ?? s.durationInMinutes),
+        0
+      );
     const availableSlots = await getAvailableTimeslots(
       excludeBookingIds,
       date,
@@ -144,7 +172,7 @@ router.post("/getBookingById", async (req, res) => {
     let allServiceGroups = [];
     let allServices = [];
     let allServiceExtras = [];
-    let employees = [];
+    let employee = null;
     [mapBookingServices] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
       [bookingId]
@@ -175,23 +203,56 @@ router.post("/getBookingById", async (req, res) => {
         );
       }
     }
-    if (bookings.length)
-      [employees] = await pool.execute(
-        `SELECT * FROM user WHERE id IN (${bookings
-          .map((booking) => `'${booking.employeeId}'`)
-          .join(",")})`
-      );
-    bookings = bookings.map((booking) => {
-      const serviceIdsOfBooking = mapBookingServices
-        .filter((mbs) => mbs.bookingId === booking.id)
-        .map((siob) => siob.serviceId);
+    if (bookings.length) {
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const booking = bookings[0];
+      employee = await userService.getUserById(booking.employeeId);
+    }
 
-      const servicesOfBooking = allServices.filter((service) =>
-        serviceIdsOfBooking.includes(service.id)
+    // se & see
+    const serviceEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EMPLOYEE
+    );
+    const serviceExtraEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+    );
+    const serviceIds = mapBookingServices.map((e) => e.serviceId);
+    const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
+      employee.id,
+    ]);
+    const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
+      serviceIds,
+      [employee.id]
+    );
+    const seMap = {};
+    const seeMap = {};
+    for (const s of se) seMap[s.serviceId] = s;
+    for (const se of see) seeMap[se.serviceExtraId] = se;
+
+    bookings = bookings.map((booking) => {
+      const serviceIdsOfBooking = new Set(
+        mapBookingServices
+          .filter((mbs) => mbs.bookingId === booking.id)
+          .map((siob) => siob.serviceId)
       );
-      const serviceExtrasOfBooking = allServiceExtras.filter((serviceExtra) =>
-        serviceIdsOfBooking.includes(serviceExtra.id)
-      );
+
+      const servicesOfBooking = allServices
+        .filter((service) => serviceIdsOfBooking.has(service.id))
+        .map((service) => ({
+          ...service,
+          price: seMap[service.id]?.price ?? service.price,
+          durationInMinutes:
+            seMap[service.id]?.durationInMinutes ?? service.durationInMinutes,
+        }));
+
+      const serviceExtrasOfBooking = allServiceExtras
+        .filter((serviceExtra) => serviceIdsOfBooking.has(serviceExtra.id))
+        .map((see) => ({
+          ...see,
+          price: seeMap[see.id]?.price ?? see.price,
+          durationInMinutes:
+            seeMap[see.id]?.durationInMinutes ?? see.durationInMinutes,
+        }));
       const serviceGroupIdsOfBooking = servicesOfBooking.map(
         (sob) => sob.serviceGroupId
       );
@@ -231,21 +292,10 @@ router.post("/getBookingById", async (req, res) => {
         };
       });
 
-      const mapBookingEmployee = employees
-        .filter((employee) => employee.id === booking.employeeId)
-        ?.map((employee) => {
-          return {
-            ...employee,
-            password: null,
-            role: null,
-            address: null,
-          };
-        })?.[0];
-
       return {
         ...booking,
         serviceCatalogs: serviceCatalogsOfBooking,
-        employee: mapBookingEmployee,
+        employee: employee,
       };
     });
     res.status(200).json(bookings);
@@ -570,7 +620,6 @@ router.post("/booking-edit/:id", async (req, res) => {
       "UPDATE booking SET bookingTime = ?, bookingEndTime = ? WHERE id = ?",
       [bookingTime, newEndTime.toISOString().slice(0, 19).replace("T", " "), id]
     );
-
     sendBookingEditConfirmation(
       [booking.customerEmail],
       "Booking rescheduled",

@@ -76,6 +76,26 @@ export class ServiceEmployeeService extends BaseService {
     }
   }
 
+  async getByServicesEmployees(serviceIds, employeeIds) {
+    try {
+      const model = this.getModel();
+      return (
+        await model.findAll({
+          where: {
+            serviceId: {
+              [Op.in]: serviceIds,
+            },
+            employeeId: {
+              [Op.in]: employeeIds,
+            },
+          },
+        })
+      ).map((e) => e.get({ plain: true }));
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   /**
    *
    * @param {*} actorId : id of employee who is performing this update

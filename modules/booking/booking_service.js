@@ -22,6 +22,7 @@ import {
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import {
+  DAYJS_DE,
   sendBookingCancel,
   sendBookingCancelToAdmin,
   sendBookingConfirmationEmail,
@@ -45,6 +46,7 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
+import dayjs from "dayjs";
 
 export class BookingManagementService extends BaseService {
   async changeEmployee(bookingId, employeeId, actor, sendNotification) {
@@ -151,28 +153,32 @@ export async function create(input, adminOverride) {
       if (internal) error = isStringError(bookingEndTime, "bookingEndTime");
     }
 
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw new Error(error);
 
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
     const startTime = germanString2Date(bookingTime);
     if (bookingEndTime) {
       const endTime = germanString2Date(bookingEndTime);
-      if (endTime <= startTime) {
-        return Promise.reject(
-          new Error("bookingEndTime must be larger than bookingTime")
-        );
-      }
+      if (endTime <= startTime)
+        throw new Error("bookingEndTime must be larger than bookingTime");
     }
 
     const employee = await getUserById(employeeId);
-    if (!employee) {
-      return endpointBadRequest(res, "Can't find employee");
-    }
+    if (!employee) throw new Error("Can't find employee");
 
-    const { totalPrice, totalDuration } =
-      await getServicesTotalPriceAndDuration(serviceIds);
+    const serviceData = await getServicesTotalPriceAndDuration(
+      serviceIds,
+      employeeId
+    );
+    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
+      serviceIds,
+      employeeId
+    );
+    const totalPrice = serviceData.totalPrice + serviceExtrasData.totalPrice;
+    const totalDuration =
+      serviceData.totalDuration + serviceExtrasData.totalDuration;
+
     // Compute total duration
-
     let endTime = germanString2Date(bookingTime);
     if (flexibleTime) {
       endTime = germanString2Date(bookingEndTime);
@@ -211,7 +217,6 @@ export async function create(input, adminOverride) {
     });
 
     await insertBookingService(generatedBookingId, serviceIds);
-
     if (sendEmail) {
       const emailBookingObj = {
         generatedBookingId,
@@ -219,7 +224,8 @@ export async function create(input, adminOverride) {
         email,
         phone,
         notes,
-        startTime,
+        startTime: bookingTime,
+        startTimeParse: "DD.MM.YYYY HH:mm",
         endTime,
         totalDuration: finalTotalDuration,
         totalPrice,
@@ -259,7 +265,6 @@ export async function createBooking(input) {
       employeeId,
       bookingTypeId,
     } = input;
-
     let error =
       isStringError(name, "name") ||
       isStringError(email, "email") ||
@@ -270,21 +275,21 @@ export async function createBooking(input) {
       isArrayError(serviceIds, "serviceIds") ||
       isArrayEmptyError(serviceIds, "serviceIds");
 
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw new Error(error);
     const studioEmployeeWorkingTimeService = diManager.get(
       SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
     );
     const bookingType = await getBookingTypeById(bookingTypeId);
     if (bookingType.flexibleTime || bookingType.internal)
-      return Promise.reject(new Error("Bad bookingType"));
+      throw new Error("Bad bookingType");
 
     const studioId = bookingType.studioId;
     let studio = await Studio.findByPk(studioId);
-    if (!studio) return Promise.reject(new Error("Studio not found"));
+    if (!studio) throw new Error("Studio not found");
 
     const bookingTimeParts = bookingTime.split(" ");
     if (bookingTimeParts.length !== 2)
-      return Promise.reject(new Error("Bad booking time format"));
+      throw new Error("Bad booking time format");
     const weekDate = getISOWeekDate(bookingTimeParts[0]);
     const shift = (
       await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
@@ -294,7 +299,7 @@ export async function createBooking(input) {
     )
       .map((e) => e.get({ plain: true }))
       .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
-    if (!shift) return Promise.reject(new Error("Outside business hours"));
+    if (!shift) throw new Error("Outside business hours");
 
     const OPENING_HOUR = parseInt(shift.startTime?.slice(0, 2));
     const CLOSING_HOUR = parseInt(shift.endTime?.slice(0, 2));
@@ -305,10 +310,14 @@ export async function createBooking(input) {
 
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
-    if (!employee) return Promise.reject(new Error("Employee not found"));
-    const servicesData = await getServicesTotalPriceAndDuration(serviceIds);
+    if (!employee) throw new Error("Employee not found");
+    const servicesData = await getServicesTotalPriceAndDuration(
+      serviceIds,
+      employeeId
+    );
     const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
-      serviceIds
+      serviceIds,
+      employeeId
     );
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
@@ -317,15 +326,14 @@ export async function createBooking(input) {
     const endTime = DBString2Date(bookingTime);
     endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
     if (startTime < storeOpeningTime || endTime > storeClosingTime)
-      return Promise.reject(new Error("Outside business hours"));
+      throw new Error("Outside business hours");
 
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
       totalDuration,
       employeeId
     );
-    if (bookingTimeConflicted)
-      return Promise.reject(new Error("Booking time conflicted"));
+    if (bookingTimeConflicted) throw new Error("Booking time conflicted");
 
     /////////////////////////////////
     //////// DONE VALIDATION ////////
@@ -396,9 +404,9 @@ export async function createBooking(input) {
       "Có lịch hẹn mới!",
       emailBookingObj
     );
-    return Promise.resolve(booking);
+    return booking;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 

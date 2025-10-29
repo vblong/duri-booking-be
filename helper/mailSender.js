@@ -1,6 +1,10 @@
 import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
 import { formatMinutes } from "./date_helper.js";
+import dayjs from "dayjs";
+
+export const DAYJS_DE = "DD.MM.YYYY HH:mm";
+
 // Create a transporter using Gmail
 const transporter = nodemailer.createTransport({
   service: "gmail",
@@ -110,7 +114,6 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
   console.log(
     "Sending booking confirmation email (admin & manager & employee)..."
   );
-
   const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
   hierachyServiceList.forEach((s) => {
@@ -125,6 +128,12 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
   });
   serviceListMailContent += `</ul>`;
   // Email options
+  let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
+  if (booking.startTimeParse)
+    emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+      DAYJS_DE
+    );
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -134,9 +143,7 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     <p>&nbsp;</p>
     <p>your booking has been confirmed.</p>
     <ul>
-        <li>Date time: <strong>${strToEmailTime(
-          booking.startTime
-        )}</strong></li>
+        <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>By: <strong>${booking?.employee.name ?? ""}</strong></li>
         <li>Price: <strong>${booking.totalPrice} ${
@@ -190,6 +197,12 @@ export function sendBookingConfirmationEmailAdmin(
   });
   serviceListMailContent += `</ul>`;
   // Email options
+  let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
+  if (booking.startTimeParse)
+    emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+      DAYJS_DE
+    );
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -201,9 +214,7 @@ export function sendBookingConfirmationEmailAdmin(
     <p>Có một lịch hẹn mới.</p>
     <ul>
         <li>Name: <strong>${booking?.name ?? ""}</strong></li>
-        <li>Date time: <strong>${strToEmailTime(
-          booking.startTime
-        )}</strong></li>
+        <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>Price: <strong>${booking.totalPrice} ${
       Constants.EURO_SYMBOL

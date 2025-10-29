@@ -70,6 +70,26 @@ export class ServiceExtraEmployeeService extends BaseService {
     }
   }
 
+  async getByServiceExtrasEmployees(serviceExtraIds, employeeIds) {
+    try {
+      const model = this.getModel();
+      return (
+        await model.findAll({
+          where: {
+            serviceExtraId: {
+              [Op.in]: serviceExtraIds,
+            },
+            employeeId: {
+              [Op.in]: employeeIds,
+            },
+          },
+        })
+      ).map((e) => e.get({ plain: true }));
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   async multiUpdate(input) {
     try {
       const { studioId, actorId, changedServices } = input;

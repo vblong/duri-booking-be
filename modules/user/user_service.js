@@ -22,10 +22,10 @@ export class UserService extends BaseService {
     try {
       const model = this.getModel();
       const user = await model.findByPk(id);
-      if (!user) return Promise.reject(new Error("Can't find user"));
-      return Promise.resolve(user.get({ plain: true }));
+      if (!user) throw new Error("Can't find user");
+      return user.get({ plain: true });
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
