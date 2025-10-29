@@ -519,11 +519,13 @@ router.post("/booking-edit/:id", async (req, res) => {
     endTime.setMinutes(
       startTime.getMinutes() + bookings?.[0]?.bookingDurationInMinutes
     );
+    const employeeId = bookings[0]?.employeeId;
+    if (!employeeId) return endpointBadRequest(res, "Can't find team member");
 
     // Check for conflicts
     let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ?",
-      [startTime.toISOString().split("T")[0], id]
+      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ? and status = 'open' AND employeeId = ?",
+      [startTime.toISOString().split("T")[0], id, employeeId]
     );
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(`${booking.bookingTime}Z`);
