@@ -16,8 +16,10 @@ import { definePayment } from "../modules/payment/payment.model.js";
 import { defineServiceEmployee } from "../modules/service-employee/service-employee.model.js";
 import { defineServiceExtraEmployee } from "../modules/service-extra-employee/service-extra-employee.model.js";
 import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-working-time/studio-employee-working-time.model.js";
+import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 
 export let User = null;
+export let UserToken = null;
 export let Studio = null;
 export let ServiceCatalog = null;
 export let ServiceGroup = null;
@@ -38,6 +40,8 @@ export let Payment = null;
 export function registerModels() {
   User = defineUser(sequelize);
   models["User"] = User;
+  UserToken = defineUserToken(sequelize);
+  models["UserToken"] = UserToken;
   Studio = defineStudio(sequelize);
   models["Studio"] = Studio;
   ServiceCatalog = defineServiceCatalog(sequelize);

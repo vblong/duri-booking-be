@@ -26,4 +26,5 @@ jobs:
             cd /root/duri-booking-be
             git pull origin main
             npm install --production
-            pm2 restart main.js --name "DuriBookingBE" -- production
+            tsc
+            pm2 restart dist/main.js --name "DuriBookingBE" -- production
