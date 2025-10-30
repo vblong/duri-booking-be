@@ -1,5 +1,9 @@
 import express from "express";
-import { authenticateToken, SECRET_KEY } from "../helper/authentication.js";
+import {
+  authenticateToken,
+  authorizeRoles,
+  SECRET_KEY,
+} from "../helper/authentication.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { pool } from "../db/db.js";
@@ -103,3 +107,24 @@ router.post("/change-pwd", authenticateToken, async (req, res) => {
     return endpointError(req, err);
   }
 });
+
+router.post(
+  "/user/pwd/set",
+  authenticateToken,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const { pwd, userId } = req.body;
+      const error =
+        isStringError(pwd, "pwd") || isStringError(userId, "userId");
+      if (error) return endpointError(res, error);
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const newPasswordHashed = await bcrypt.hash(pwd, 10);
+      await userService.updatePassword(userId, newPasswordHashed);
+      return endpointSuccess(res);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
