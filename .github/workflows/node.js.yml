@@ -28,4 +28,4 @@ jobs:
             npm ci
             npm run build
             npm prune --production            
-            pm2 restart dist/main.js --name "DuriBookingBE" -- production
+            pm2 restart ./dist/main.js --name "DuriBookingBE" -- production
