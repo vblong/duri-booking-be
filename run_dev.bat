@@ -1,1 +1,1 @@
-nodemon -r dotenv/config main.js development
+npm run dev

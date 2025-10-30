@@ -54,7 +54,6 @@ export class UserToken
 }
 
 export function defineUserToken(sequelize: Sequelize) {
-  console.log("hehe");
   return UserToken.init(
     {
       id: {
