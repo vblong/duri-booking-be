@@ -1,0 +1,28 @@
+import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { UserTokenService } from "../../user-token/user-token.service.js";
+
+type Constructor<T> = new (...args: any[]) => T;
+
+export class DependencyManagerV2 {
+  private readonly services = new Map<string, any>();
+
+  constructor() {
+    this.initialRegister();
+  }
+
+  private initialRegister() {
+    this.register(SERVICE_TOKEN.USER_TOKEN, UserTokenService);
+    this.register(SERVICE_TOKEN.MAIL_SENDER, MailSenderService);
+  }
+
+  register<T>(token: string, clazz: Constructor<T>) {
+    this.services.set(token, new clazz());
+  }
+
+  get<T>(token: string) {
+    const service = this.services.get(token);
+    if (!service) throw new Error(`Service ${token} not registered`);
+    return service;
+  }
+}

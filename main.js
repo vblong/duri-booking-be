@@ -23,10 +23,12 @@ import { router as bookingRoutes } from "./routes/booking_routes.js";
 // import { router as paymentProviderPaypalRoutes } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
+import { router as userTokenRoutes } from "./src/modules/user-token/user-token.routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat.js";
 import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
+import { DependencyManagerV2 } from "./src/modules/core/dependency-injector/dependency-manager-v2.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -56,8 +58,10 @@ app.use(paymentMetadataRoutes);
 app.use(paymentStudioRoutes);
 // app.use(paymentProviderPaypalRoutes);
 app.use(userRoutes);
+app.use(userTokenRoutes);
 
 console.log("Args:", process.argv);
+
 // Database
 registerModels();
 syncDB();
@@ -68,6 +72,9 @@ dayjs.extend(customParseFormat);
 // Dependency injection
 export const diManager = new DependencyManager();
 diManager.initialRegister();
+
+export const diManagerV2 = new DependencyManagerV2();
+diManagerV2.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {

@@ -6,7 +6,7 @@ import dayjs from "dayjs";
 export const DAYJS_DE = "DD.MM.YYYY HH:mm";
 
 // Create a transporter using Gmail
-const transporter = nodemailer.createTransport({
+export const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: process.env.GMAIL_EMAIL,

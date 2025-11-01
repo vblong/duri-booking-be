@@ -2,6 +2,7 @@ export const SERVICE_TOKEN = {
   BOOKING: "BookingManagementService",
   BOOKING_TYPE: "BookingTypeService",
   USER: "userService",
+  USER_TOKEN: "UserTokenService",
   STUDIO: "Studio",
   STUDIO_EMPLOYEE: "StudioEmployeeService",
   STUDIO_EMPLOYEE_WORKING_TIME: "StudioEmployeeWorkingTime",
@@ -11,6 +12,7 @@ export const SERVICE_TOKEN = {
   SERVICE_GROUP: "serviceGroup",
   SERVICE: "service",
   SERVICE_EXTRA: "serviceExtra",
+  MAIL_SENDER: "MailSenderService",
 };
 
 export const SERVICE_MODEL_TOKEN = {

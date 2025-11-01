@@ -1,11 +1,4 @@
-import {
-  DataTypes,
-  InferAttributes,
-  InferCreationAttributes,
-  Model,
-  Optional,
-  Sequelize,
-} from "sequelize";
+import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 
 export enum TokenType {
   PASSWORD_RESET = "password_reset",
@@ -13,31 +6,33 @@ export enum TokenType {
   API_ACCESS = "api_access",
 }
 
-export interface TokenAtributes {
+export interface TokenAttributes {
   id: string;
   userId: string;
   token: string;
   type: TokenType;
   expiresAt: Date;
+  metadata: string;
   usedAt?: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 export type TokenCreationAttributes = Optional<
-  TokenAtributes,
-  "id" | "usedAt" | "createdAt" | "updatedAt"
+  TokenAttributes,
+  "id" | "usedAt" | "metadata" | "createdAt" | "updatedAt"
 >;
 
 export class UserToken
-  extends Model<InferAttributes<UserToken>, InferCreationAttributes<UserToken>>
-  implements TokenAtributes
+  extends Model<TokenAttributes, TokenCreationAttributes>
+  implements TokenAttributes
 {
   declare id: string;
   declare userId: string;
   declare token: string;
   declare type: TokenType;
   declare expiresAt: Date;
+  declare metadata: string;
   declare usedAt?: Date | null;
   declare createdAt?: Date;
   declare updatedAt?: Date;
@@ -83,6 +78,10 @@ export function defineUserToken(sequelize: Sequelize) {
       expiresAt: {
         type: DataTypes.DATE,
         allowNull: false,
+      },
+      metadata: {
+        type: DataTypes.TEXT,
+        allowNull: true,
       },
       usedAt: {
         type: DataTypes.DATE,

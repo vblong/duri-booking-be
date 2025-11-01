@@ -7,10 +7,15 @@ import {
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import { pool } from "../db/db.js";
-import { endpointError, endpointSuccess } from "../helper/endpoint_helper.js";
+import {
+  endpointBadRequest,
+  endpointError,
+  endpointSuccess,
+} from "../helper/endpoint_helper.js";
 import { isStringError } from "../helper/endpoint_validator.js";
-import { diManager } from "../main.js";
+import { diManager, diManagerV2 } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { TokenType } from "../src/modules/user-token/user-token.model.js";
 
 export const router = express.Router();
 
@@ -56,12 +61,12 @@ router.post("/login", async (req, res) => {
       !user ||
       (user.password && !(await bcrypt.compare(password, user.password)))
     ) {
-      return res.status(401).send("Invalid Credentials");
+      return endpointBadRequest(res, "Invalid credentials");
     }
     const token = generateToken(user);
-    res.json({ token });
+    return res.json({ token });
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    return endpointError(res, error);
   }
 });
 
@@ -128,3 +133,68 @@ router.post(
     }
   }
 );
+
+router.post("/user/forget-pwd", async (req, res) => {
+  try {
+    const { email } = req.body;
+    const error = isStringError(email, "email");
+    if (error) return endpointError(res, error);
+
+    const userModel = diManager.get(SERVICE_TOKEN.USER).getModel();
+    const user = await userModel.findOne({
+      where: { email },
+    });
+    if (!user) return endpointBadRequest(res, "User not found");
+
+    const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+    const token = await userTokenService.create(
+      user.id,
+      TokenType.PASSWORD_RESET,
+      360000,
+      {}
+    );
+    const resetUrl = `${
+      process.env.CLIENT_URL
+    }/reset-password?token=${encodeURIComponent(
+      token
+    )}&email=${encodeURIComponent(user.email)}`;
+
+    const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+    mailSenderService.sendResetPasswordEmail([user.email], resetUrl);
+    return endpointSuccess(res);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});
+
+router.post("/user/forget-pwd/verify", async (req, res) => {
+  try {
+    const { email, token, newPassword } = req.body;
+    const error =
+      isStringError(email, "email") ||
+      isStringError(token, "token") ||
+      isStringError(newPassword, "newPassword");
+    if (error) return endpointError(res, error);
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const userServiceModel = userService.getModel();
+    const user = await userServiceModel.findOne({
+      where: { email },
+    });
+    if (!user) return endpointBadRequest(res, "User not found");
+
+    const userTokenService = diManager.get(SERVICE_TOKEN.USER_TOKEN);
+    const result = await userTokenService.verify(
+      user.id,
+      TokenType.PASSWORD_RESET,
+      token
+    );
+    if (!result) return endpointBadRequest(res, "Link expired");
+
+    const newPasswordHashed = await bcrypt.hash(newPassword, 10);
+    await userService.updatePassword(user.id, newPasswordHashed);
+    return endpointSuccess(res);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});

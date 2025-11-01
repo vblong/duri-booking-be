@@ -14,6 +14,7 @@ import { StudioEmployeeWorkingTimeService } from "../../modules/studio-employee-
 import { StudioEmployeeService } from "../../modules/studio-employee/studio-employee.service.js";
 import { StudioService } from "../../modules/studio/studio_service.js";
 import { UserService } from "../../modules/user/user_service.js";
+import { UserTokenService } from "../../src/modules/user-token/user-token.service.js";
 
 export class DependencyManager {
   constructor() {
@@ -33,6 +34,7 @@ export class DependencyManager {
       SERVICE_TOKEN.USER,
       () => new UserService(SERVICE_MODEL_TOKEN.USER)
     );
+    this.register(SERVICE_TOKEN.USER_TOKEN, () => new UserTokenService());
     this.register(
       SERVICE_TOKEN.STUDIO,
       () => new StudioService(SERVICE_MODEL_TOKEN.STUDIO)
