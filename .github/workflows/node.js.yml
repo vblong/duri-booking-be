@@ -24,8 +24,9 @@ jobs:
           passphrase: ${{ secrets.CENTOS_SSH_PASSPHRASE }}
           script: |
             cd /root/duri-booking-be
+            git stash
             git pull origin main
             npm ci
             npm run build
-            npm prune --production            
+            npm prune --production
             pm2 restart ./dist/main.js --name "DuriBookingBE" -- production
