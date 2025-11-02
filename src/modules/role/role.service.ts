@@ -1,5 +1,4 @@
 import {
-  isBooleanError,
   isPositiveNumberError,
   isStringError,
 } from "../../../helper/endpoint_validator.js";

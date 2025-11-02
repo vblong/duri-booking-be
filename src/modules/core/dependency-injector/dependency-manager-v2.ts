@@ -1,6 +1,7 @@
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import { RoleService } from "../../role/role.service.js";
+import { UserRoleService } from "../../user-role/user-role.service.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
 
 type Constructor<T> = new (...args: any[]) => T;
@@ -15,6 +16,7 @@ export class DependencyManagerV2 {
   private initialRegister() {
     this.register(SERVICE_TOKEN.ROLE, RoleService);
     this.register(SERVICE_TOKEN.USER_TOKEN, UserTokenService);
+    this.register(SERVICE_TOKEN.USER_ROLE, UserRoleService);
     this.register(SERVICE_TOKEN.MAIL_SENDER, MailSenderService);
   }
 

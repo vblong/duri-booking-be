@@ -4,6 +4,7 @@ export const SERVICE_TOKEN = {
   ROLE: "RoleService",
   USER: "userService",
   USER_TOKEN: "UserTokenService",
+  USER_ROLE: "UserRoleService",
   STUDIO: "Studio",
   STUDIO_EMPLOYEE: "StudioEmployeeService",
   STUDIO_EMPLOYEE_WORKING_TIME: "StudioEmployeeWorkingTime",
