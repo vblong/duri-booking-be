@@ -17,6 +17,7 @@ import { defineServiceEmployee } from "../modules/service-employee/service-emplo
 import { defineServiceExtraEmployee } from "../modules/service-extra-employee/service-extra-employee.model.js";
 import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-working-time/studio-employee-working-time.model.js";
 import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
+import { defineRole } from "../src/modules/role/role.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -38,6 +39,7 @@ export let PaymentStudio = null;
 export let Payment = null;
 
 export function registerModels() {
+  defineRole(sequelize);
   User = defineUser(sequelize);
   models["User"] = User;
   UserToken = defineUserToken(sequelize);

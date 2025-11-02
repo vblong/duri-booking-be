@@ -24,6 +24,7 @@ import { router as bookingRoutes } from "./routes/booking_routes.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";
 import { router as userTokenRoutes } from "./src/modules/user-token/user-token.routes.js";
+import { router as roleRoutes } from "./src/modules/role/role.routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat.js";
@@ -57,6 +58,7 @@ app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);
 app.use(paymentStudioRoutes);
 // app.use(paymentProviderPaypalRoutes);
+app.use(roleRoutes);
 app.use(userRoutes);
 app.use(userTokenRoutes);
 
