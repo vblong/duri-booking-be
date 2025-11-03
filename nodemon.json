@@ -1,5 +1,5 @@
 {
-  "watch": [".", "modules", "helper", "db", "src"],
+  "watch": [".", "modules", "migrations", "helper", "db", "src"],
   "ext": "ts,js,json",
   "ignore": ["dist"],
   "exec": "npm run build && ts-node -r dotenv/config dist/main.js development"

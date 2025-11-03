@@ -18,7 +18,7 @@ export async function syncDB() {
 
 const umzug = new Umzug({
   migrations: {
-    glob: "./migrations/*.js",
+    glob: "./dist/migrations/*.js",
     resolve: ({ name, path, context }) => ({
       name,
       up: async () => {
