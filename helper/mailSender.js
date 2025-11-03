@@ -270,7 +270,7 @@ export function sendBookingEditConfirmation(
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
       booking.id
     }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
-    <p>Please note that canceling is possible until 24 hours before your appointment.</p>
+    <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
     <p>Blutenburgstraße 17</p>
