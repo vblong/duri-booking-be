@@ -1,4 +1,6 @@
 import jwt from "jsonwebtoken";
+import { Role } from "../src/modules/role/role.model.js";
+import { UserRole } from "../src/modules/user-role/user-role.model.js";
 export const SECRET_KEY = "your_secret_key";
 
 export const authenticateToken = (req, res, next) => {
@@ -25,21 +27,40 @@ export const authenticateToken = (req, res, next) => {
 
 // Middleware to check for roles
 export const authorizeRoles = (allowedRoles) => {
-  return (req, res, next) => {
-    const userRole = req.user?.role;
+  return async (req, res, next) => {
+    try {
+      const userRole = req.user?.role;
+      const roles = (await Role.findAll()).map((e) => e.get({ plain: true }));
+      const assignedRoles = (
+        await UserRole.findAll({
+          where: {
+            userId: req.user?.id,
+          },
+        })
+      ).map((e) => e.get({ plain: true }));
+      const assignedRolesIds = new Set(assignedRoles.map((e) => e.roleId));
+      const userRoles = roles
+        .filter((e) => assignedRolesIds.has(e.id))
+        .map((e) => e.name.toLowerCase());
+      if (!userRole && userRoles.length === 0) {
+        return res
+          .status(403)
+          .json({ message: "User role not found in the token" });
+      }
 
-    if (!userRole) {
-      return res
-        .status(403)
-        .json({ message: "User role not found in the token" });
+      const foundRole =
+        allowedRoles.includes(userRole) ||
+        allowedRoles.some((r) => userRoles.includes(r));
+
+      if (!foundRole) {
+        return res
+          .status(403)
+          .json({ message: "Access denied: insufficient permissions" });
+      }
+
+      next(); // Role is valid, proceed to the next middleware/route handler
+    } catch (err) {
+      next(err);
     }
-
-    if (!allowedRoles.includes(userRole)) {
-      return res
-        .status(403)
-        .json({ message: "Access denied: insufficient permissions" });
-    }
-
-    next(); // Role is valid, proceed to the next middleware/route handler
   };
 };

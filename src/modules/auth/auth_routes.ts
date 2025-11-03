@@ -1,41 +1,60 @@
+import bcrypt from "bcrypt";
 import express from "express";
+import jwt from "jsonwebtoken";
+import { pool } from "../../../db/db.js";
 import {
   authenticateToken,
   authorizeRoles,
   SECRET_KEY,
-} from "../helper/authentication.js";
-import jwt from "jsonwebtoken";
-import bcrypt from "bcrypt";
-import { pool } from "../db/db.js";
+} from "../../../helper/authentication.js";
 import {
   endpointBadRequest,
   endpointError,
   endpointSuccess,
-} from "../helper/endpoint_helper.js";
-import { isStringError } from "../helper/endpoint_validator.js";
-import { diManager, diManagerV2 } from "../main.js";
-import { SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { TokenType } from "../src/modules/user-token/user-token.model.js";
+} from "../../../helper/endpoint_helper.js";
+import { isStringError } from "../../../helper/endpoint_validator.js";
+import { diManager, diManagerV2 } from "../../../main.js";
+import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { Role } from "../role/role.model.js";
+import { UserRoleService } from "../user-role/user-role.service.js";
+import { TokenType } from "../user-token/user-token.model.js";
 
 export const router = express.Router();
 
 // Helper functions
-const generateToken = (user) => {
-  return jwt.sign(
-    { id: user.id, email: user.email, role: user.role },
-    SECRET_KEY,
-    {
-      expiresIn: "90d",
-    }
-  );
-};
+async function generateToken(user: any) {
+  try {
+    const userRoleService: UserRoleService = diManagerV2.get(
+      SERVICE_TOKEN.USER_ROLE
+    );
+    const roles = (await Role.findAll()).map((e) => e.get({ plain: true }));
+    const userRoles = new Set(
+      (await userRoleService.getByUserId(user.id)).map((e) => e.roleId)
+    );
+    const assignedRoles = roles
+      .filter((e) => userRoles.has(e.id))
+      .map((e) => ({
+        name: e.name,
+        id: e.id,
+      }));
+    return jwt.sign(
+      { id: user.id, email: user.email, role: user.role, roles: assignedRoles },
+      SECRET_KEY,
+      {
+        expiresIn: "90d",
+      }
+    );
+  } catch (err: any) {
+    throw new Error(err);
+  }
+}
 
 router.post("/register", async (req, res) => {
   try {
     const AVAILABLE_ROLES = ["admin", "customer", "employee", "manager"];
     const { name, email, password, role } = req.body;
     const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
-    const [result] = await pool.execute(
+    const [result]: any[] = await pool.execute(
       "INSERT INTO user (id, name, email, password, role, createdAt, updatedAt) VALUES (UUID(), ?, ?, ?, ?, NOW(), NOW())",
       [
         name,
@@ -45,7 +64,7 @@ router.post("/register", async (req, res) => {
       ]
     );
     res.status(201).json({ id: result.insertId, name, email, role });
-  } catch (error) {
+  } catch (error: any) {
     res.status(400).json({ error: error.message });
   }
 });
@@ -53,9 +72,11 @@ router.post("/register", async (req, res) => {
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    const [rows] = await pool.execute("SELECT * FROM user WHERE email = ?", [
-      email,
-    ]);
+
+    const [rows]: any[] = await pool.execute(
+      "SELECT * FROM user WHERE email = ?",
+      [email]
+    );
     const user = rows[0];
     if (
       !user ||
@@ -63,37 +84,37 @@ router.post("/login", async (req, res) => {
     ) {
       return endpointBadRequest(res, "Invalid credentials");
     }
-    const token = generateToken(user);
+    const token = await generateToken(user);
     return res.json({ token });
-  } catch (error) {
+  } catch (error: any) {
     return endpointError(res, error);
   }
 });
 
 // Get user details
-router.get("/me", authenticateToken, async (req, res) => {
+router.get("/me", authenticateToken, async (req: any, res) => {
   try {
-    const [rows] = await pool.execute(
-      `SELECT id, name, address, email, image, description, role FROM user WHERE id = ?`,
-      [req.user.id]
+    if (!req?.user?.id)
+      return endpointError(res, new Error("Fail to extract user") as any);
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const user = await userService.getUserById(req.user.id);
+    if (!user) return endpointBadRequest(res, "User not found");
+
+    const userRoleService: UserRoleService = diManagerV2.get(
+      SERVICE_TOKEN.USER_ROLE
     );
-    const user = rows[0];
-
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    res.status(200).json(user);
-  } catch (error) {
-    res.status(500).json({ message: "Database error", error });
+    const userRoles = await userRoleService.getByUserId(req.user.id, true);
+    return res.json({ ...user, roles: userRoles });
+  } catch (error: any) {
+    return endpointError(res, error);
   }
 });
 
-router.post("/change-pwd", authenticateToken, async (req, res) => {
+router.post("/change-pwd", authenticateToken, async (req: any, res) => {
   try {
-    const userId = req.user.id;
+    const userId = req?.user?.id;
     const { oldPassword, newPassword } = req.body;
-    const error =
+    const error: any =
       isStringError(oldPassword, "oldPassword") ||
       isStringError(newPassword, "newPassword");
     if (error) return endpointError(res, error);
@@ -102,13 +123,13 @@ router.post("/change-pwd", authenticateToken, async (req, res) => {
 
     const oldPasswordCorrect = await bcrypt.compare(oldPassword, user.password);
     if (!oldPasswordCorrect)
-      return endpointError(res, new Error("Old password is incorrect"));
+      return endpointBadRequest(res, "Old password is incorrect");
 
     const newPasswordHashed = await bcrypt.hash(newPassword, 10);
 
     await userService.updatePassword(userId, newPasswordHashed);
     return endpointSuccess(res);
-  } catch (err) {
+  } catch (err: any) {
     return endpointError(req, err);
   }
 });
@@ -120,7 +141,7 @@ router.post(
   async (req, res) => {
     try {
       const { pwd, userId } = req.body;
-      const error =
+      const error: any =
         isStringError(pwd, "pwd") || isStringError(userId, "userId");
       if (error) return endpointError(res, error);
 
@@ -128,7 +149,7 @@ router.post(
       const newPasswordHashed = await bcrypt.hash(pwd, 10);
       await userService.updatePassword(userId, newPasswordHashed);
       return endpointSuccess(res);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   }
@@ -137,7 +158,7 @@ router.post(
 router.post("/user/forget-pwd", async (req, res) => {
   try {
     const { email } = req.body;
-    const error = isStringError(email, "email");
+    const error: any = isStringError(email, "email");
     if (error) return endpointError(res, error);
 
     const userModel = diManager.get(SERVICE_TOKEN.USER).getModel();
@@ -162,7 +183,7 @@ router.post("/user/forget-pwd", async (req, res) => {
     const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
     mailSenderService.sendResetPasswordEmail([user.email], resetUrl);
     return endpointSuccess(res);
-  } catch (err) {
+  } catch (err: any) {
     return endpointError(res, err);
   }
 });
@@ -170,7 +191,7 @@ router.post("/user/forget-pwd", async (req, res) => {
 router.post("/user/forget-pwd/verify", async (req, res) => {
   try {
     const { email, token, newPassword } = req.body;
-    const error =
+    const error: any =
       isStringError(email, "email") ||
       isStringError(token, "token") ||
       isStringError(newPassword, "newPassword");
@@ -194,7 +215,7 @@ router.post("/user/forget-pwd/verify", async (req, res) => {
     const newPasswordHashed = await bcrypt.hash(newPassword, 10);
     await userService.updatePassword(user.id, newPasswordHashed);
     return endpointSuccess(res);
-  } catch (err) {
+  } catch (err: any) {
     return endpointError(res, err);
   }
 });

@@ -8,13 +8,13 @@ export class UserService extends BaseService {
     try {
       const model = this.getModel();
       const user = await model.findByPk(userId);
-      if (!user) return Promise.reject(new Error("User not found"));
+      if (!user) throw new Error("User not found");
       await user.update(input, {
         fields: ["name", "address", "phoneNumber", "description"],
       });
-      return Promise.resolve(user);
+      return user;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -48,13 +48,6 @@ export class UserService extends BaseService {
       user.password = hashedPassword;
       await user.save();
       return user.get({ plain: true });
-    } catch (err) {
-      throw new Error(err);
-    }
-  }
-
-  async forgetPassword(userId) {
-    try {
     } catch (err) {
       throw new Error(err);
     }

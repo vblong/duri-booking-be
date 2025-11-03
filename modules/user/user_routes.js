@@ -6,7 +6,6 @@ import {
 import {
   endpointBadRequest,
   endpointError,
-  endpointSuccess,
 } from "../../helper/endpoint_helper.js";
 import { getUsers } from "./user_service.js";
 import { diManager } from "../../main.js";

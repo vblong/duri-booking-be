@@ -1,4 +1,5 @@
 import { isStringError } from "../../../helper/endpoint_validator.js";
+import { Role } from "../role/role.model.js";
 import { UserRole } from "./user-role.model.js";
 
 export class UserRoleService {
@@ -20,11 +21,21 @@ export class UserRoleService {
     }
   }
 
-  async getByUserId(userId: string) {
+  async getByUserId(userId: string, details: boolean = false) {
     try {
       const error: Error | null = isStringError(userId, "userId");
       if (error) throw error;
-      return await UserRole.findAll({ where: { userId } });
+      let userRoles = (await UserRole.findAll({ where: { userId } })).map((e) =>
+        e.get({ plain: true })
+      );
+      if (details) {
+        const roles = (await Role.findAll()).map((e) => e.get({ plain: true }));
+        userRoles = userRoles.map((e) => ({
+          ...e,
+          detail: roles.find((r) => r.id === e.roleId),
+        }));
+      }
+      return userRoles;
     } catch (err: any) {
       throw new Error(err);
     }
