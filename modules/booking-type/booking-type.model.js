@@ -29,6 +29,11 @@ export function defineBookingType(sequelize) {
         },
         onDelete: "CASCADE",
       },
+      default: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
     },
     {
       tableName: "booking_type",

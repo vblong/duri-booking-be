@@ -6,7 +6,7 @@ export class BookingTypeService extends BaseService {
     try {
       const model = this.getModel();
       const bookingType = await model.findByPk(id);
-      return Promise.resolve(bookingType);
+      return bookingType;
     } catch (err) {
       throw new Error(err);
     }
@@ -20,17 +20,17 @@ export async function getBookingTypes(studioId) {
         studioId,
       },
     });
-    return Promise.resolve(bookingTypes);
+    return bookingTypes;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
 export async function getBookingTypeById(id) {
   try {
     const bookingType = await BookingType.findByPk(id);
-    return Promise.resolve(bookingType);
+    return bookingType;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
