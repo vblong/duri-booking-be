@@ -32,7 +32,7 @@ export function defineUserRole(sequelize: Sequelize) {
         allowNull: false,
         primaryKey: true,
         references: {
-          model: "Role",
+          model: "role",
           key: "id",
         },
         onDelete: "CASCADE",
