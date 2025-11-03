@@ -7,6 +7,7 @@ export interface RoleAttributes {
   description?: string;
   isSystem: boolean;
   level: number;
+  default: boolean;
   createdBy?: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -17,6 +18,7 @@ export type RoleCreationAttributes = Optional<
   | "id"
   | "slug"
   | "description"
+  | "default"
   | "createdAt"
   | "createdBy"
   | "isSystem"
@@ -34,9 +36,14 @@ export class Role
   declare description?: string;
   declare isSystem: boolean;
   declare level: number;
+  declare default: boolean;
   declare createdBy?: string;
   declare createdAt?: Date;
   declare updatedAt?: Date;
+
+  isDefault(): boolean {
+    return this.default;
+  }
 }
 
 export function defineRole(sequelize: Sequelize) {
@@ -54,6 +61,11 @@ export function defineRole(sequelize: Sequelize) {
       level: {
         type: DataTypes.INTEGER,
         defaultValue: 1,
+        allowNull: false,
+      },
+      default: {
+        type: DataTypes.BOOLEAN,
+        defaultValue: false,
         allowNull: false,
       },
       name: {

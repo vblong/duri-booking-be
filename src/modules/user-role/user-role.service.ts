@@ -21,6 +21,19 @@ export class UserRoleService {
     }
   }
 
+  async assignInitialRole(userId: string, createdBy: string) {
+    try {
+      const roles = await Role.findAll({ where: { default: true } });
+      if (roles.length) {
+        const initRole = roles[0];
+        if (initRole) await this.create(userId, initRole.id, createdBy);
+      }
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
   async getByUserId(userId: string, details: boolean = false) {
     try {
       const error: Error | null = isStringError(userId, "userId");

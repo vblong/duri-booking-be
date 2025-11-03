@@ -43,6 +43,7 @@ export class RoleService {
         "isSystem",
         "level",
         "slug",
+        "default",
       ]);
       for (const key of Object.keys(input)) {
         if (allowUpdates.has(key)) {
@@ -61,6 +62,7 @@ export class RoleService {
     try {
       const role: Role | null = await Role.findByPk(id);
       if (!role) throw new Error("Role not found");
+      if (role.isDefault()) throw new Error("Default role can't be deleted");
       await role.destroy();
       return true;
     } catch (err: any) {

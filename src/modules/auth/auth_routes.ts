@@ -54,7 +54,7 @@ router.post("/register", async (req, res) => {
     const AVAILABLE_ROLES = ["admin", "customer", "employee", "manager"];
     const { name, email, password, role } = req.body;
     const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
-    const [result]: any[] = await pool.execute(
+    await pool.execute(
       "INSERT INTO user (id, name, email, password, role, createdAt, updatedAt) VALUES (UUID(), ?, ?, ?, ?, NOW(), NOW())",
       [
         name,
@@ -63,9 +63,17 @@ router.post("/register", async (req, res) => {
         AVAILABLE_ROLES.includes(role) ? role : "customer",
       ]
     );
-    res.status(201).json({ id: result.insertId, name, email, role });
+
+    const userServiceModel = diManager.get(SERVICE_TOKEN.USER).getModel();
+    const user = await userServiceModel.findOne({ where: { email } });
+    if (!user) throw new Error("Registering failed");
+    const userRoleService: UserRoleService = diManagerV2.get(
+      SERVICE_TOKEN.USER_ROLE
+    );
+    await userRoleService.assignInitialRole(user.id, "null");
+    return res.json(user);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    return endpointError(res, error);
   }
 });
 
