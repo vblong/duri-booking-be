@@ -64,6 +64,11 @@ router.put(
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE
       );
+      if (bookingType.default)
+        return endpointBadRequest(
+          res,
+          "Default booking type can't be modified"
+        );
       const canManage = await studioEmployeeService.canManageStudio(
         req.user.id,
         bookingType.studioId
