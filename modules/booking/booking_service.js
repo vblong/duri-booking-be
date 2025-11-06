@@ -300,13 +300,16 @@ export async function createBooking(input) {
       .map((e) => e.get({ plain: true }))
       .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
     if (!shift) throw new Error("Outside business hours");
-
-    const OPENING_HOUR = parseInt(shift.startTime?.slice(0, 2));
-    const CLOSING_HOUR = parseInt(shift.endTime?.slice(0, 2));
+    const openingParts = shift.startTime?.split(":");
+    const closingParts = shift.endTime?.split(":");
+    if (openingParts.length !== 3 || closingParts.length !== 3)
+      throw new Error("Error extracting business hours");
     const storeOpeningTime = new Date(bookingTimeParts[0]);
-    storeOpeningTime.setHours(OPENING_HOUR);
+    storeOpeningTime.setHours(Number.parseInt(openingParts[0]));
+    storeOpeningTime.setMinutes(Number.parseInt(openingParts[1]));
     const storeClosingTime = new Date(bookingTimeParts[0]);
-    storeClosingTime.setHours(CLOSING_HOUR);
+    storeClosingTime.setHours(Number.parseInt(closingParts[0]));
+    storeClosingTime.setMinutes(Number.parseInt(closingParts[1]));
 
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
@@ -634,21 +637,28 @@ export async function getAvailableTimeslots(
     )
       .map((e) => e.get({ plain: true }))
       .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
-    if (!shift) return Promise.resolve([]);
-    const OPENING_HOUR = parseInt(shift.startTime?.slice(0, 2));
-    const CLOSING_HOUR = parseInt(shift.endTime?.slice(0, 2));
+    if (!shift) return [];
+    const openingParts = shift.startTime?.split(":");
+    const closingParts = shift.endTime?.split(":");
+    if (openingParts.length !== 3 || closingParts.length !== 3)
+      throw new Error("Error extracting business hours");
     const storeOpeningTime = new Date(onlyDate);
-    storeOpeningTime.setUTCHours(OPENING_HOUR);
+    storeOpeningTime.setUTCHours(Number.parseInt(openingParts[0]));
+    storeOpeningTime.setUTCMinutes(Number.parseInt(openingParts[1]));
     const storeClosingTime = new Date(onlyDate);
-    storeClosingTime.setUTCHours(CLOSING_HOUR);
+    storeClosingTime.setUTCHours(Number.parseInt(closingParts[0]));
+    storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
     const results = [];
 
+    // Set start time to opening time
     const now = new Date();
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
-    startTime.setUTCHours(OPENING_HOUR);
+    startTime.setUTCHours(Number.parseInt(openingParts[0]));
+    startTime.setUTCMinutes(Number.parseInt(openingParts[1]));
 
     // Check special cases: a booking existed before opening time
+    // Then set startTime to the end of that booking
     if (bookings.length) {
       const firstBooking = bookings[0];
       const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
