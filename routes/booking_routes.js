@@ -96,14 +96,18 @@ router.post("/available-timeslots", async (req, res) => {
           sum + (seeMap[s.id]?.durationInMinutes ?? s.durationInMinutes),
         0
       );
-    const availableSlots = await getAvailableTimeslots(
+    const { slots, existingBookings } = await getAvailableTimeslots(
       excludeBookingIds,
       date,
       totalDuration,
       studioId,
       employeeId
     );
-    return res.json({ availableSlots });
+    return res.json({
+      employeeId: employeeId,
+      availableSlots: slots,
+      numOfBookings: existingBookings,
+    });
   } catch (error) {
     return endpointError(res, error);
   }

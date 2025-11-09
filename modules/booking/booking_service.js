@@ -579,9 +579,9 @@ export async function bookingEditAdmin(input) {
         startTime.toISOString()
       );
     }
-    return Promise.resolve(updatedBooking);
+    return updatedBooking;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -593,6 +593,10 @@ export async function getAvailableTimeslots(
   employeeId
 ) {
   try {
+    let result = {
+      slots: [],
+      existingBookings: 0,
+    };
     const studioEmployeeWorkingTimeService = diManager.get(
       SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
     );
@@ -637,7 +641,8 @@ export async function getAvailableTimeslots(
     )
       .map((e) => e.get({ plain: true }))
       .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
-    if (!shift) return [];
+    result.existingBookings = bookings.length;
+    if (!shift) return result;
     const openingParts = shift.startTime?.split(":");
     const closingParts = shift.endTime?.split(":");
     if (openingParts.length !== 3 || closingParts.length !== 3)
@@ -648,7 +653,7 @@ export async function getAvailableTimeslots(
     const storeClosingTime = new Date(onlyDate);
     storeClosingTime.setUTCHours(Number.parseInt(closingParts[0]));
     storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
-    const results = [];
+    const foundSlots = [];
 
     // Set start time to opening time
     const now = new Date();
@@ -696,7 +701,7 @@ export async function getAvailableTimeslots(
           bookingIdx += 1;
         } else {
           // If it's not conflicted and not in the past, push
-          if (startTime > now) results.push(startTime.toISOString());
+          if (startTime > now) foundSlots.push(startTime.toISOString());
           if (bookings.length && bookingIdx - 1 >= 0) {
             const prevBooking = bookings[bookingIdx - 1];
             const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
@@ -720,13 +725,14 @@ export async function getAvailableTimeslots(
       } else {
         // If there is no existing bookings, push the time to results & increase by `internval`
         if (startTime > now) {
-          results.push(startTime.toISOString());
+          foundSlots.push(startTime.toISOString());
         }
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
-    return Promise.resolve(results);
+    result.slots = foundSlots;
+    return result;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
