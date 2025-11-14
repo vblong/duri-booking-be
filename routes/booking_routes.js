@@ -31,10 +31,10 @@ export const router = express.Router();
 router.post("/available-timeslots", async (req, res) => {
   try {
     /** INPUT VALIDATION */
-    const { serviceIds, date, studioId, excludeBookingIds, employeeId } =
+    const { serviceIds, date, studioId, excludeBookingIds, employeeIds } =
       req.body;
     const error =
-      isStringError(employeeId, "employeeId") ||
+      isArrayEmptyError(employeeIds, "employeeIds") ||
       isArrayEmptyError(serviceIds, "serviceIds") ||
       isStringError(date, "date") ||
       isStringError(studioId, "studioId");
@@ -68,46 +68,60 @@ router.post("/available-timeslots", async (req, res) => {
     const serviceExtraEmployeeService = diManager.get(
       SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
     );
-    const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
-      employeeId,
-    ]);
-    const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
-      serviceIds,
-      [employeeId]
-    );
-    const seMap = {};
-    const seeMap = {};
-    for (const e of se) seMap[e.serviceId] = e;
-    for (const e of see) seeMap[e.serviceExtraId] = e;
-
-    const studio = await Studio.findByPk(studioId);
-    if (!studio) return endpointError(res, new Error("Studio not found"));
-    /** END INPUT VALIDATION */
-
-    const totalDuration =
-      services.reduce(
-        (sum, service) =>
-          sum +
-          (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
-        0
-      ) +
-      serviceExtras.reduce(
-        (sum, s) =>
-          sum + (seeMap[s.id]?.durationInMinutes ?? s.durationInMinutes),
-        0
+    const results = [];
+    for (const employeeId of employeeIds) {
+      const se = await serviceEmployeeService.getByServicesEmployees(
+        serviceIds,
+        [employeeId]
       );
-    const { slots, existingBookings } = await getAvailableTimeslots(
-      excludeBookingIds,
-      date,
-      totalDuration,
-      studioId,
-      employeeId
-    );
-    return res.json({
-      employeeId: employeeId,
-      availableSlots: slots,
-      numOfBookings: existingBookings,
-    });
+      const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
+        serviceIds,
+        [employeeId]
+      );
+      // Not all searching service ids are provided by the employee
+      if (se.length + see.length !== serviceIds.length) {
+        results.push({
+          employeeId: employeeId,
+          availableSlots: [],
+          numOfBookings: 0,
+        });
+        continue;
+      }
+      const seMap = {};
+      const seeMap = {};
+      for (const e of se) seMap[e.serviceId] = e;
+      for (const e of see) seeMap[e.serviceExtraId] = e;
+      const studio = await Studio.findByPk(studioId);
+      if (!studio) return endpointError(res, new Error("Studio not found"));
+      /** END INPUT VALIDATION */
+
+      const totalDuration =
+        services.reduce(
+          (sum, service) =>
+            sum +
+            (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
+          0
+        ) +
+        serviceExtras.reduce(
+          (sum, s) =>
+            sum + (seeMap[s.id]?.durationInMinutes ?? s.durationInMinutes),
+          0
+        );
+      const { slots, existingBookings } = await getAvailableTimeslots(
+        excludeBookingIds,
+        date,
+        totalDuration,
+        studioId,
+        employeeId
+      );
+
+      results.push({
+        employeeId: employeeId,
+        availableSlots: slots,
+        numOfBookings: existingBookings,
+      });
+    }
+    return res.json(results);
   } catch (error) {
     return endpointError(res, error);
   }
