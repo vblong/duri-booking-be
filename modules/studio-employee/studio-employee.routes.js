@@ -32,7 +32,7 @@ router.post(
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
-      const { studioId, employeeId } = req.body;
+      const { studioId, employeeId, alias, description } = req.body;
       const actor = req.user;
 
       const studioEmployeeService = diManager.get(
@@ -47,7 +47,9 @@ router.post(
 
       const relationship = await studioEmployeeService.insertEmployee(
         employeeId,
-        studioId
+        studioId,
+        alias,
+        description
       );
       return res.json(relationship);
     } catch (err) {
@@ -87,6 +89,7 @@ router.put(
   }
 );
 
+// Remove employee from studio
 router.post(
   "/studio-employee/remove",
   authenticateToken,
@@ -119,7 +122,7 @@ router.post(
   }
 );
 
-// remove employee
+// Remove relationship (Admin only)
 router.delete(
   "/studio-employee/:id",
   authenticateToken,

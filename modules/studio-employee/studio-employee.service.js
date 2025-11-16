@@ -103,18 +103,20 @@ export class StudioEmployeeService extends BaseService {
     }
   }
 
-  async insertEmployee(employeeId, studioId) {
+  async insertEmployee(employeeId, studioId, alias, description) {
     try {
       if (await this.isEmployeeInStudio(employeeId, studioId))
-        return Promise.reject(new Error("Already assigned"));
+        throw new Error("Already assigned");
 
       const newRelationShip = await StudioEmployee.create({
         employeeId: employeeId,
         studioId: studioId,
+        alias: alias ?? null,
+        description: description ?? null,
       });
-      return Promise.resolve(newRelationShip);
+      return newRelationShip;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -154,12 +156,12 @@ export class StudioEmployeeService extends BaseService {
 
   async updateRelationship(input) {
     try {
-      const { studioId, employeeId, role, actorId } = input;
+      const { studioId, employeeId, role, actorId, alias, description } = input;
       const error =
         isStringError(studioId, "studioId") ||
         isStringError(employeeId, "employeeId") ||
         isStringError(role, "role");
-      if (error) return Promise.reject(new Error(error));
+      if (error) throw new Error(error);
       const model = this.getModel();
       const relationshipToUpdate = await model.findOne({
         where: {
@@ -167,19 +169,21 @@ export class StudioEmployeeService extends BaseService {
           employeeId: employeeId,
         },
       });
-      if (!relationshipToUpdate) return Promise.reject(new Error("Not found"));
+      if (!relationshipToUpdate) throw new Error("Not found");
 
       // Remove "owner" role is not possible
       if (relationshipToUpdate.role === "owner")
-        return Promise.reject(new Error("Can't change owner"));
+        throw new Error("Can't change owner");
 
       // Change role to employee
       // Owner can change to employee
       // Manager can change to employee
       if (role === "employee") {
         relationshipToUpdate.role = "employee";
+        relationshipToUpdate.alias = alias ?? "";
+        relationshipToUpdate.description = description ?? "";
         await relationshipToUpdate.save();
-        return Promise.resolve(relationshipToUpdate);
+        return relationshipToUpdate;
       }
 
       // Change role to manager
@@ -192,15 +196,17 @@ export class StudioEmployeeService extends BaseService {
           },
         });
         if (actorRelationship.role !== "owner")
-          return Promise.reject(new Error("Only owner can promote manager"));
+          throw new Error("Only owner can promote manager");
         relationshipToUpdate.role = "manager";
+        relationshipToUpdate.alias = alias ?? "";
+        relationshipToUpdate.description = description ?? "";
         await relationshipToUpdate.save();
-        return Promise.resolve(relationshipToUpdate);
+        return relationshipToUpdate;
       }
 
-      return Promise.reject(new Error(`Can't change role to ${role}`));
+      throw new Error(`Can't change role to ${role}`);
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 }
@@ -214,8 +220,8 @@ export async function deleteRelationship(id) {
         id: id,
       },
     });
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }

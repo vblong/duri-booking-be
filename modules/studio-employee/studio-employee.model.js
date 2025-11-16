@@ -34,6 +34,14 @@ export function defineStudioEmployee(sequelize) {
         allowNull: false,
         defaultValue: "employee",
       },
+      alias: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      description: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
     },
     { tableName: "studio_employee", timestamps: true }
   );
