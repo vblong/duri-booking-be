@@ -233,6 +233,7 @@ export async function create(input, adminOverride) {
         customerId,
         employeeId,
         employee,
+        dynamicEmployee: false,
       };
       sendBookingConfirmationEmail(
         email,
@@ -398,6 +399,7 @@ export async function createBooking(input) {
       customerId,
       employeeId,
       employee,
+      dynamicEmployee,
     };
     sendBookingConfirmationEmail(
       email,

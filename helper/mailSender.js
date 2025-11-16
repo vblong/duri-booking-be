@@ -221,7 +221,12 @@ export function sendBookingConfirmationEmailAdmin(
     }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
-    </ul>
+        ${
+          booking?.dynamicEmployee
+            ? "<li>Team member is auto assigned</li>"
+            : ""
+        }
+    </ul>    
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
     <p>Blutenburgstraße 17</p>
