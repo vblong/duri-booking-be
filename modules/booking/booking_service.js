@@ -214,6 +214,7 @@ export async function create(input, adminOverride) {
       employeeId: employeeId,
       bookingTypeId: bookingTypeId,
       createdBy: createdBy,
+      dynamicEmployee: false,
     });
 
     await insertBookingService(generatedBookingId, serviceIds);
@@ -264,6 +265,7 @@ export async function createBooking(input) {
       serviceIds,
       employeeId,
       bookingTypeId,
+      dynamicEmployee,
     } = input;
     let error =
       isStringError(name, "name") ||
@@ -358,6 +360,7 @@ export async function createBooking(input) {
       paymentStatus: "pending",
       employeeId: employeeId,
       bookingTypeId: bookingTypeId,
+      dynamicEmployee: dynamicEmployee ?? false,
     });
 
     await Promise.all(

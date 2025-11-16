@@ -35,6 +35,12 @@ export function defineBooking(sequelize) {
         },
         onDelete: "CASCADE",
       },
+      dynamicEmployee: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        field: "dynamic_employee",
+      },
     },
     {
       tableName: "booking",
