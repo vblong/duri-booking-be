@@ -18,6 +18,8 @@ import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { Role } from "../role/role.model.js";
 import { UserRoleService } from "../user-role/user-role.service.js";
 import { TokenType } from "../user-token/user-token.model.js";
+import { UserTokenService } from "../user-token/user-token.service.js";
+import { MailSenderService } from "../../../modules/mail-sender/mail-sender.service.js";
 
 export const router = express.Router();
 
@@ -67,13 +69,77 @@ router.post("/register", async (req, res) => {
     const userServiceModel = diManager.get(SERVICE_TOKEN.USER).getModel();
     const user = await userServiceModel.findOne({ where: { email } });
     if (!user) throw new Error("Registering failed");
+
+    // Assign initial role
     const userRoleService: UserRoleService = diManagerV2.get(
       SERVICE_TOKEN.USER_ROLE
     );
     await userRoleService.assignInitialRole(user.id, "null");
+
+    // Create email verification token
+    const userTokenService: UserTokenService = diManagerV2.get(
+      SERVICE_TOKEN.USER_TOKEN
+    );
+    const emailVerificationToken = await userTokenService.create(
+      user.id,
+      TokenType.EMAIL_VERIFICATION,
+      604800000, // 7 days
+      "{}"
+    );
+    const emailVerificationUrl = `${
+      process.env.CLIENT_URL
+    }/verify-email?token=${encodeURIComponent(
+      emailVerificationToken
+    )}&email=${encodeURIComponent(user.email)}`;
+
+    const mailSenderService: MailSenderService = diManagerV2.get(
+      SERVICE_TOKEN.MAIL_SENDER
+    );
+    mailSenderService.sendEmailVerificationEmail(
+      [user.email],
+      emailVerificationUrl,
+      name
+    );
+
     return res.json(user);
   } catch (error: any) {
     return endpointError(res, error);
+  }
+});
+
+router.post("/user/email/verify", async (req, res) => {
+  try {
+    const { email, token } = req.body;
+    const error: any =
+      isStringError(email, "email") || isStringError(token, "token");
+    if (error) return endpointError(res, error);
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const userServiceModel = userService.getModel();
+    const user = await userServiceModel.findOne({
+      where: { email },
+    });
+    if (!user) return endpointBadRequest(res, "User not found");
+
+    // verify can save
+    const userTokenService = diManager.get(SERVICE_TOKEN.USER_TOKEN);
+    const result = await userTokenService.verify(
+      user.id,
+      TokenType.EMAIL_VERIFICATION,
+      token
+    );
+    if (!result) return endpointBadRequest(res, "Link expired");
+    await userService.verifyEmail(user.id);
+
+    // Send email
+    const mailSenderService: MailSenderService = diManagerV2.get(
+      SERVICE_TOKEN.MAIL_SENDER
+    );
+    mailSenderService.sendEmailVerifiedEmail([user.email], user.name);
+
+    return endpointSuccess(res);
+  } catch (err: any) {
+    return endpointError(res, err);
   }
 });
 
@@ -179,7 +245,7 @@ router.post("/user/forget-pwd", async (req, res) => {
     const token = await userTokenService.create(
       user.id,
       TokenType.PASSWORD_RESET,
-      360000,
+      3600000,
       {}
     );
     const resetUrl = `${

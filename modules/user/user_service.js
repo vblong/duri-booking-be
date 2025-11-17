@@ -52,6 +52,20 @@ export class UserService extends BaseService {
       throw new Error(err);
     }
   }
+
+  async verifyEmail(id) {
+    try {
+      const model = this.getModel();
+      const user = await model.findByPk(id);
+      if (!user) throw new Error("Can't find user");
+      if (user.emailVerified) throw new Error("Already verified");
+      user.emailVerified = true;
+      await user.save();
+      return user.get({ plain: true });
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
 }
 
 export async function getUserById(id) {

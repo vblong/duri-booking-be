@@ -24,6 +24,12 @@ export function defineUser(sequelize) {
       },
       createdAt: DataTypes.DATE,
       updatedAt: DataTypes.DATE,
+      emailVerified: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+        field: "email_verified",
+      },
     },
     {
       tableName: "user",

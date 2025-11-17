@@ -53,7 +53,7 @@ export function defineUserRole(sequelize: Sequelize) {
     {
       sequelize,
       tableName: "user_role",
-      modelName: "YserRole",
+      modelName: "UserRole",
       timestamps: true,
     }
   );

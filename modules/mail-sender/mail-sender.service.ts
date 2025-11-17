@@ -28,4 +28,65 @@ export class MailSenderService {
       }
     });
   }
+
+  // email verification
+  sendEmailVerificationEmail(recipient: string[], url: string, name: string) {
+    const content = `
+        <p>Hi ${name},</p>
+        <p>&nbsp;</p>
+        <p>Thanks for joining Duri Booking!</p>
+        <p>To secure your account and receive important updates, please verify your email address.</p>
+        <p>&nbsp;</p>
+        <p>Click below to confirm your email:</p>
+        <p>&nbsp;</p>
+        <p><a href="${url}" target="_blank">${url}</a></p>
+        <p>&nbsp;</p>
+        <p>The link is valid for 7 days.</p>
+        <p>&nbsp;</p>
+        <p>If you didn’t create an account, please ignore this message.</p>
+        <p>&nbsp;</p>
+        <p>Thank you,</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: "Please verify your email",
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
+
+  sendEmailVerifiedEmail(recipient: string[], name: string) {
+    const content = `
+      <p>Hi ${name},</p>
+        <p>&nbsp;</p>
+        <p>Your email address has been successfully verified.</p>
+        <p>You can now access all features of Duri Booking.</p>
+        <p>&nbsp;</p>
+        <p>If you did not request this, please contact our support team.</p>
+        <p>&nbsp;</p>
+        <p>Thank you,</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: "Email verified",
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
 }
