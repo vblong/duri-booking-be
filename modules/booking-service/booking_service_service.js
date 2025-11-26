@@ -10,8 +10,8 @@ export async function insertBookingService(bookingId, serviceIds) {
         serviceId: id,
       });
     }
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }

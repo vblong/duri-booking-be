@@ -135,3 +135,40 @@ export function compareHours(time1, time2) {
   if (time1Secs > time2Secs) return 1;
   return 0;
 }
+
+export function splitIntoDailyRanges(startTime, endTime) {
+  const result = [];
+
+  // Clone dates so we don't modify originals
+  let current = new Date(startTime);
+
+  // Helper: returns the end of the current day (23:59:59.999)
+  function endOfDay(date) {
+    const d = new Date(date);
+    d.setUTCHours(23, 59, 59);
+    return d;
+  }
+
+  // Helper: returns the start of next day (00:00)
+  function startOfNextDay(date) {
+    const d = new Date(date);
+    d.setUTCHours(24, 0, 0, 0); // moves to next day 00:00
+    return d;
+  }
+
+  while (current < endTime) {
+    const dayEnd = endOfDay(current);
+
+    if (dayEnd < endTime) {
+      // Middle or first day fully
+      result.push([new Date(current), new Date(dayEnd)]);
+      current = startOfNextDay(current);
+    } else {
+      // Last day
+      result.push([new Date(current), new Date(endTime)]);
+      break;
+    }
+  }
+
+  return result;
+}

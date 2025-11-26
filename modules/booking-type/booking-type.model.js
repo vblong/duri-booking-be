@@ -34,6 +34,11 @@ export function defineBookingType(sequelize) {
         allowNull: false,
         defaultValue: false,
       },
+      multi_days: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
     },
     {
       tableName: "booking_type",

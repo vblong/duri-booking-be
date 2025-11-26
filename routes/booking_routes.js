@@ -134,7 +134,7 @@ router.post(
   async (req, res) => {
     try {
       const input = { ...req.body, createdBy: req?.user?.id };
-      const result = await create(input, true);
+      const result = await create(input);
       return endpointBoolean(res, result);
     } catch (err) {
       return endpointError(res, err);
@@ -409,8 +409,8 @@ router.post(
 
       // Query bookings within the date range using raw SQL
       let [bookings] = await pool.execute(
-        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ? AND status != 'cancel' AND employeeId = ?",
-        [startDate, endDate, employeeId]
+        "SELECT * FROM booking WHERE bookingTime < ? AND bookingEndTime >= ? AND status != 'cancel' AND employeeId = ?",
+        [endDate, startDate, employeeId]
       );
       const bookingIds = bookings.map((e) => e.id);
       let mapBookingServices = [];

@@ -1,4 +1,4 @@
-import { col, fn, Op, where } from "sequelize";
+import { Op } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import {
   Booking,
@@ -13,7 +13,6 @@ import {
   germanString2Date,
   getISOWeekDate,
 } from "../../helper/date_helper.js";
-import { endpointBadRequest } from "../../helper/endpoint_helper.js";
 import {
   isArrayEmptyError,
   isArrayError,
@@ -22,7 +21,6 @@ import {
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import {
-  DAYJS_DE,
   sendBookingCancel,
   sendBookingCancelToAdmin,
   sendBookingConfirmationEmail,
@@ -46,7 +44,6 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
-import dayjs from "dayjs";
 
 export class BookingManagementService extends BaseService {
   async changeEmployee(bookingId, employeeId, actor, sendNotification) {
@@ -120,7 +117,7 @@ export class BookingManagementService extends BaseService {
 }
 
 // ADMIN
-export async function create(input, adminOverride) {
+export async function create(input) {
   try {
     const {
       name,
@@ -137,35 +134,30 @@ export async function create(input, adminOverride) {
       createdBy,
     } = input;
     const bookingType = await getBookingTypeById(bookingTypeId);
+    if (!bookingType) throw new Error("Can't find booking type");
+
     const flexibleTime = bookingType?.flexibleTime;
     const internal = bookingType?.internal;
+    const multiDays = bookingType?.multi_days;
 
-    // Input validation
+    // Pre validate input
     let error =
       isStringError(bookingTime, "bookingTime") ||
       isStringError(employeeId, "employeeId") ||
       isStringError(bookingTypeId, "bookingTypeId");
-
     if (!error) {
       if (flexibleTime) error = isStringError(bookingEndTime, "bookingEndTime");
       else error = isArrayError(serviceIds, "serviceIds");
 
       if (internal) error = isStringError(bookingEndTime, "bookingEndTime");
     }
-
     if (error) throw new Error(error);
 
-    // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
-    const startTime = germanString2Date(bookingTime);
-    if (bookingEndTime) {
-      const endTime = germanString2Date(bookingEndTime);
-      if (endTime <= startTime)
-        throw new Error("bookingEndTime must be larger than bookingTime");
-    }
-
+    // Validate employee
     const employee = await getUserById(employeeId);
     if (!employee) throw new Error("Can't find employee");
 
+    // Get totalPrice & totalDuration
     const serviceData = await getServicesTotalPriceAndDuration(
       serviceIds,
       employeeId
@@ -178,13 +170,36 @@ export async function create(input, adminOverride) {
     const totalDuration =
       serviceData.totalDuration + serviceExtrasData.totalDuration;
 
-    // Compute total duration
-    let endTime = germanString2Date(bookingTime);
-    if (flexibleTime) {
-      endTime = germanString2Date(bookingEndTime);
+    if (flexibleTime && !bookingEndTime)
+      throw new Error(
+        "Booking end time must be provided for this booking type"
+      );
+
+    // Get startTime and endTime (as Date objects)
+    const startTime = germanString2Date(bookingTime);
+    let endTime = null;
+    if (bookingEndTime) {
+      endTime = germanString2Date(bookingEndTime); // set endtime as manual provided time
     } else {
-      endTime.setMinutes(startTime.getMinutes() + totalDuration);
+      endTime = germanString2Date(bookingTime);
+      endTime.setMinutes(startTime.getMinutes() + totalDuration); // set endTime based on services duration
     }
+
+    // Validate that endTime is larger than startTime
+    if (endTime <= startTime)
+      throw new Error("Booking end time must be larger than booking time");
+
+    const spansDifferentDays = (a, b) => {
+      return (
+        a.getFullYear() !== b.getFullYear() ||
+        a.getMonth() !== b.getMonth() ||
+        a.getUTCDate() !== b.getUTCDate()
+      );
+    };
+
+    // Validate booking type
+    if (!multiDays && spansDifferentDays(startTime, endTime))
+      throw new Error("Booking duration must not span multiple days");
 
     // Recalculate totalDuration if serviceIds is empty but endTime is provided
     let finalTotalDuration = totalDuration;
@@ -194,10 +209,9 @@ export async function create(input, adminOverride) {
     }
     const generatedBookingId = uuidv4();
 
-    if (!adminOverride) {
-      // todo check conflict
-    }
-
+    /*
+     *  VALIDATION DONE
+     */
     await Booking.create({
       id: generatedBookingId,
       customerId: customerId,
@@ -247,9 +261,9 @@ export async function create(input, adminOverride) {
         emailBookingObj
       );
     }
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -436,31 +450,31 @@ export async function isBookingTimeConflict(
     bookingEndTimeDate.setUTCMinutes(
       bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes
     );
+    const dayStart = new Date(bookingTime);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(bookingTime);
+    dayEnd.setUTCHours(23, 59, 59, 0);
     const existingBookings = (
       await Booking.findAll({
         attributes: ["bookingTime", "bookingDurationInMinutes"],
         where: {
           [Op.and]: [
-            where(
-              fn("DATE", col("bookingTime")),
-              bookingTimeDate.toISOString().split("T")[0]
-            ),
+            { bookingTime: { [Op.lt]: dayEnd } },
+            { bookingEndTime: { [Op.gte]: dayStart } },
             { status: "open" },
             { employeeId: employeeId },
           ],
         },
       })
     ).map((e) => e.get({ plain: true }));
-
     const conflicted = await isConflicting(
       bookingTimeDate,
       totalDurationInMinutes,
       existingBookings
     );
-
-    return Promise.resolve(conflicted);
+    return conflicted;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -605,7 +619,10 @@ export async function getAvailableTimeslots(
     const studioEmployeeWorkingTimeService = diManager.get(
       SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
     );
-
+    const dayStart = new Date(dateStr);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dateStr);
+    dayEnd.setUTCHours(23, 59, 59, 0);
     let bookings = await Booking.findAll({
       attributes: [
         "bookingTime",
@@ -616,10 +633,8 @@ export async function getAvailableTimeslots(
       ],
       where: {
         [Op.and]: [
-          where(
-            fn("DATE", col("bookingTime")),
-            new Date(dateStr).toISOString().split("T")[0]
-          ),
+          { bookingTime: { [Op.lt]: dayEnd } },
+          { bookingEndTime: { [Op.gte]: dayStart } },
           { status: "open" },
           {
             id: {
@@ -660,6 +675,19 @@ export async function getAvailableTimeslots(
     storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
     const foundSlots = [];
 
+    // filter out bookings outside business hours
+    // i.e: bookings that were created by store managers
+    bookings = bookings.filter((e) => {
+      const correctTime = new Date(e.bookingTime);
+      correctTime.setUTCHours(e.bookingTime.getHours());
+      const correctEndTime = new Date(e.bookingEndTime);
+      correctEndTime.setUTCHours(e.bookingEndTime.getHours());
+      return (
+        correctEndTime.getTime() >= storeOpeningTime.getTime() &&
+        correctTime.getTime() <= storeClosingTime.getTime()
+      );
+    });
+
     // Set start time to opening time
     const now = new Date();
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
@@ -673,7 +701,8 @@ export async function getAvailableTimeslots(
       const firstBooking = bookings[0];
       const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
       if (firstBookingStartTime.getTime() < startTime.getTime()) {
-        startTime.setTime(firstBookingStartTime.getTime());
+        const firstBookingEndTime = new Date(`${firstBooking.bookingEndTime}Z`);
+        startTime.setTime(firstBookingEndTime.getTime());
       }
     }
 
