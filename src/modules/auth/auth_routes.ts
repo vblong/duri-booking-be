@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import express from "express";
 import jwt from "jsonwebtoken";
+import { Constants } from "../../../consts.js";
 import { pool } from "../../../db/db.js";
 import {
   authenticateToken,
@@ -15,11 +16,11 @@ import {
 import { isStringError } from "../../../helper/endpoint_validator.js";
 import { diManager, diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { MailSenderService } from "../../../modules/mail-sender/mail-sender.service.js";
 import { Role } from "../role/role.model.js";
 import { UserRoleService } from "../user-role/user-role.service.js";
 import { TokenType } from "../user-token/user-token.model.js";
 import { UserTokenService } from "../user-token/user-token.service.js";
-import { MailSenderService } from "../../../modules/mail-sender/mail-sender.service.js";
 
 export const router = express.Router();
 
@@ -43,7 +44,7 @@ async function generateToken(user: any) {
       { id: user.id, email: user.email, role: user.role, roles: assignedRoles },
       SECRET_KEY,
       {
-        expiresIn: "90d",
+        expiresIn: Constants.ACCESS_TOKEN_TTL,
       }
     );
   } catch (err: any) {
@@ -158,8 +159,22 @@ router.post("/login", async (req, res) => {
     ) {
       return endpointBadRequest(res, "Invalid credentials");
     }
-    const token = await generateToken(user);
-    return res.json({ token });
+
+    // Create access token
+    const accessToken = await generateToken(user);
+
+    // Create refresh token
+    const userTokenService: UserTokenService = diManagerV2.get(
+      SERVICE_TOKEN.USER_TOKEN
+    );
+    const refreshToken: string = await userTokenService.create(
+      user.id,
+      TokenType.REFRESH_TOKEN,
+      Constants.REFRESH_TOKEN_TTL,
+      JSON.stringify({})
+    );
+
+    return res.json({ token: accessToken, refreshToken });
   } catch (error: any) {
     return endpointError(res, error);
   }
@@ -289,6 +304,44 @@ router.post("/user/forget-pwd/verify", async (req, res) => {
     const newPasswordHashed = await bcrypt.hash(newPassword, 10);
     await userService.updatePassword(user.id, newPasswordHashed);
     return endpointSuccess(res);
+  } catch (err: any) {
+    return endpointError(res, err);
+  }
+});
+
+// Refresh access token & refresh token
+router.post("/user/auth/refresh", async (req, res) => {
+  try {
+    const { refreshToken, user } = req.body;
+    if (!refreshToken || !user)
+      return endpointBadRequest(res, "Refresh token or user missing");
+
+    const userTokenService: UserTokenService = diManagerV2.get(
+      SERVICE_TOKEN.USER_TOKEN
+    );
+
+    const verified = await userTokenService.verify(
+      user.id,
+      TokenType.REFRESH_TOKEN,
+      refreshToken
+    );
+    if (!verified) return endpointBadRequest(res, "Refreshing token failed");
+
+    // Delete old refresh tokens
+    await userTokenService.invalidateTokens(user.id, TokenType.REFRESH_TOKEN);
+
+    // Create access token
+    const accessToken = await generateToken(user);
+
+    // Create refresh token
+    const newRefreshToken: string = await userTokenService.create(
+      user.id,
+      TokenType.REFRESH_TOKEN,
+      Constants.REFRESH_TOKEN_TTL,
+      JSON.stringify({})
+    );
+
+    return res.json({ token: accessToken, refreshToken: newRefreshToken });
   } catch (err: any) {
     return endpointError(res, err);
   }

@@ -4,6 +4,7 @@ export enum TokenType {
   PASSWORD_RESET = "password_reset",
   EMAIL_VERIFICATION = "email_verification",
   API_ACCESS = "api_access",
+  REFRESH_TOKEN = "refresh_token",
 }
 
 export interface TokenAttributes {

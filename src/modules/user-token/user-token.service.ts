@@ -28,13 +28,43 @@ export class UserTokenService {
     }
   }
 
-  async verify(userId: string, type: TokenType, token: string) {
+  async invalidateTokens(userId: string, type: TokenType) {
     try {
       const userTokens = await UserToken.findAll({
         where: {
           userId,
           type,
+          [Op.or]: [
+            { usedAt: { [Op.not]: null } },
+            {
+              [Op.and]: [
+                { usedAt: null },
+                {
+                  expiresAt: {
+                    [Op.lt]: new Date(),
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      });
+      await Promise.all(userTokens.map((e) => e.destroy()));
+    } catch (err: any) {
+      throw new Error(err);
+    }
+    return true;
+  }
+
+  async verify(userId: string, type: TokenType, token: string) {
+    try {
+      const now = new Date();
+      const userTokens = await UserToken.findAll({
+        where: {
+          userId,
+          type,
           usedAt: null,
+          expiresAt: { [Op.gt]: now },
         },
       });
       for (const t of userTokens) {
