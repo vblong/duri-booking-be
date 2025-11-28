@@ -39,6 +39,24 @@ export function defineBookingType(sequelize) {
         allowNull: false,
         defaultValue: false,
       },
+      borderColor: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "#3d3d3d",
+        field: "border_color",
+      },
+      backgroundColor: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "#949494",
+        field: "background_color",
+      },
+      fontColor: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "#f7f7f7",
+        field: "font_color",
+      },
     },
     {
       tableName: "booking_type",
