@@ -58,6 +58,49 @@ router.post(
   }
 );
 
+// assign employee (placeholder)
+router.post(
+  "/studio-employee/placeholder",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const {
+        studioId,
+        name,
+        email,
+        alias,
+        description,
+        assignAllWorkingTimes,
+        assignAllServices,
+      } = req.body;
+      const actor = req.user;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const canManage = await studioEmployeeService.canManageStudio(
+        actor.id,
+        studioId
+      );
+      if (!canManage) return endpointBadRequest(res, "Prohibited");
+      const relationship =
+        await studioEmployeeService.insertPlaceholderEmployee(
+          actor,
+          studioId,
+          name ?? "Duri user",
+          email ?? null,
+          alias ?? "",
+          description ?? "",
+          assignAllWorkingTimes ?? true,
+          assignAllServices ?? true
+        );
+      return res.json(relationship);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
 // change role
 router.put(
   "/studio-employee",

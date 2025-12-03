@@ -2,16 +2,19 @@ import { Op } from "sequelize";
 import { models, StudioEmployee } from "../../db/model_registry.js";
 import { isStringError } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
-import { SERVICE_MODEL_TOKEN } from "../core/service-token.js";
+import { SERVICE_MODEL_TOKEN, SERVICE_TOKEN } from "../core/service-token.js";
+import { diManager, diManagerV2 } from "../../main.js";
+import { Constants } from "../../consts.js";
+import { TokenType } from "../../src/modules/user-token/user-token.model.js";
 
 export class StudioEmployeeService extends BaseService {
   async getById(id) {
     try {
       const model = this.getModel();
       const relationships = await model.findByPk(id);
-      return Promise.resolve(relationships);
+      return relationships;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -24,9 +27,9 @@ export class StudioEmployeeService extends BaseService {
           studioId: studioId,
         },
       });
-      return Promise.resolve(relationship);
+      return relationship;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -36,9 +39,9 @@ export class StudioEmployeeService extends BaseService {
       const relationships = await model.findAll({
         where: { employeeId: employeeId },
       });
-      return Promise.resolve(relationships);
+      return relationships;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -64,9 +67,9 @@ export class StudioEmployeeService extends BaseService {
           relationShip: re?.get({ plain: true }) ?? {},
         };
       });
-      return Promise.resolve(employees);
+      return employees;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -78,14 +81,13 @@ export class StudioEmployeeService extends BaseService {
           employeeId: employeeId,
         },
       });
-
       if (relationships.length) {
         const res = relationships[0];
-        return Promise.resolve(["owner", "manager"].includes(res.role));
+        return ["owner", "manager"].includes(res.role);
       }
-      return Promise.resolve(false);
+      return false;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -97,9 +99,9 @@ export class StudioEmployeeService extends BaseService {
           employeeId: employeeId,
         },
       });
-      return Promise.resolve(relationship.length);
+      return relationship.length;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -120,6 +122,140 @@ export class StudioEmployeeService extends BaseService {
     }
   }
 
+  async insertPlaceholderEmployee(
+    actor,
+    studioId,
+    name,
+    email,
+    alias,
+    description,
+    assignAllWorkingTimes,
+    assignAllServices
+  ) {
+    try {
+      const error =
+        isStringError(studioId, "studioId") ||
+        isStringError(actor.id, "actor.id");
+      if (error) throw new Error(error);
+
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studio = await studioService.getById(studioId);
+      if (!studio) throw new Error("Couldn't find studio");
+
+      const actorId = actor.id;
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      let user;
+      // If email is provided, check if employee is already assigned
+      if (email) {
+        user = await userModel.findOne({
+          where: { email },
+        });
+      }
+
+      // User existed, check if the user is already assigned to the studio
+      if (user) {
+        if (await this.isEmployeeInStudio(user.id, studioId)) {
+          throw new Error(
+            "A team member with the provided email is already assigned"
+          );
+        }
+      } else {
+        user = await userModel.create({ name });
+      }
+
+      // Send invitation email
+      if (email) {
+        const actorFull = await userModel.findByPk(actor.id);
+        const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+        const token = await userTokenService.create(
+          user.id,
+          TokenType.STUDIO_MEMBER_INVITATION,
+          Constants.STUDIO_MEMBER_TOKEN_TTL,
+          { studioId }
+        );
+        const inviteUrl = `${
+          process.env.CLIENT_URL
+        }/invitation?token=${encodeURIComponent(
+          token
+        )}&email=${encodeURIComponent(email)}`;
+        const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+        await mailSenderService.sendStudioMemberInvitationEmail(
+          [email],
+          actorFull.name,
+          studio.name,
+          inviteUrl
+        );
+      }
+
+      const seWorkingTimeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+      );
+
+      // Create the relationship
+      let relationship = {};
+      relationship = await this.insertEmployee(
+        user.id,
+        studioId,
+        alias,
+        description
+      );
+
+      // Assign working time initially
+      if (assignAllWorkingTimes) {
+        await seWorkingTimeService.assignInitialWorkingTime(
+          studioId,
+          relationship.id
+        );
+      }
+
+      // Assign service & extras initially
+      if (assignAllServices) {
+        const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+        const serviceEmployeeService = diManager.get(
+          SERVICE_TOKEN.SERVICE_EMPLOYEE
+        );
+        const serviceExtraEmployeeService = diManager.get(
+          SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+        );
+        const { services, serviceExtras } =
+          await serviceService.getAllServicesByStudio(studioId);
+        let changedServices = [];
+        for (const s of services) {
+          changedServices.push({
+            employeeId: user.id,
+            serviceId: s.id,
+            durationInMinutes: s.durationInMinutes,
+            price: s.price,
+          });
+        }
+        await serviceEmployeeService.multiUpdate({
+          studioId,
+          changedServices,
+          actorId,
+        });
+        changedServices = [];
+        for (const se of serviceExtras) {
+          changedServices.push({
+            employeeId: user.id,
+            serviceExtraId: se.id,
+            durationInMinutes: se.durationInMinutes,
+            price: se.price,
+          });
+        }
+        await serviceExtraEmployeeService.multiUpdate({
+          studioId,
+          changedServices,
+          actorId,
+        });
+      }
+
+      return relationship;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   async removeEmployee(employeeId, studioId, actorId) {
     try {
       const relationShip = await StudioEmployee.findOne({
@@ -129,10 +265,9 @@ export class StudioEmployeeService extends BaseService {
         },
       });
 
-      if (!relationShip) return Promise.reject(new Error("Not existed"));
+      if (!relationShip) throw new Error("Not existed");
 
-      if (relationShip.role === "owner")
-        return Promise.reject(new Error("Can't remove owner"));
+      if (relationShip.role === "owner") throw new Error("Can't remove owner");
 
       const actorRelationship = await StudioEmployee.findOne({
         where: {
@@ -145,12 +280,55 @@ export class StudioEmployeeService extends BaseService {
         actorRelationship.role === "manager" &&
         relationShip.role === "manager"
       )
-        return Promise.reject(new Error("Can't remove manager by a manager"));
+        throw new Error("Can't remove manager by a manager");
 
+      // Delete all assigned services and serviceExtras
+      const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+      const servicesV2 = await serviceService.getByStudio(studioId);
+      const serviceEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EMPLOYEE
+      );
+      const serviceExtraEmployeeService = diManager.get(
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      );
+      const assignedServices = servicesV2.find(
+        (e) => e?.employee?.id === employeeId
+      );
+      const seId = [];
+      const seeId = [];
+      for (const sc of assignedServices.serviceCatalogs) {
+        for (const sg of sc.serviceGroups) {
+          for (const s of sg.services) {
+            seId.push(s.id);
+            for (const se of s.serviceExtras) {
+              seeId.push(se.id);
+            }
+          }
+        }
+      }
+      await Promise.all(
+        seId.map((id) =>
+          serviceEmployeeService.delete(
+            { serviceId: id, employeeId: employeeId },
+            false
+          )
+        )
+      );
+      await Promise.all(
+        seeId.map((id) =>
+          serviceExtraEmployeeService.delete(
+            { serviceExtraId: id, employeeId: employeeId },
+            false
+          )
+        )
+      );
+
+      // Delete the relationship
       await relationShip.destroy();
-      return Promise.resolve(true);
+
+      return true;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 

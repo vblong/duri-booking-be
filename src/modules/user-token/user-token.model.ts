@@ -5,6 +5,7 @@ export enum TokenType {
   EMAIL_VERIFICATION = "email_verification",
   API_ACCESS = "api_access",
   REFRESH_TOKEN = "refresh_token",
+  STUDIO_MEMBER_INVITATION = "studio_member_invitation",
 }
 
 export interface TokenAttributes {

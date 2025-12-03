@@ -112,7 +112,8 @@ export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
 // Send booking confirmation to customer
 export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
   console.log(
-    "Sending booking confirmation email (admin & manager & employee)..."
+    "Sending booking confirmation email (admin & manager & employee)...",
+    recipientEmail
   );
   const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
@@ -182,7 +183,7 @@ export function sendBookingConfirmationEmailAdmin(
   subject,
   booking
 ) {
-  console.log("Sending booking confirmation email (admin)...");
+  console.log("Sending booking confirmation email (admin)...", recipientEmail);
   const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
   hierachyServiceList.forEach((s) => {

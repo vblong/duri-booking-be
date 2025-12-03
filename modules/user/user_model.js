@@ -7,6 +7,7 @@ export function defineUser(sequelize) {
       id: {
         type: DataTypes.CHAR(36),
         primaryKey: true,
+        defaultValue: DataTypes.UUIDV4,
       },
       name: DataTypes.STRING,
       address: DataTypes.STRING,

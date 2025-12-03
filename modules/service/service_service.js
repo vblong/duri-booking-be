@@ -89,6 +89,48 @@ export class ServiceService extends BaseService {
     }
   }
 
+  async getAllServicesByStudio(studioId) {
+    try {
+      const serviceCatalogService = diManager.get(
+        SERVICE_TOKEN.SERVICE_CATALOG
+      );
+      const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
+      const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
+      const allServiceCatalogs = await serviceCatalogService.getByStudioId(
+        studioId
+      );
+      const allServiceGroups = (
+        await Promise.all(
+          allServiceCatalogs.map((e) =>
+            serviceGroupService.getByServiceCatalogId(e.id)
+          )
+        )
+      ).flat();
+      const allServices = (
+        await Promise.all(
+          allServiceGroups.map((e) =>
+            this.getByServiceGroupId(e.id, true, false)
+          )
+        )
+      ).flat();
+      const allServiceExtras = (
+        await Promise.all(
+          allServices.map((e) =>
+            serviceExtraService.getByServiceId(e.id, true, false)
+          )
+        )
+      ).flat();
+      return {
+        serviceCatalogs: allServiceCatalogs,
+        serviceGroups: allServiceGroups,
+        services: allServices,
+        serviceExtras: allServiceExtras,
+      };
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   #getServicesByEmployee(
     employeeId,
     allServiceCatalogs,

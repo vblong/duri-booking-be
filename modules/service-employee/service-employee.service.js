@@ -16,9 +16,9 @@ export class ServiceEmployeeService extends BaseService {
       const se = (await model.findAll({ where: { serviceId: serviceId } })).map(
         (e) => e.get({ plain: true })
       );
-      return Promise.resolve(se);
+      return se;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -99,14 +99,14 @@ export class ServiceEmployeeService extends BaseService {
   /**
    *
    * @param {*} actorId : id of employee who is performing this update
-   * @param {*} servicesEmployees: array of
+   * @param {*} changedServices: array of
    * {
    *  employeeId: string,
    *  serviceId: string,
    *  price: number
    *  durationInMinutes: number
    * }
-   * - If price or durationInMInutes = -1 then this is a remove operation
+   * - If price or durationInMinutes = -1 then this is a remove operation
    */
   async multiUpdate(input) {
     try {
@@ -115,14 +115,11 @@ export class ServiceEmployeeService extends BaseService {
         SERVICE_TOKEN.STUDIO_EMPLOYEE
       );
       const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
         studioId
       );
-
       if (!canManage) throw new Error("Prohibited");
-
       // Check if service is belonged to the studio
       for (const se of changedServices) {
         const { serviceId } = se;
@@ -158,7 +155,6 @@ export class ServiceEmployeeService extends BaseService {
           return false;
         })
       );
-
       return true;
     } catch (err) {
       throw new Error(err);

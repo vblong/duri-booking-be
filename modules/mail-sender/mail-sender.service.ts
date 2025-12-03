@@ -89,4 +89,38 @@ export class MailSenderService {
       }
     });
   }
+
+  // Invite to be a studio member
+  sendStudioMemberInvitationEmail(
+    recipient: string[],
+    inviter: string,
+    studioName: string,
+    inviteUrl: string
+  ) {
+    const content = `
+        <p>Hello,</p>
+        <p>&nbsp;</p>
+        <p>${inviter} has invited you to be a member of ${studioName}.</p>
+        <p>Use this link to accept the invitation.</p>
+        <p><a href="${inviteUrl}" target="_blank">${inviteUrl}</a></p>
+        <p>The link is valid for 7 days.</p>
+        <p>If you believe this was a mistake, please ignore this message.</p>
+        <p>&nbsp;</p>
+        <p>_________________________</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: `Welcome to ${studioName}`,
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
 }

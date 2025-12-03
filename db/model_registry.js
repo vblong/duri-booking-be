@@ -19,6 +19,7 @@ import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-work
 import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
+import { defineStudioEmployee2 } from "../src/modules/studio-employee/studio-employee.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -66,8 +67,14 @@ export function registerModels() {
   models["Booking"] = Booking;
   BookingService = defineBookingService(sequelize);
   models["BookingService"] = BookingService;
+  /**
+   * @deprecated
+   * use defineStudioEmployee2 instead
+   */
   StudioEmployee = defineStudioEmployee(sequelize);
   models["StudioEmployee"] = StudioEmployee;
+  // END deprecated
+  // defineStudioEmployee2(sequelize);
   StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
   models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
 

@@ -77,13 +77,22 @@ export class BookingManagementService extends BaseService {
           oldEmployee?.name ?? "Unknown",
           employee?.name ?? "Unknown"
         );
-        sendBookingTeamMemberEditConfirmationToAdmin(
-          [process.env.DURI_ADMIN_EMAIL, employee.email, oldEmployee.email],
-          "Booking changed",
-          booking,
-          oldEmployee?.name ?? "Unknown",
-          employee?.name ?? "Unknown"
-        );
+
+        const emailsToSend = [];
+        if (employee?.email) emailsToSend.push(employee.email);
+        if (oldEmployee.email) emailsToSend.push(oldEmployee.email);
+        if (process.env.DURI_ADMIN_EMAIL)
+          emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
+
+        if (emailsToSend.length) {
+          sendBookingTeamMemberEditConfirmationToAdmin(
+            emailsToSend,
+            "Booking changed",
+            booking,
+            oldEmployee?.name ?? "Unknown",
+            employee?.name ?? "Unknown"
+          );
+        }
       }
 
       return booking;
@@ -254,12 +263,19 @@ export async function create(input) {
         "Thank you for your booking!",
         emailBookingObj
       );
-      sendBookingConfirmationEmailAdmin(
-        [employee?.email, process.env.DURI_ADMIN_EMAIL],
-        employee?.name ?? "Team member",
-        "Có lịch hẹn mới!",
-        emailBookingObj
-      );
+      const emailsToSend = [];
+      if (employee?.email) emailsToSend.push(employee.email);
+      if (process.env.DURI_ADMIN_EMAIL)
+        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
+
+      if (emailsToSend.length) {
+        sendBookingConfirmationEmailAdmin(
+          emailsToSend,
+          employee?.name ?? "Team member",
+          "Có lịch hẹn mới!",
+          emailBookingObj
+        );
+      }
     }
     return true;
   } catch (err) {
@@ -421,7 +437,7 @@ export async function createBooking(input) {
       emailBookingObj
     );
     sendBookingConfirmationEmailAdmin(
-      [employee.email, process.env.DURI_ADMIN_EMAIL],
+      [employee?.email, process.env.DURI_ADMIN_EMAIL],
       employee.name ?? "Team member",
       "Có lịch hẹn mới!",
       emailBookingObj
@@ -513,11 +529,13 @@ export async function cancelBooking(id, sendEmailNotification) {
       employee: employee,
     };
     if (!booking.internal && sendEmailNotification) {
-      sendBookingCancelToAdmin(
-        [process.env.DURI_ADMIN_EMAIL, employee.email],
-        "Booking cancelled",
-        booking
-      );
+      const emailsToSend = [];
+      if (employee?.email) emailsToSend.push(employee.email);
+      if (process.env.DURI_ADMIN_EMAIL)
+        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
+      if (emailsToSend.length) {
+        sendBookingCancelToAdmin(emailsToSend, "Booking cancelled", booking);
+      }
       if (booking.customerEmail) {
         sendBookingCancel(
           [booking.customerEmail],
@@ -591,12 +609,18 @@ export async function bookingEditAdmin(input) {
           bookingNotiObj,
           startTime.toISOString()
         );
-      sendBookingEditConfirmationAdmin(
-        [process.env.DURI_ADMIN_EMAIL, employee.email],
-        "Booking rescheduled",
-        bookingNotiObj,
-        startTime.toISOString()
-      );
+
+      const emailsToSend = [];
+      if (employee?.email) emailsToSend.push(employee.email);
+      if (process.env.DURI_ADMIN_EMAIL)
+        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
+      if (emailsToSend.length)
+        sendBookingEditConfirmationAdmin(
+          emailsToSend,
+          "Booking rescheduled",
+          bookingNotiObj,
+          startTime.toISOString()
+        );
     }
     return updatedBooking;
   } catch (err) {

@@ -90,6 +90,18 @@ export class ServiceExtraEmployeeService extends BaseService {
     }
   }
 
+  /**
+   * @param {*} studioId: id of the studio
+   * @param {*} actorId : id of employee who is performing this update
+   * @param {*} changedServices: array of
+   * {
+   *  employeeId: string,
+   *  serviceId: string,
+   *  price: number
+   *  durationInMinutes: number
+   * }
+   * - If price or durationInMinutes = -1 then this is a remove operation
+   */
   async multiUpdate(input) {
     try {
       const { studioId, actorId, changedServices } = input;

@@ -181,16 +181,54 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
     try {
       const model = this.getModel();
       const shift = await model.findByPk(id);
-      if (!shift) return Promise.reject(new Error("Not found"));
+      if (!shift) throw new Error("Not found");
       const canManage = await this.canManageStudioRelationship(
         shift.studioEmployeeId,
         actor.id
       );
-      if (!canManage) return Promise.reject(new Error("Can't manage studio"));
+      if (!canManage) throw new Error("Can't manage studio");
       await shift.destroy();
-      return Promise.resolve();
+      return true;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
+    }
+  }
+
+  async assignInitialWorkingTime(studioId, relationshipId) {
+    try {
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studio = await studioService.getById(studioId);
+      if (!studio) throw new Error("Error extracting studio");
+      const weekdates = [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+      ];
+      await Promise.all(
+        weekdates
+          .filter((wd) => {
+            const startTime = studio[`${wd}OpeningTime`];
+            const endTime = studio[`${wd}ClosingTime`];
+            return !(startTime === "00:00:00" && endTime === "00:00:00");
+          })
+          .map((wd) => {
+            const startTime = studio[`${wd}OpeningTime`];
+            const endTime = studio[`${wd}ClosingTime`];
+            return this.create({
+              studioEmployeeId: relationshipId,
+              dayOfWeek: wd,
+              startTime,
+              endTime,
+            });
+          })
+      );
+      return true;
+    } catch (err) {
+      throw new Error(err);
     }
   }
 }
