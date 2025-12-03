@@ -146,6 +146,7 @@ export class StudioEmployeeService extends BaseService {
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService.getModel();
       let user;
+      let userEmailExisted = false;
       // If email is provided, check if employee is already assigned
       if (email) {
         user = await userModel.findOne({
@@ -160,6 +161,7 @@ export class StudioEmployeeService extends BaseService {
             "A team member with the provided email is already assigned"
           );
         }
+        userEmailExisted = true;
       } else {
         user = await userModel.create({ name });
       }
@@ -172,13 +174,15 @@ export class StudioEmployeeService extends BaseService {
           user.id,
           TokenType.STUDIO_MEMBER_INVITATION,
           Constants.STUDIO_MEMBER_TOKEN_TTL,
-          { studioId }
+          { studioId, userEmailExisted, inviter: actorFull.id }
         );
         const inviteUrl = `${
           process.env.CLIENT_URL
         }/invitation?token=${encodeURIComponent(
           token
-        )}&email=${encodeURIComponent(email)}`;
+        )}&email=${encodeURIComponent(email)}&pwd=${
+          userEmailExisted === false
+        }`;
         const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
         await mailSenderService.sendStudioMemberInvitationEmail(
           [email],
