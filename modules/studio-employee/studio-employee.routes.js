@@ -181,3 +181,32 @@ router.delete(
     }
   }
 );
+
+// accept invitation
+router.post("/studio-employee/invitation/accept", async (req, res) => {
+  try {
+    const { token, email, password, userId } = req.body;
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    await studioEmployeeService.acceptInvitation(
+      token,
+      userId,
+      email,
+      password
+    );
+    return endpointSuccess(res);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});
+
+// decline invitation
+router.post("/studio-employee/invitation/decline", async (req, res) => {
+  try {
+    const { token, email, userId } = req.body;
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    await studioEmployeeService.declineInvitation(token, userId, email);
+    return endpointSuccess(res);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});

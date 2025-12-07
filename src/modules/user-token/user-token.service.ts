@@ -84,6 +84,28 @@ export class UserTokenService {
     }
   }
 
+  async findToken(userId: string, type: TokenType, token: string) {
+    try {
+      const userTokens = await UserToken.findAll({
+        where: {
+          userId,
+          type,
+          usedAt: null,
+        },
+      });
+      for (const t of userTokens) {
+        const result = await bcrypt.compare(
+          token,
+          t.get({ plain: true }).token
+        );
+        if (result) return t;
+      }
+      return null;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
   async cleanExpiredTokens() {
     try {
       await UserToken.destroy({

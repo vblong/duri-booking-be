@@ -54,6 +54,32 @@ export class UserRoleService {
     }
   }
 
+  async assignByLevel(userId: string, level: number, createdBy: string) {
+    try {
+      const roles = await Role.findAll({
+        where: {
+          level,
+        },
+      });
+
+      await Promise.all(
+        roles.map(async (r) => {
+          const roleAssigned = await UserRole.findOne({
+            where: {
+              roleId: r.id,
+              userId: userId,
+            },
+          });
+          if (roleAssigned) return null;
+          return this.create(userId, r.id, createdBy);
+        })
+      );
+      return true;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
   async getByRoleId(roleId: string) {
     try {
       const error: Error | null = isStringError(roleId, "roleId");

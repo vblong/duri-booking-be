@@ -45,6 +45,7 @@ export class MailSenderService {
         <p>&nbsp;</p>
         <p>If you didn’t create an account, please ignore this message.</p>
         <p>&nbsp;</p>
+        <p>_________________________</p>
         <p>Thank you,</p>
         <p>Duri Booking</p>
         `;
@@ -68,10 +69,10 @@ export class MailSenderService {
       <p>Hi ${name},</p>
         <p>&nbsp;</p>
         <p>Your email address has been successfully verified.</p>
-        <p>You can now access all features of Duri Booking.</p>
         <p>&nbsp;</p>
         <p>If you did not request this, please contact our support team.</p>
         <p>&nbsp;</p>
+        <p>_________________________</p>
         <p>Thank you,</p>
         <p>Duri Booking</p>
         `;
@@ -113,6 +114,66 @@ export class MailSenderService {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
       subject: `Welcome to ${studioName}`,
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
+
+  // Notification of studio member invitation accepted
+  sendStudioMemberInvitationAcceptanceEmail(
+    recipient: string[],
+    inviterName: string,
+    inviteeName: string,
+    studioName: string
+  ) {
+    const content = `
+        <p>Hi ${inviterName},</p>
+        <p>&nbsp;</p>
+        <p><strong>${inviteeName}</strong> has accepted to become a member of <strong>${studioName}</strong>.</p>
+        <p>&nbsp;</p>
+        <p>_________________________</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: `${inviteeName} is now a member of ${studioName}`,
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
+
+  // Notification of studio member invitation declined
+  sendStudioMemberInvitationDeclineEmail(
+    recipient: string[],
+    inviterName: string,
+    inviteeName: string,
+    studioName: string
+  ) {
+    const content = `
+        <p>Hi ${inviterName},</p>
+        <p>&nbsp;</p>
+        <p><strong>${inviteeName}</strong> has <i>declined</i> to become a member of <strong>${studioName}</strong>.</p>
+        <p>&nbsp;</p>
+        <p>_________________________</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: `${inviteeName} has declined membership of ${studioName}`,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {

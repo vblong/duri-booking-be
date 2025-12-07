@@ -6,6 +6,7 @@ import { SERVICE_MODEL_TOKEN, SERVICE_TOKEN } from "../core/service-token.js";
 import { diManager, diManagerV2 } from "../../main.js";
 import { Constants } from "../../consts.js";
 import { TokenType } from "../../src/modules/user-token/user-token.model.js";
+import bcrypt from "bcrypt";
 
 export class StudioEmployeeService extends BaseService {
   async getById(id) {
@@ -164,6 +165,17 @@ export class StudioEmployeeService extends BaseService {
         userEmailExisted = true;
       } else {
         user = await userModel.create({ name });
+        const userRoleService = await diManagerV2.get(SERVICE_TOKEN.USER_ROLE);
+        await userRoleService.assignByLevel(
+          user.id,
+          Constants.ROLE_MANAGER_LEVEL,
+          actor.id
+        );
+        await userRoleService.assignByLevel(
+          user.id,
+          Constants.ROLE_CUSTOMER_LEVEL,
+          actor.id
+        );
       }
 
       // Send invitation email
@@ -174,7 +186,15 @@ export class StudioEmployeeService extends BaseService {
           user.id,
           TokenType.STUDIO_MEMBER_INVITATION,
           Constants.STUDIO_MEMBER_TOKEN_TTL,
-          { studioId, userEmailExisted, inviter: actorFull.id }
+          {
+            studioId,
+            userEmailExisted,
+            inviter: actorFull.id,
+            alias,
+            description,
+            assignAllWorkingTimes,
+            assignAllServices,
+          }
         );
         const inviteUrl = `${
           process.env.CLIENT_URL
@@ -182,7 +202,7 @@ export class StudioEmployeeService extends BaseService {
           token
         )}&email=${encodeURIComponent(email)}&pwd=${
           userEmailExisted === false
-        }`;
+        }&uId=${user.id}`;
         const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
         await mailSenderService.sendStudioMemberInvitationEmail(
           [email],
@@ -192,12 +212,10 @@ export class StudioEmployeeService extends BaseService {
         );
       }
 
-      const seWorkingTimeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
-      );
-
       // Create the relationship
       let relationship = {};
+      if (userEmailExisted) return { relationship, userEmailExisted };
+
       relationship = await this.insertEmployee(
         user.id,
         studioId,
@@ -207,6 +225,10 @@ export class StudioEmployeeService extends BaseService {
 
       // Assign working time initially
       if (assignAllWorkingTimes) {
+        const seWorkingTimeService = diManager.get(
+          SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+        );
+
         await seWorkingTimeService.assignInitialWorkingTime(
           studioId,
           relationship.id
@@ -387,6 +409,210 @@ export class StudioEmployeeService extends BaseService {
       }
 
       throw new Error(`Can't change role to ${role}`);
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async acceptInvitation(token, userId, email, password) {
+    try {
+      const error =
+        isStringError(token, "token") ||
+        isStringError(userId, "userId") ||
+        isStringError(email, "email");
+      if (error) throw new Error(error);
+
+      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userToken = await userTokenService.findToken(
+        userId,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        token
+      );
+
+      if (!userToken) throw new Error("Invitation not found");
+      // Check if there is an account associated with the email
+      const {
+        studioId,
+        inviter,
+        assignAllServices,
+        assignAllWorkingTimes,
+        alias,
+        description,
+      } = JSON.parse(userToken.metadata);
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      let user = await userModel.findOne({ where: { email } });
+
+      if (!user && isStringError(password))
+        throw new Error("Password required");
+
+      // Verify the token
+      const verificationResult = await userTokenService.verify(
+        userId,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        token
+      );
+      if (!verificationResult) throw new Error("Token verification failed");
+
+      /**
+       * DONE VALIDATION - START ASSIGNING THE ACCOUNT
+       */
+      const userRoleService = await diManagerV2.get(SERVICE_TOKEN.USER_ROLE);
+
+      // Case 2.2.2.1: If account is already existed
+      if (user) {
+        // Create the relationship
+        const relationship = await this.insertEmployee(
+          user.id,
+          studioId,
+          alias ?? "",
+          description ?? ""
+        );
+        // Assign working time initially
+        if (assignAllWorkingTimes) {
+          const seWorkingTimeService = diManager.get(
+            SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+          );
+          await seWorkingTimeService.assignInitialWorkingTime(
+            studioId,
+            relationship.id
+          );
+        }
+        // Assign service & extras initially
+        if (assignAllServices) {
+          const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+          const serviceEmployeeService = diManager.get(
+            SERVICE_TOKEN.SERVICE_EMPLOYEE
+          );
+          const serviceExtraEmployeeService = diManager.get(
+            SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+          );
+          const { services, serviceExtras } =
+            await serviceService.getAllServicesByStudio(studioId);
+          let changedServices = [];
+          for (const s of services) {
+            changedServices.push({
+              employeeId: user.id,
+              serviceId: s.id,
+              durationInMinutes: s.durationInMinutes,
+              price: s.price,
+            });
+          }
+          await serviceEmployeeService.multiUpdate({
+            studioId,
+            changedServices,
+            actorId: inviter,
+          });
+          changedServices = [];
+          for (const se of serviceExtras) {
+            changedServices.push({
+              employeeId: user.id,
+              serviceExtraId: se.id,
+              durationInMinutes: se.durationInMinutes,
+              price: se.price,
+            });
+          }
+          await serviceExtraEmployeeService.multiUpdate({
+            studioId,
+            changedServices,
+            actorId: inviter,
+          });
+        }
+      }
+
+      // Case 2.1.1: If no user is found with this account
+      // then convert the placeholder account with this account
+      if (!user) {
+        user = await userModel.findByPk(userId);
+        if (!user)
+          throw new Error("Error can't find the created placeholder account");
+        // Set the email to the placeholder account
+        user.email = email;
+      }
+      // Verify the email
+      user.emailVerified = true;
+      await user.save();
+      const passwordHashed = await bcrypt.hash(password, 10);
+      await userService.updatePassword(userId, passwordHashed);
+      // Set account role to manager & customer (if needed)
+      await userRoleService.assignByLevel(
+        userId,
+        Constants.ROLE_MANAGER_LEVEL,
+        inviter
+      );
+      await userRoleService.assignByLevel(
+        userId,
+        Constants.ROLE_CUSTOMER_LEVEL,
+        inviter
+      );
+
+      // Notify inviter that the user has accepted the invitation
+      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      const inviterUser = await userModel.findByPk(inviter);
+      if (inviterUser.email) {
+        const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
+        const studio = await studioModel.findByPk(studioId);
+        await mailSenderService.sendStudioMemberInvitationAcceptanceEmail(
+          [inviterUser.email],
+          inviterUser?.name ?? "",
+          user?.name,
+          studio?.name
+        );
+      }
+
+      return true;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async declineInvitation(token, userId, email) {
+    try {
+      const error =
+        isStringError(token, "token") ||
+        isStringError(userId, "userId") ||
+        isStringError(email, "email");
+      if (error) throw new Error(error);
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      const user = await userModel.findByPk(userId);
+      if (!user) throw new Error("Error user not found");
+
+      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userToken = await userTokenService.findToken(
+        userId,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        token
+      );
+
+      if (!userToken) throw new Error("Invitation not found");
+
+      // Extract metadata
+      const { studioId, inviter } = JSON.parse(userToken.metadata);
+
+      // Verify the token
+      const verificationResult = await userTokenService.verify(
+        userId,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        token
+      );
+      if (!verificationResult) throw new Error("Token verification failed");
+
+      // Notify inviter that the user has declined the invitation
+      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      const inviterUser = await userModel.findByPk(inviter);
+      if (inviterUser.email) {
+        const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
+        const studio = await studioModel.findByPk(studioId);
+        await mailSenderService.sendStudioMemberInvitationDeclineEmail(
+          [inviterUser.email],
+          inviterUser?.name ?? "",
+          user?.name ?? "Unknown user",
+          studio?.name ?? "Unknown studio"
+        );
+      }
     } catch (err) {
       throw new Error(err);
     }
