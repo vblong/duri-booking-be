@@ -527,14 +527,18 @@ export class StudioEmployeeService extends BaseService {
         user = await userModel.findByPk(userId);
         if (!user)
           throw new Error("Error can't find the created placeholder account");
+
+        // Update password
+        const passwordHashed = await bcrypt.hash(password, 10);
+        await userService.updatePassword(userId, passwordHashed);
+
         // Set the email to the placeholder account
         user.email = email;
       }
       // Verify the email
       user.emailVerified = true;
       await user.save();
-      const passwordHashed = await bcrypt.hash(password, 10);
-      await userService.updatePassword(userId, passwordHashed);
+
       // Set account role to manager & customer (if needed)
       await userRoleService.assignByLevel(
         userId,
@@ -613,6 +617,57 @@ export class StudioEmployeeService extends BaseService {
           studio?.name ?? "Unknown studio"
         );
       }
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async emailExisted(email) {
+    try {
+      if (!email) throw new Error("Email required");
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService?.getModel();
+      const user = await userModel.findOne({ where: { email } });
+      return !!user;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async parseInvitation(token, userId, email) {
+    try {
+      const userToken = await this.getInvitation(token, userId);
+      if (!userToken) throw new Error("Invitation not found");
+      // Extract metadata
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      const { studioId, inviter } = JSON.parse(userToken.metadata);
+
+      const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
+      const studio = await studioModel.findByPk(studioId);
+      const inviterUser = await userModel.findByPk(inviter);
+
+      const inviteeUser = await userModel.findOne({ where: { email } });
+      return {
+        inviter: inviterUser.name,
+        studio: studio.name,
+        userExisted: !!inviteeUser,
+      };
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getInvitation(token, userId) {
+    try {
+      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userToken = await userTokenService.findToken(
+        userId,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        token
+      );
+      if (!userToken) return null;
+      return userToken;
     } catch (err) {
       throw new Error(err);
     }

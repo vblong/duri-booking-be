@@ -210,3 +210,38 @@ router.post("/studio-employee/invitation/decline", async (req, res) => {
     return endpointError(res, err);
   }
 });
+
+// email existed
+router.post(
+  "/studio-employee/email/existed",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { email } = req.body;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const result = await studioEmployeeService.emailExisted(email);
+      return res.json(result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);
+
+// get inivitation
+router.post("/studio-employee/invitation/get", async (req, res) => {
+  try {
+    const { token, userId, email } = req.body;
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const result = await studioEmployeeService.parseInvitation(
+      token,
+      userId,
+      email
+    );
+    return res.json(result);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});
