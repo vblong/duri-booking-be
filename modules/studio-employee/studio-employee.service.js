@@ -373,10 +373,12 @@ export class StudioEmployeeService extends BaseService {
           employeeId: employeeId,
         },
       });
+
+      const roleIsChanged = relationshipToUpdate?.role !== role;
       if (!relationshipToUpdate) throw new Error("Not found");
 
       // Remove "owner" role is not possible
-      if (relationshipToUpdate.role === "owner")
+      if (relationshipToUpdate.role === "owner" && roleIsChanged)
         throw new Error("Can't change owner");
 
       // Change role to employee
@@ -399,7 +401,7 @@ export class StudioEmployeeService extends BaseService {
             employeeId: actorId,
           },
         });
-        if (actorRelationship.role !== "owner")
+        if (actorRelationship.role !== "owner" && roleIsChanged)
           throw new Error("Only owner can promote manager");
         relationshipToUpdate.role = "manager";
         relationshipToUpdate.alias = alias ?? "";
