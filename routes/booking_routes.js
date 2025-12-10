@@ -191,6 +191,7 @@ router.post("/getBookingById", async (req, res) => {
     let allServices = [];
     let allServiceExtras = [];
     let employee = null;
+    let studioEmployee = null;
     [mapBookingServices] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
       [bookingId]
@@ -223,8 +224,20 @@ router.post("/getBookingById", async (req, res) => {
     }
     if (bookings.length) {
       const userService = diManager.get(SERVICE_TOKEN.USER);
+      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+
       const booking = bookings[0];
       employee = await userService.getUserById(booking.employeeId);
+      const studio = await bookingTypeService.getStudioByBookingType(
+        booking?.bookingTypeId
+      );
+      studioEmployee = await studioEmployeeService.getByStudioEmployee(
+        studio.id,
+        employee.id
+      );
     }
 
     // se & see
@@ -271,17 +284,17 @@ router.post("/getBookingById", async (req, res) => {
           durationInMinutes:
             seeMap[see.id]?.durationInMinutes ?? see.durationInMinutes,
         }));
-      const serviceGroupIdsOfBooking = servicesOfBooking.map(
-        (sob) => sob.serviceGroupId
+      const serviceGroupIdsOfBooking = new Set(
+        servicesOfBooking.map((sob) => sob.serviceGroupId)
       );
       const serviceGroupsOfBooking = allServiceGroups.filter((sg) =>
-        serviceGroupIdsOfBooking.includes(sg.id)
+        serviceGroupIdsOfBooking.has(sg.id)
       );
-      const serviceCatalogIdsOfBooking = serviceGroupsOfBooking.map(
-        (sg) => sg.serviceCatalogId
+      const serviceCatalogIdsOfBooking = new Set(
+        serviceGroupsOfBooking.map((sg) => sg.serviceCatalogId)
       );
       let serviceCatalogsOfBooking = allServiceCatalogs.filter((sc) =>
-        serviceCatalogIdsOfBooking.includes(sc.id)
+        serviceCatalogIdsOfBooking.has(sc.id)
       );
       // reconstructing
       serviceCatalogsOfBooking = serviceCatalogsOfBooking.map((sc) => {
@@ -313,7 +326,10 @@ router.post("/getBookingById", async (req, res) => {
       return {
         ...booking,
         serviceCatalogs: serviceCatalogsOfBooking,
-        employee: employee,
+        employee: {
+          ...employee,
+          relationship: studioEmployee,
+        },
       };
     });
     res.status(200).json(bookings);
