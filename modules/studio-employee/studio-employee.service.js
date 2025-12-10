@@ -410,6 +410,13 @@ export class StudioEmployeeService extends BaseService {
         return relationshipToUpdate;
       }
 
+      // NOT Change role to owner
+      if (role === "owner" && !roleIsChanged) {
+        relationshipToUpdate.alias = alias ?? "";
+        relationshipToUpdate.description = description ?? "";
+        await relationshipToUpdate.save();
+        return relationshipToUpdate;
+      }
       throw new Error(`Can't change role to ${role}`);
     } catch (err) {
       throw new Error(err);
