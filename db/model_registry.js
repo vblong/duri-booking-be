@@ -20,6 +20,7 @@ import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
 import { defineStudioEmployee2 } from "../src/modules/studio-employee/studio-employee.model.js";
+import { defineStudioSetting } from "../src/modules/studio-settings/studio-settings.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -49,6 +50,7 @@ export function registerModels() {
   models["UserToken"] = UserToken;
   Studio = defineStudio(sequelize);
   models["Studio"] = Studio;
+  defineStudioSetting(sequelize);
   ServiceCatalog = defineServiceCatalog(sequelize);
   models["ServiceCatalog"] = ServiceCatalog;
   ServiceGroup = defineServiceGroup(sequelize);

@@ -1,6 +1,7 @@
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import { RoleService } from "../../role/role.service.js";
+import { StudioSettingsService } from "../../studio-settings/studio-settings.service.js";
 import { UserRoleService } from "../../user-role/user-role.service.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
 
@@ -18,6 +19,7 @@ export class DependencyManagerV2 {
     this.register(SERVICE_TOKEN.USER_TOKEN, UserTokenService);
     this.register(SERVICE_TOKEN.USER_ROLE, UserRoleService);
     this.register(SERVICE_TOKEN.MAIL_SENDER, MailSenderService);
+    this.register(SERVICE_TOKEN.STUDIO_SETTING, StudioSettingsService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {
