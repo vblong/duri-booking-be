@@ -63,6 +63,9 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
         By: <strong>${employeeName}</strong>
       </li>
     </ul>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${
+      booking.generatedBookingId
+    }" target="_blank">here</a> to view.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
     <p>Blutenburgstraße 17</p>
