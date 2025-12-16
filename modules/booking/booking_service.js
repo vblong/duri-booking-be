@@ -55,17 +55,34 @@ export class BookingManagementService extends BaseService {
       const booking = await model.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
+      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const studio = await bookingTypeService.getStudioByBookingType(
+        booking.bookingTypeId
+      );
+
+      if (!studio) throw new Error("Studio not found");
+
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE
       );
-      const relationships = await studioEmployeeService.getByEmployeeId(
-        employeeId
-      );
-      if (relationships.length !== 1) throw new Error("Employee not found");
+      const newEmployeeRelationship =
+        await studioEmployeeService.getByStudioEmployee(studio.id, employeeId);
+      if (!newEmployeeRelationship) throw new Error("Employee not found");
+
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const oldEmployee = await userService.getUserById(booking.employeeId);
       const employee = await userService.getUserById(employeeId);
       if (!employee) throw new Error("Employee not existed");
+
+      const oldEmployeeRelationship =
+        await studioEmployeeService.getByStudioEmployee(
+          studio.id,
+          oldEmployee.id
+        );
+
+      const oldEmployeeName =
+        oldEmployeeRelationship?.alias ?? oldEmployee?.name;
+      const newEmployeeName = newEmployeeRelationship?.alias ?? employee;
 
       booking.employeeId = employeeId;
       await booking.save();
@@ -74,8 +91,8 @@ export class BookingManagementService extends BaseService {
           [booking.customerEmail],
           "Booking changed",
           booking,
-          oldEmployee?.name ?? "Unknown",
-          employee?.name ?? "Unknown"
+          oldEmployeeName ?? "Unknown",
+          newEmployeeName ?? "Unknown"
         );
 
         const emailsToSend = [];
@@ -89,8 +106,8 @@ export class BookingManagementService extends BaseService {
             emailsToSend,
             "Booking changed",
             booking,
-            oldEmployee?.name ?? "Unknown",
-            employee?.name ?? "Unknown"
+            oldEmployeeName ?? "Unknown",
+            newEmployeeName ?? "Unknown"
           );
         }
       }
@@ -218,6 +235,12 @@ export async function create(input) {
     }
     const generatedBookingId = uuidv4();
 
+    // Get studio
+    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const studio = await bookingTypeService.getStudioByBookingType(
+      bookingTypeId
+    );
+
     /*
      *  VALIDATION DONE
      */
@@ -257,6 +280,7 @@ export async function create(input) {
         employeeId,
         employee,
         dynamicEmployee: false,
+        studio,
       };
       sendBookingConfirmationEmail(
         email,
@@ -430,6 +454,7 @@ export async function createBooking(input) {
       employeeId,
       employee,
       dynamicEmployee,
+      studio,
     };
     sendBookingConfirmationEmail(
       email,
@@ -521,12 +546,18 @@ export async function cancelBooking(id, sendEmailNotification) {
     const employee = await User.findByPk(booking.employeeId);
     if (!employee) throw new Error("Can't find employee");
 
+    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const studio = await bookingTypeService.getStudioByBookingType(
+      booking.bookingTypeId
+    );
+
     booking.status = "cancel";
     await booking.save();
 
     booking = {
       ...booking.get({ plain: true }),
-      employee: employee,
+      employee,
+      studio,
     };
     if (!booking.internal && sendEmailNotification) {
       const emailsToSend = [];
@@ -560,7 +591,7 @@ export async function bookingEditAdmin(input) {
         "bookingDurationInMinutes"
       ) ||
       isBooleanError(input.sendNotification, "sendNotification");
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw new Error(error);
     const booking = await Booking.findByPk(input.id);
     const formatMySQLDate = (mysqlDate) => {
       const date = new Date(mysqlDate); // Sequelize gives '2025-09-03T08:15:00.000Z'
@@ -577,7 +608,12 @@ export async function bookingEditAdmin(input) {
     };
     const oldBookingTime = formatMySQLDate(booking.bookingTime);
 
-    if (!booking) return Promise.reject(new Error("Not found"));
+    if (!booking) throw new Error("Not found");
+
+    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const studio = await bookingTypeService.getStudioByBookingType(
+      booking.bookingTypeId
+    );
 
     const employee = await User.findByPk(employeeId ?? booking.employeeId);
     const bookingTime = input.bookingTime;
@@ -601,6 +637,7 @@ export async function bookingEditAdmin(input) {
         totalPrice: "",
         bookingTime: oldBookingTime,
         employee: employee.get({ plain: true }),
+        studio: studio.get({ plain: true }),
       };
       if (booking?.customerEmail)
         sendBookingEditConfirmation(

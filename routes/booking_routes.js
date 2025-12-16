@@ -606,6 +606,11 @@ router.post("/booking-edit/:id", async (req, res) => {
     const employeeId = bookings[0]?.employeeId;
     if (!employeeId) return endpointBadRequest(res, "Can't find team member");
 
+    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const studio = await bookingTypeService.getStudioByBookingType(
+      bookings[0].bookingTypeId
+    );
+
     // Check for conflicts
     let [existingBookings] = await pool.execute(
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ? and status = 'open' AND employeeId = ?",
@@ -644,6 +649,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       ...bookings[0],
       totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
       employee: employees?.[0] ?? {},
+      studio: studio.get({ plain: true }),
     };
     const newStartTime = new Date(`${bookingTime}Z`);
     const newEndTime = new Date(newStartTime);

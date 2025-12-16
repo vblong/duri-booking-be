@@ -2,6 +2,8 @@ import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
 import { formatMinutes } from "./date_helper.js";
 import dayjs from "dayjs";
+import { diManager } from "../main.js";
+import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 
 export const DAYJS_DE = "DD.MM.YYYY HH:mm";
 
@@ -37,7 +39,13 @@ export function sendMail(recipientEmail, subject, content) {
 // Send booking cancellation
 // //////////////////////////////////////////////
 // Booking cancel confirmation to customer
-export function sendBookingCancel(recipientEmail, subject, booking) {
+export async function sendBookingCancel(recipientEmail, subject, booking) {
+  let employeeName = await getEmployeeNameAlias(
+    booking?.studio?.id ?? "",
+    booking?.employee?.id ?? ""
+  );
+  if (!employeeName) employeeName = booking?.employee?.name;
+  if (!employeeName) employeeName = "Unknown";
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -52,7 +60,7 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
       }</strong>
       </li>
       <li>
-        By: <strong>${booking?.employee?.name ?? ""}</strong>
+        By: <strong>${employeeName}</strong>
       </li>
     </ul>
     <p>&nbsp;</p>
@@ -73,7 +81,18 @@ export function sendBookingCancel(recipientEmail, subject, booking) {
 }
 
 // Booking cancel confirmation to admin & manager
-export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
+export async function sendBookingCancelToAdmin(
+  recipientEmail,
+  subject,
+  booking
+) {
+  let employeeName = await getEmployeeNameAlias(
+    booking?.studio?.id ?? "",
+    booking?.employee?.id ?? ""
+  );
+  if (!employeeName) employeeName = booking?.employee?.name;
+  if (!employeeName) employeeName = "Unknown";
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -88,9 +107,7 @@ export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
           booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
         } </strong></li>
         <li>Thanh toán: tiền mặt</li>
-        <li>Nhân viên: <strong>${booking.employee.name} (${
-      booking.employee.email
-    })</strong></li>
+        <li>Nhân viên: <strong>${employeeName}</strong></li>
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>
     <p>_________________________</p>
@@ -110,53 +127,66 @@ export function sendBookingCancelToAdmin(recipientEmail, subject, booking) {
 // Send booking confirmation
 // //////////////////////////////////////////////
 // Send booking confirmation to customer
-export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
-  console.log(
-    "Sending booking confirmation email (admin & manager & employee)...",
-    recipientEmail
-  );
-  const hierachyServiceList = booking?.services ?? [];
-  let serviceListMailContent = `<ul>`;
-  hierachyServiceList.forEach((s) => {
-    serviceListMailContent += `<li>${s.name}</li>`;
-    if (s.serviceExtras.length) {
-      serviceListMailContent += `<ul>`;
-      s.serviceExtras.forEach((se) => {
-        serviceListMailContent += `<li>${se.name}</li>`;
-      });
-      serviceListMailContent += `</ul>`;
-    }
-  });
-  serviceListMailContent += `</ul>`;
-  // Email options
-  let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
-  if (booking.startTimeParse)
-    emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
-      DAYJS_DE
+export async function sendBookingConfirmationEmail(
+  recipientEmail,
+  subject,
+  booking
+) {
+  try {
+    console.log(
+      "Sending booking confirmation email (admin & manager & employee)...",
+      recipientEmail
     );
 
-  const mailOptions = {
-    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
-    to: recipientEmail,
-    subject: subject,
-    html: `    
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id
+    );
+    if (!employeeName) employeeName = booking?.employee?.name;
+    if (!employeeName) employeeName = "Unknown";
+
+    const hierachyServiceList = booking?.services ?? [];
+    let serviceListMailContent = `<ul>`;
+    hierachyServiceList.forEach((s) => {
+      serviceListMailContent += `<li>${s.name}</li>`;
+      if (s.serviceExtras.length) {
+        serviceListMailContent += `<ul>`;
+        s.serviceExtras.forEach((se) => {
+          serviceListMailContent += `<li>${se.name}</li>`;
+        });
+        serviceListMailContent += `</ul>`;
+      }
+    });
+    serviceListMailContent += `</ul>`;
+    // Email options
+    let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
+    if (booking.startTimeParse)
+      emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+        DAYJS_DE
+      );
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipientEmail,
+      subject: subject,
+      html: `    
     <p>Dear ${booking.name},</p>
     <p>&nbsp;</p>
     <p>your booking has been confirmed.</p>
     <ul>
         <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
-        <li>By: <strong>${booking?.employee.name ?? ""}</strong></li>
+        <li>By: <strong>${employeeName}</strong></li>
         <li>Price: <strong>${booking.totalPrice} ${
-      Constants.EURO_SYMBOL
-    }</strong></li>
+        Constants.EURO_SYMBOL
+      }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
     </ul>
     <p>&nbsp;</p>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-      booking.generatedBookingId
-    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+        booking.generatedBookingId
+      }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -166,24 +196,34 @@ export function sendBookingConfirmationEmail(recipientEmail, subject, booking) {
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
     `,
-  };
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      console.log("Error:", error);
-    } else {
-      console.log(`Email sent to ${recipientEmail}:`, info.response);
-    }
-  });
+    };
+    transporter.sendMail(mailOptions, (error, info) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${recipientEmail}:`, info.response);
+      }
+    });
+  } catch (err) {
+    throw new Error(err);
+  }
 }
 
 // Send booking confirmation to admin & manager
-export function sendBookingConfirmationEmailAdmin(
+export async function sendBookingConfirmationEmailAdmin(
   recipientEmail,
   recipientName,
   subject,
   booking
 ) {
   console.log("Sending booking confirmation email (admin)...", recipientEmail);
+  let employeeName = await getEmployeeNameAlias(
+    booking?.studio?.id,
+    booking?.employee?.id
+  );
+  if (!employeeName) employeeName = booking?.employee?.name;
+  if (!employeeName) employeeName = "Unknown";
+
   const hierachyServiceList = booking?.services ?? [];
   let serviceListMailContent = `<ul>`;
   hierachyServiceList.forEach((s) => {
@@ -210,7 +250,7 @@ export function sendBookingConfirmationEmailAdmin(
     subject: subject,
     // text: content,
     html: `
-    <p>Chào ${recipientName},</p>
+    <p>Chào ${employeeName},</p>
     <p>&nbsp;</p>
     <p>Có một lịch hẹn mới.</p>
     <ul>
@@ -250,12 +290,19 @@ export function sendBookingConfirmationEmailAdmin(
 // Send booking reschedule confirmation
 // //////////////////////////////////////////////
 // Send booking reschedule confirmation to customer
-export function sendBookingEditConfirmation(
+export async function sendBookingEditConfirmation(
   recipientEmail,
   subject,
   booking,
   newTime
 ) {
+  let employeeName = await getEmployeeNameAlias(
+    booking?.studio?.id,
+    booking?.employee?.id
+  );
+  if (!employeeName) employeeName = booking?.employee?.name;
+  if (!employeeName) employeeName = "Unknown";
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -270,7 +317,7 @@ export function sendBookingEditConfirmation(
           booking.bookingDurationInMinutes
         )}</strong>
         <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
-        <li>By: <strong>${booking?.employee?.name ?? ""}</strong></li>
+        <li>By: <strong>${employeeName}</strong></li>
     </ul>
     <p>&nbsp;</p>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
@@ -294,18 +341,25 @@ export function sendBookingEditConfirmation(
   });
 }
 // Send booking reschedule confirmation to admin & manager
-export function sendBookingEditConfirmationAdmin(
+export async function sendBookingEditConfirmationAdmin(
   recipientEmail,
   subject,
   booking,
   newTime
 ) {
+  let employeeName = await getEmployeeNameAlias(
+    booking?.studio?.id,
+    booking?.employee?.id
+  );
+  if (!employeeName) employeeName = booking?.employee?.name;
+  if (!employeeName) employeeName = "Unknown";
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
-    <p>Chào ${booking?.employee?.name ?? "Team member"},</p>
+    <p>Chào ${employeeName},</p>
     <p>&nbsp;</p>
     <p>Có lịch hẹn đã đổi giờ:</p>
     <ul>
@@ -434,4 +488,17 @@ export function strToEmailTime(input) {
 
   const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
   return formattedDate;
+}
+
+export async function getEmployeeNameAlias(studioId, employeeId) {
+  try {
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const relationship = await studioEmployeeService.getByStudioEmployee(
+      studioId,
+      employeeId
+    );
+    return relationship?.alias ?? null;
+  } catch (err) {
+    throw new Error(err);
+  }
 }
