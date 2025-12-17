@@ -5,6 +5,7 @@ import {
 } from "../../helper/authentication.js";
 import {
   endpointBadRequest,
+  endpointBoolean,
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
@@ -245,3 +246,27 @@ router.post("/studio-employee/invitation/get", async (req, res) => {
     return endpointError(res, err);
   }
 });
+
+// link email to an existing employee
+router.post(
+  "/studio-employee/link-email",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const { relationshipId, email } = req.body;
+      const actor = req.user;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE
+      );
+      const result = await studioEmployeeService.linkEmail(
+        relationshipId,
+        email,
+        actor
+      );
+      return endpointBoolean(res, !!result);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  }
+);

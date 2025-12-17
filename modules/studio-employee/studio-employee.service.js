@@ -194,6 +194,7 @@ export class StudioEmployeeService extends BaseService {
             description,
             assignAllWorkingTimes,
             assignAllServices,
+            link: false,
           }
         );
         const inviteUrl = `${
@@ -677,6 +678,68 @@ export class StudioEmployeeService extends BaseService {
       );
       if (!userToken) return null;
       return userToken;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async linkEmail(relationshipId, email, actor) {
+    try {
+      const relationship = await this.getById(relationshipId);
+      if (!relationship) throw new Error("Relationship not found");
+
+      const canManage = await this.canManageStudio(
+        actor.id,
+        relationship.studioId
+      );
+      if (!canManage) throw new Error("Prohibited");
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      const user = await userModel.findOne({
+        where: { email },
+      });
+      if (user) throw new Error("Email existed");
+
+      const employeeUser = await userModel.findByPk(relationship.employeeId);
+      if (!employeeUser) throw new Error("Team member user not found");
+      if (employeeUser.email)
+        throw new Error("Team member already linked with an email");
+
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studio = await studioService.getById(relationship.studioId);
+
+      // Send invitation email
+      const actorFull = await userModel.findOne({ where: { id: actor.id } });
+      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const token = await userTokenService.create(
+        employeeUser.id,
+        TokenType.STUDIO_MEMBER_INVITATION,
+        Constants.STUDIO_MEMBER_TOKEN_TTL,
+        {
+          studioId: studio.id,
+          userEmailExisted: false,
+          inviter: actorFull.id,
+          alias: relationship.alias,
+          description: relationship.description,
+          assignAllWorkingTimes: false,
+          assignAllServices: false,
+          link: true,
+        }
+      );
+      const inviteUrl = `${
+        process.env.CLIENT_URL
+      }/invitation?token=${encodeURIComponent(
+        token
+      )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
+      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      await mailSenderService.sendStudioMemberInvitationEmail(
+        [email],
+        actorFull.name,
+        studio.name,
+        inviteUrl
+      );
+      return true;
     } catch (err) {
       throw new Error(err);
     }

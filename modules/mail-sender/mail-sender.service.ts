@@ -101,11 +101,11 @@ export class MailSenderService {
     const content = `
         <p>Hello,</p>
         <p>&nbsp;</p>
-        <p>${inviter} has invited you to be a member of <strong>${studioName}</strong>.</p>
+        <p><strong>${inviter}</strong> has invited you to be a member of <strong>${studioName}</strong>.</p>
         <p>Use this link to accept the invitation.</p>
         <p><a href="${inviteUrl}" target="_blank">${inviteUrl}</a></p>
         <p>The link is valid for 7 days.</p>
-        <p>If you believe this was a mistake, please ignore this message.</p>
+        <p>If you believe this is a mistake, please ignore this message.</p>
         <p>&nbsp;</p>
         <p>_________________________</p>
         <p>Duri Booking</p>
