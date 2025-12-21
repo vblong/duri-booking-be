@@ -1,7 +1,12 @@
 import express from "express";
 import { Op } from "sequelize";
 import { pool } from "../db/db.js";
-import { Service, ServiceExtra, Studio } from "../db/model_registry.js";
+import {
+  Booking,
+  Service,
+  ServiceExtra,
+  Studio,
+} from "../db/model_registry.js";
 import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
 import {
   endpointBadRequest,
@@ -25,6 +30,7 @@ import {
 } from "../modules/booking/booking_service.js";
 import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { DBString2Date } from "../helper/date_helper.js";
 
 export const router = express.Router();
 
@@ -650,6 +656,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
       employee: employees?.[0] ?? {},
       studio: studio.get({ plain: true }),
+      version: (bookings[0]?.version ?? 0) + 1,
     };
     const newStartTime = new Date(`${bookingTime}Z`);
     const newEndTime = new Date(newStartTime);
@@ -657,13 +664,39 @@ router.post("/booking-edit/:id", async (req, res) => {
       newEndTime.getUTCMinutes() + booking.bookingDurationInMinutes
     );
     await pool.execute(
-      "UPDATE booking SET bookingTime = ?, bookingEndTime = ? WHERE id = ?",
-      [bookingTime, newEndTime.toISOString().slice(0, 19).replace("T", " "), id]
+      "UPDATE booking SET bookingTime = ?, bookingEndTime = ?, version = ? WHERE id = ?",
+      [
+        bookingTime,
+        newEndTime.toISOString().slice(0, 19).replace("T", " "),
+        id,
+        (booking[0]?.version ?? 0) + 1,
+      ]
+    );
+
+    // TODO Test and use sequelize model instead of raw query
+    // await Booking.update(
+    //   {
+    //     bookingTime,
+    //     bookingEndTime: newEndTime.toISOString().slice(0, 19).replace("T", " "),
+    //     version: (booking[0]?.version ?? 0) + 1,
+    //   },
+    //   {
+    //     where: { id: id },
+    //   }
+    // );
+    const startTimeICS = DBString2Date(bookingTime);
+    const endTimeICS = new Date(startTimeICS);
+    endTimeICS.setUTCMinutes(
+      endTimeICS.getUTCMinutes() + booking?.bookingDurationInMinutes
     );
     sendBookingEditConfirmation(
       [booking.customerEmail],
       "Booking rescheduled",
-      booking,
+      {
+        ...booking,
+        startTime: startTimeICS,
+        endTime: endTimeICS,
+      },
       startTime.toISOString()
     );
     sendBookingEditConfirmationAdmin(

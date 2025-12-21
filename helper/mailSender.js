@@ -4,6 +4,7 @@ import { formatMinutes } from "./date_helper.js";
 import dayjs from "dayjs";
 import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { createEvent as icsCreateEvent } from "ics";
 
 export const DAYJS_DE = "DD.MM.YYYY HH:mm";
 
@@ -15,6 +16,75 @@ export const transporter = nodemailer.createTransport({
     pass: process.env.GMAIL_APPPASSWORD, // Use an App Password if 2FA is enabled
   },
 });
+
+function getICSDateArr(date) {
+  if (typeof date === "string") date = new Date(date);
+
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth() + 1;
+  const day = date.getUTCDate();
+  const hour = date.getHours();
+  const min = date.getUTCMinutes();
+  return [year, month, day, hour, min];
+}
+
+function getICSDescription(booking) {
+  let serviceText = "";
+  for (const s of booking?.services ?? []) {
+    serviceText += `\t- ${s.name}\n`;
+    for (const se of s.serviceExtras) {
+      serviceText += `\t\t+ ${se.name}\n`;
+    }
+  }
+  return `
+    Price: ${booking?.totalPrice} ${Constants.EURO_SYMBOL}\n
+    Duration: ${formatMinutes(
+      booking?.totalDuration || booking?.bookingDurationInMinutes
+    )}\n
+    By: ${booking?.employee?.name}\n
+    Services:\n
+    ${serviceText}
+  `;
+}
+
+export function createICSBookingEvent(booking, type) {
+  // SAMPLE ICS Structure
+  const studio = booking?.studio;
+  const location = `${studio?.street} ${studio?.streetNumber}, ${studio?.postalCode} ${studio?.city}`;
+  let event = {
+    start: getICSDateArr(booking?.startTime || booking?.bookingTime),
+    end: getICSDateArr(booking?.endTime || booking?.bookingEndTime),
+    title: `Booking at ${studio?.name}`,
+    location: location,
+    uid: `booking-${
+      booking?.generatedBookingId || booking?.id
+    }@duri-booking.com`,
+    sequence: booking?.version ?? 0,
+  };
+  if (type === "new") {
+    event = {
+      ...event,
+      description: getICSDescription(booking),
+      method: "REQUEST",
+    };
+  } else if (type === "update") {
+    event = {
+      ...event,
+      method: "REQUEST",
+    };
+  } else if (type === "cancel") {
+    event = {
+      ...event,
+      method: "CANCEL",
+    };
+  }
+  return new Promise((resolve, reject) => {
+    icsCreateEvent(event, (error, value) => {
+      if (error) return reject(error);
+      resolve(value); // value is the .ics content
+    });
+  });
+}
 
 export function sendMail(recipientEmail, subject, content) {
   // Email options
@@ -36,7 +106,7 @@ export function sendMail(recipientEmail, subject, content) {
 }
 
 // //////////////////////////////////////////////
-// Send booking cancellation
+// Type: Send booking cancellation
 // //////////////////////////////////////////////
 // Booking cancel confirmation to customer
 export async function sendBookingCancel(recipientEmail, subject, booking) {
@@ -46,6 +116,10 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
+
+  // Create .ics file
+  const icsContent = await createICSBookingEvent(booking, "cancel");
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -64,7 +138,7 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
       </li>
     </ul>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-      booking.generatedBookingId
+      booking.id
     }" target="_blank">here</a> to view.</p>
     <p>&nbsp;</p>
     <p>Henna Nagelstudio</p>
@@ -73,6 +147,13 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
+    attachments: [
+      {
+        filename: "duri-booking.ics",
+        content: icsContent,
+        contentType: "text/calendar",
+      },
+    ],
   };
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
@@ -101,7 +182,7 @@ export async function sendBookingCancelToAdmin(
     to: recipientEmail,
     subject: subject,
     html: `
-    <p>Chào ${booking.employee?.name ?? "Team member"},</p>
+    <p>Chào ${employeeName},</p>
     <p>&nbsp;</p>
     <p>Lịch hẹn sau đây đã bị hủy:</p>
     <ul>
@@ -127,9 +208,9 @@ export async function sendBookingCancelToAdmin(
 }
 
 // //////////////////////////////////////////////
-// Send booking confirmation
+// Type: Send new booking confirmation
 // //////////////////////////////////////////////
-// Send booking confirmation to customer
+// Send new booking confirmation to customer
 export async function sendBookingConfirmationEmail(
   recipientEmail,
   subject,
@@ -140,7 +221,6 @@ export async function sendBookingConfirmationEmail(
       "Sending booking confirmation email (admin & manager & employee)...",
       recipientEmail
     );
-
     let employeeName = await getEmployeeNameAlias(
       booking?.studio?.id,
       booking?.employee?.id
@@ -167,6 +247,9 @@ export async function sendBookingConfirmationEmail(
       emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
         DAYJS_DE
       );
+
+    // Create .ics file
+    const icsContent = await createICSBookingEvent(booking, "new");
 
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -199,6 +282,13 @@ export async function sendBookingConfirmationEmail(
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
     `,
+      attachments: [
+        {
+          filename: "duri-booking.ics",
+          content: icsContent,
+          contentType: "text/calendar",
+        },
+      ],
     };
     transporter.sendMail(mailOptions, (error, info) => {
       if (error) {
@@ -290,7 +380,7 @@ export async function sendBookingConfirmationEmailAdmin(
 }
 
 // //////////////////////////////////////////////
-// Send booking reschedule confirmation
+// Type: Send booking reschedule confirmation
 // //////////////////////////////////////////////
 // Send booking reschedule confirmation to customer
 export async function sendBookingEditConfirmation(
@@ -306,6 +396,8 @@ export async function sendBookingEditConfirmation(
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
 
+  // Create .ics file
+  const icsContent = await createICSBookingEvent(booking, "update");
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -334,6 +426,13 @@ export async function sendBookingEditConfirmation(
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
+    attachments: [
+      {
+        filename: "duri-booking.ics",
+        content: icsContent,
+        contentType: "text/calendar",
+      },
+    ],
   };
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {

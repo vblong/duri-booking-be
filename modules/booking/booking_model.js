@@ -45,6 +45,7 @@ export function defineBooking(sequelize) {
     {
       tableName: "booking",
       timestamps: true,
+      version: true,
     }
   );
 }
