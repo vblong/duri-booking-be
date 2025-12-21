@@ -22,9 +22,9 @@ export class StudioService extends BaseService {
           },
         },
       });
-      return Promise.resolve(studios);
+      return studios;
     } catch (err) {
-      return Promise.reject(new Error(err));
+      throw new Error(err);
     }
   }
 
@@ -42,9 +42,9 @@ export class StudioService extends BaseService {
 export async function canAccountEditStudio(accountId, studioId) {
   try {
     const studio = await Studio.findByPk(studioId);
-    if (!studio) return Promise.resolve(false);
-    return Promise.resolve(studio.createdBy === accountId);
+    if (!studio) return false;
+    return studio.createdBy === accountId;
   } catch (error) {
-    return Promise.reject(new Error(error));
+    throw new Error(error);
   }
 }

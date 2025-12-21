@@ -668,8 +668,8 @@ router.post("/booking-edit/:id", async (req, res) => {
       [
         bookingTime,
         newEndTime.toISOString().slice(0, 19).replace("T", " "),
+        (bookings[0]?.version ?? 0) + 1,
         id,
-        (booking[0]?.version ?? 0) + 1,
       ]
     );
 
