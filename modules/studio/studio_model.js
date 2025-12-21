@@ -9,12 +9,19 @@ function createTimeValidator(fieldName) {
         if (!timeRegex.test(value)) {
           throw new Error(`${fieldName} must be in format HH:MM:SS`);
         }
-        const [hours, minutes, seconds] = value.split(':').map(Number);
-        if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59 || seconds < 0 || seconds > 59) {
+        const [hours, minutes, seconds] = value.split(":").map(Number);
+        if (
+          hours < 0 ||
+          hours > 23 ||
+          minutes < 0 ||
+          minutes > 59 ||
+          seconds < 0 ||
+          seconds > 59
+        ) {
           throw new Error(`${fieldName} must be between 00:00:00 and 23:59:59`);
         }
       }
-    }
+    },
   };
 }
 
@@ -44,95 +51,100 @@ export function defineStudio(sequelize) {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('mondayOpeningTime')
+        validate: createTimeValidator("mondayOpeningTime"),
       },
       mondayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('mondayClosingTime')
+        validate: createTimeValidator("mondayClosingTime"),
       },
       // Tuesday
       tuesdayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('tuesdayOpeningTime')
+        validate: createTimeValidator("tuesdayOpeningTime"),
       },
       tuesdayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('tuesdayClosingTime')
+        validate: createTimeValidator("tuesdayClosingTime"),
       },
       // Wednesday
       wednesdayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('wednesdayOpeningTime')
+        validate: createTimeValidator("wednesdayOpeningTime"),
       },
       wednesdayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('wednesdayClosingTime')
+        validate: createTimeValidator("wednesdayClosingTime"),
       },
       // Thursday
       thursdayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('thursdayOpeningTime')
+        validate: createTimeValidator("thursdayOpeningTime"),
       },
       thursdayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('thursdayClosingTime')
+        validate: createTimeValidator("thursdayClosingTime"),
       },
       // Friday
       fridayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('fridayOpeningTime')
+        validate: createTimeValidator("fridayOpeningTime"),
       },
       fridayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('fridayClosingTime')
+        validate: createTimeValidator("fridayClosingTime"),
       },
       // Saturday
       saturdayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('saturdayOpeningTime')
+        validate: createTimeValidator("saturdayOpeningTime"),
       },
       saturdayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('saturdayClosingTime')
+        validate: createTimeValidator("saturdayClosingTime"),
       },
       // Sunday
       sundayOpeningTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "10:00:00",
-        validate: createTimeValidator('sundayOpeningTime')
+        validate: createTimeValidator("sundayOpeningTime"),
       },
       sundayClosingTime: {
         type: DataTypes.TIME,
         allowNull: false,
         defaultValue: "18:00:00",
-        validate: createTimeValidator('sundayClosingTime')
+        validate: createTimeValidator("sundayClosingTime"),
       },
       createdAt: { type: DataTypes.DATE },
       updatedAt: { type: DataTypes.DATE },
       createdBy: { type: DataTypes.CHAR(36), allowNull: false },
+      timezone: {
+        type: DataTypes.STRING,
+        allowNull: false,
+        defaultValue: "Europe/Berlin",
+      },
     },
     {
       tableName: "studio",
@@ -141,32 +153,46 @@ export function defineStudio(sequelize) {
       createdAt: "createdAt",
       validate: {
         async validateBusinessHours() {
-          const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-          
+          const days = [
+            "monday",
+            "tuesday",
+            "wednesday",
+            "thursday",
+            "friday",
+            "saturday",
+            "sunday",
+          ];
+
           for (const day of days) {
             const openingTime = this[`${day}OpeningTime`];
             const closingTime = this[`${day}ClosingTime`];
-            
+
             // If both times are 00:00:00, it means closed (valid)
-            if (openingTime === '00:00:00' && closingTime === '00:00:00') {
+            if (openingTime === "00:00:00" && closingTime === "00:00:00") {
               continue;
             }
-            
+
             // If one is 00:00:00 but not the other, it's invalid
-            if ((openingTime === '00:00:00' && closingTime !== '00:00:00') ||
-                (openingTime !== '00:00:00' && closingTime === '00:00:00')) {
-              throw new Error(`${day} must be either open (both times set) or closed (both times 00:00:00)`);
+            if (
+              (openingTime === "00:00:00" && closingTime !== "00:00:00") ||
+              (openingTime !== "00:00:00" && closingTime === "00:00:00")
+            ) {
+              throw new Error(
+                `${day} must be either open (both times set) or closed (both times 00:00:00)`
+              );
             }
-            
+
             // For open days, closing time must be after opening time
-            if (openingTime !== '00:00:00' && closingTime !== '00:00:00') {
+            if (openingTime !== "00:00:00" && closingTime !== "00:00:00") {
               if (openingTime >= closingTime) {
-                throw new Error(`${day} closing time must be after opening time`);
+                throw new Error(
+                  `${day} closing time must be after opening time`
+                );
               }
             }
           }
-        }
-      }
+        },
+      },
     }
   );
 }
