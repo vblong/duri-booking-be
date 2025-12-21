@@ -751,6 +751,18 @@ export async function getAvailableTimeslots(
 
     // Set start time to opening time
     const now = new Date();
+
+    function convertTZ(date, tzString) {
+      return new Date(
+        (typeof date === "string" ? new Date(date) : date).toLocaleString(
+          "en-US",
+          { timeZone: tzString }
+        )
+      );
+    }
+
+    const nowBerlin = convertTZ(now, "Europe/Berlin");
+
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
     startTime.setUTCHours(Number.parseInt(openingParts[0]));
@@ -796,7 +808,7 @@ export async function getAvailableTimeslots(
           bookingIdx += 1;
         } else {
           // If it's not conflicted and not in the past, push
-          if (startTime > now) foundSlots.push(startTime.toISOString());
+          if (startTime > nowBerlin) foundSlots.push(startTime.toISOString());
           if (bookings.length && bookingIdx - 1 >= 0) {
             const prevBooking = bookings[bookingIdx - 1];
             const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
