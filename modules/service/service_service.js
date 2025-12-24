@@ -446,7 +446,6 @@ export async function getServicesTotalPriceAndDuration(serviceIds, employeeId) {
     ]);
     const seMap = {};
     for (const e of se) seMap[e.serviceId] = e;
-
     let totalPrice = entries.reduce(
       (acc, service) => acc + (seMap[service.id]?.price ?? service.price),
       0

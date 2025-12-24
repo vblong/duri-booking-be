@@ -447,7 +447,8 @@ export async function sendBookingEditConfirmationAdmin(
   recipientEmail,
   subject,
   booking,
-  newTime
+  newTime,
+  oldEmployeeId
 ) {
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id,
@@ -456,21 +457,45 @@ export async function sendBookingEditConfirmationAdmin(
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
 
+  let oldEmployeeName = null;
+  let employeeContent = "";
+  if (oldEmployeeId && oldEmployeeId !== booking?.employee?.id) {
+    oldEmployeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      oldEmployeeId
+    );
+    employeeContent = `
+    <li>Người thực hiện cũ: <s>${oldEmployeeName}</s></li>
+    <li>Người thực hiện mới: <strong>${employeeName}</strong></li>
+    `;
+  }
+
+  const greet = oldEmployeeName
+    ? `<p>Chào bạn,</p>`
+    : `<p>Chào ${employeeName}</p>`;
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
     subject: subject,
     html: `
-    <p>Chào ${employeeName},</p>
+    ${greet}
     <p>&nbsp;</p>
-    <p>Có lịch hẹn đã đổi giờ:</p>
+    ${
+      oldEmployeeName
+        ? "<p>Lịch hẹn sau đây đã thay đổi</p>"
+        : "<p>Có lịch hẹn đã đổi giờ:</p>"
+    }
     <ul>
         <li>Khách: <strong>${booking.customerName}</strong></li>
         <li>Giờ cũ: <s>${strToEmailTime(
           booking.bookingTime.replace(" ", "T") + "Z"
         )}</s></li>
         <li>Giờ mới: <strong>${strToEmailTime(newTime)}</strong></li>
-        <li>Đơn giá: <strong>${booking.bookingTotalPrice}€</strong></li>
+        <li>Đơn giá${oldEmployeeName ? " (mới nếu có)" : ""}: <strong>${
+      booking.bookingTotalPrice
+    }€</strong></li>
+        ${employeeContent}
         <li>Thanh toán: tiền mặt</li>
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>

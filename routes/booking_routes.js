@@ -31,6 +31,8 @@ import {
 import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { DBString2Date } from "../helper/date_helper.js";
+import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
+import { getServiceExtrasTotalPriceAndDuration } from "../modules/service-extra/service_extra.service.js";
 
 export const router = express.Router();
 
@@ -598,7 +600,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       res.status(403).json({ message: "Booking not found" });
       return;
     }
-    const { bookingTime } = req.body;
+    const { bookingTime, employeeId } = req.body;
     if (!bookingTime) {
       res.status(403).json({ message: "bookingTime required" });
       return;
@@ -609,19 +611,27 @@ router.post("/booking-edit/:id", async (req, res) => {
     endTime.setMinutes(
       startTime.getMinutes() + bookings?.[0]?.bookingDurationInMinutes
     );
-    const employeeId = bookings[0]?.employeeId;
-    if (!employeeId) return endpointBadRequest(res, "Can't find team member");
+    const bookingEmployeeId = bookings[0]?.employeeId;
+    if (!bookingEmployeeId)
+      return endpointBadRequest(res, "Can't find team member");
 
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       bookings[0].bookingTypeId
     );
 
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const employeeBelongsToStudio =
+      await studioEmployeeService.isEmployeeInStudio(employeeId, studio.id);
+    if (!employeeBelongsToStudio)
+      return endpointError(res, new Error("Team member not found"));
+
     // Check for conflicts
     let [existingBookings] = await pool.execute(
       "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ? and status = 'open' AND employeeId = ?",
       [startTime.toISOString().split("T")[0], id, employeeId]
     );
+
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(`${booking.bookingTime}Z`);
       const bookingEnd = new Date(bookingStart);
@@ -633,27 +643,34 @@ router.post("/booking-edit/:id", async (req, res) => {
         startTime.getTime() >= bookingEnd.getTime()
       );
     });
-    if (conflict) {
-      return res.status(400).json({ error: "Time slot not available" });
-    }
+    if (conflict)
+      return endpointError(res, new Error("Time slot not available"));
 
     const [bookingService] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
       [bookings?.[0].id]
     );
 
-    const ids = bookingService.map((e) => `'${e.serviceId}'`).join(",");
-    const [services] = await pool.execute(
-      `SELECT * FROM service WHERE id IN (
-        ${ids}
-      )`
+    const serviceIds = bookingService.map((e) => e.serviceId);
+    const servicesData = await getServicesTotalPriceAndDuration(
+      serviceIds,
+      employeeId
     );
+    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
+      serviceIds,
+      employeeId
+    );
+    const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
+    const totalDuration =
+      servicesData.totalDuration + serviceExtrasData.totalDuration;
     const [employees] = await pool.execute(`SELECT * FROM user WHERE id = ?`, [
-      bookings?.[0]?.employeeId,
+      employeeId,
     ]);
     const booking = {
       ...bookings[0],
-      totalPrice: services.reduce((acc, curr) => acc + curr.price, 0),
+      totalPrice,
+      bookingTotalPrice: totalPrice,
+      bookingDurationInMinutes: totalDuration,
       employee: employees?.[0] ?? {},
       studio: studio.get({ plain: true }),
       version: (bookings[0]?.version ?? 0) + 1,
@@ -663,12 +680,17 @@ router.post("/booking-edit/:id", async (req, res) => {
     newEndTime.setUTCMinutes(
       newEndTime.getUTCMinutes() + booking.bookingDurationInMinutes
     );
+
+    // Actual update to DB
     await pool.execute(
-      "UPDATE booking SET bookingTime = ?, bookingEndTime = ?, version = ? WHERE id = ?",
+      "UPDATE booking SET bookingTime = ?, bookingEndTime = ?, version = ?, employeeId = ?, bookingTotalPrice = ?, bookingDurationInMinutes = ? WHERE id = ?",
       [
         bookingTime,
         newEndTime.toISOString().slice(0, 19).replace("T", " "),
-        (bookings[0]?.version ?? 0) + 1,
+        (booking?.version ?? 0) + 1,
+        employeeId,
+        booking.bookingTotalPrice,
+        booking.bookingDurationInMinutes,
         id,
       ]
     );
@@ -699,11 +721,20 @@ router.post("/booking-edit/:id", async (req, res) => {
       },
       startTime.toISOString()
     );
+
+    // Get users old and new
+    const emailsToSend = [process.env.DURI_ADMIN_EMAIL];
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const oldEmployee = await userService.getUserById(bookingEmployeeId);
+    const newEmployee = await userService.getUserById(employeeId);
+    if (newEmployee?.emailVerified) emailsToSend.push(newEmployee?.email);
+    if (oldEmployee?.emailVerified) emailsToSend.push(oldEmployee?.email);
     sendBookingEditConfirmationAdmin(
-      [process.env.DURI_ADMIN_EMAIL, employees?.[0]?.email],
+      emailsToSend,
       "Booking rescheduled",
       booking,
-      startTime.toISOString()
+      startTime.toISOString(),
+      bookingEmployeeId
     );
     res.status(200).json({ message: "success", booking: id });
   } catch (err) {
