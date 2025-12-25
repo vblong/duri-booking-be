@@ -6,7 +6,6 @@ import {
 import {
   endpointBadRequest,
   endpointError,
-  endpointSuccess,
 } from "../../helper/endpoint_helper.js";
 import { Studio } from "../../db/model_registry.js";
 import { v4 as uuidv4 } from "uuid";
@@ -78,6 +77,7 @@ router.put(
     try {
       if (!req.user) return endpointBadRequest(res, "User not found");
 
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
       const studio = await Studio.findByPk(req.params.id);
       if (!studio) {
         return endpointBadRequest(res, "Not found");
@@ -86,6 +86,10 @@ router.put(
       const canEdit = await canAccountEditStudio(req.user.id, req.params.id);
       if (!canEdit) return endpointBadRequest(res, "Not studio owner");
 
+      const isHandleAllow = await studioService.isHandleAllow(
+        req.body?.handle ?? ""
+      );
+      if (isHandleAllow) return endpointBadRequest(res, "Slug is not allowed");
       await studio.update(req.body);
       res.json(studio);
     } catch (error) {
@@ -117,13 +121,13 @@ router.delete(
   }
 );
 
-// get studio by id (public route - no authentication required)
-router.get("/studio/:id", async (req, res) => {
+// get studio by id/handle (public route - no authentication required)
+router.get("/studio/:input", async (req, res) => {
   try {
-    const studio = await Studio.findByPk(req.params.id);
-    if (!studio) {
-      return endpointBadRequest(res, "Studio not found");
-    }
+    const { input } = req.params;
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studio = await studioService.getByIdHandle(input);
+    if (!studio) return endpointBadRequest(res, "Studio not found");
     return res.json(studio);
   } catch (error) {
     return endpointError(res, error);

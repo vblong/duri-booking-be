@@ -108,3 +108,31 @@ try {
 } catch (err) {
   console.error(`Failed to start Duri Booking`, err);
 }
+
+export function getRoutes() {
+  const routes = [];
+
+  app._router.stack.forEach((middleware) => {
+    if (middleware.route) {
+      // Direct routes
+      const path = middleware.route.path;
+      const methods = Object.keys(middleware.route.methods)
+        .join(",")
+        .toUpperCase();
+      routes.push({ path, methods });
+    } else if (middleware.name === "router" && middleware.handle.stack) {
+      // Router middleware
+      middleware.handle.stack.forEach((handler) => {
+        if (handler.route) {
+          const path = handler.route.path;
+          const methods = Object.keys(handler.route.methods)
+            .join(",")
+            .toUpperCase();
+          routes.push({ path, methods });
+        }
+      });
+    }
+  });
+
+  return routes;
+}

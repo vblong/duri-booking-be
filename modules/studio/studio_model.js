@@ -1,3 +1,4 @@
+import { type } from "node:os";
 import { DataTypes } from "sequelize";
 
 // Reusable time validation function
@@ -144,6 +145,11 @@ export function defineStudio(sequelize) {
         type: DataTypes.STRING,
         allowNull: false,
         defaultValue: "Europe/Berlin",
+      },
+      handle: {
+        type: DataTypes.STRING,
+        allowNull: true,
+        unique: true,
       },
     },
     {
