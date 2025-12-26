@@ -192,7 +192,18 @@ router.post("/getBookingById", async (req, res) => {
     if (bookings?.length === 0) {
       return res.status(400).json({ error: "No booking found" });
     }
-
+    bookings = bookings.map((b) => {
+      let startTime = b?.bookingTime;
+      let endTime = b?.bookingEndTime;
+      if (startTime.split(" ")?.length === 1)
+        startTime = `${startTime} 00:00:00`;
+      if (endTime.split(" ")?.length === 1) endTime = `${endTime} 00:00:00`;
+      return {
+        ...b,
+        bookingTime: startTime,
+        bookingEndTime: endTime,
+      };
+    });
     let mapBookingServices = [];
     let allServiceCatalogs = [];
     let allServiceGroups = [];
