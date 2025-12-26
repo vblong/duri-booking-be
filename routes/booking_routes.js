@@ -436,6 +436,18 @@ router.post(
         "SELECT * FROM booking WHERE bookingTime < ? AND bookingEndTime >= ? AND status != 'cancel' AND employeeId = ?",
         [endDate, startDate, employeeId]
       );
+      bookings = bookings.map((b) => {
+        let startTime = b?.bookingTime;
+        let endTime = b?.bookingEndTime;
+        if (startTime.split(" ")?.length === 1)
+          startTime = `${startTime} 00:00:00`;
+        if (endTime.split(" ")?.length === 1) endTime = `${endTime} 00:00:00`;
+        return {
+          ...b,
+          bookingTime: startTime,
+          bookingEndTime: endTime,
+        };
+      });
       const bookingIds = bookings.map((e) => e.id);
       let mapBookingServices = [];
       let allServiceCatalogs = [];
