@@ -241,6 +241,8 @@ router.post("/getBookingById", async (req, res) => {
         );
       }
     }
+
+    let studio;
     if (bookings.length) {
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
@@ -250,7 +252,7 @@ router.post("/getBookingById", async (req, res) => {
 
       const booking = bookings[0];
       employee = await userService.getUserById(booking.employeeId);
-      const studio = await bookingTypeService.getStudioByBookingType(
+      studio = await bookingTypeService.getStudioByBookingType(
         booking?.bookingTypeId
       );
       studioEmployee = await studioEmployeeService.getByStudioEmployee(
@@ -349,6 +351,7 @@ router.post("/getBookingById", async (req, res) => {
           ...employee,
           relationship: studioEmployee,
         },
+        studio,
       };
     });
     res.status(200).json(bookings);
