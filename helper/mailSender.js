@@ -6,7 +6,7 @@ import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { createEvent as icsCreateEvent } from "ics";
 
-export const DAYJS_DE = "DD.MM.YYYY HH:mm";
+export const DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
 
 // Create a transporter using Gmail
 export const transporter = nodemailer.createTransport({
@@ -607,13 +607,24 @@ export function strToEmailTime(input) {
 
   const pad = (num) => num.toString().padStart(2, "0");
 
+  const weekdays = [
+    "Sunday",
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+  ];
+
   const day = pad(date.getUTCDate());
   const month = pad(date.getUTCMonth() + 1); // Months are 0-based
   const year = date.getUTCFullYear();
   const hours = pad(date.getUTCHours());
   const minutes = pad(date.getUTCMinutes());
+  const weekday = weekdays[date.getUTCDay()];
 
-  const formattedDate = `${day}.${month}.${year} ${hours}:${minutes}`;
+  const formattedDate = `${weekday}, ${day}.${month}.${year} ${hours}:${minutes}`;
   return formattedDate;
 }
 
