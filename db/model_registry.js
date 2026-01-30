@@ -21,6 +21,9 @@ import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
 import { defineStudioEmployee2 } from "../src/modules/studio-employee/studio-employee.model.js";
 import { defineStudioSetting } from "../src/modules/studio-settings/studio-settings.model.js";
+import { defineSubscriptionPlan } from "../src/modules/subscription-plan/subscription-plan.model.js";
+import { defineSubscriptionUser } from "../src/modules/subscription-user/subscription-user.model.js";
+import { defineSubscriptionUserHistory } from "../src/modules/subscription-user-history/subscription-user-history.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -69,6 +72,10 @@ export function registerModels() {
   models["Booking"] = Booking;
   BookingService = defineBookingService(sequelize);
   models["BookingService"] = BookingService;
+  defineSubscriptionPlan(sequelize);
+  defineSubscriptionUser(sequelize);
+  defineSubscriptionUserHistory(sequelize);
+
   /**
    * @deprecated
    * use defineStudioEmployee2 instead

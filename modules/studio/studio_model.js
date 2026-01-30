@@ -1,4 +1,3 @@
-import { type } from "node:os";
 import { DataTypes } from "sequelize";
 
 // Reusable time validation function
@@ -41,7 +40,7 @@ export function defineStudio(sequelize) {
       postalCode: { type: DataTypes.STRING },
       email: {
         type: DataTypes.STRING,
-        unique: true,
+        unique: false,
         allowNull: false,
       },
       phone: { type: DataTypes.STRING, allowNull: false },
@@ -184,7 +183,7 @@ export function defineStudio(sequelize) {
               (openingTime !== "00:00:00" && closingTime === "00:00:00")
             ) {
               throw new Error(
-                `${day} must be either open (both times set) or closed (both times 00:00:00)`
+                `${day} must be either open (both times set) or closed (both times 00:00:00)`,
               );
             }
 
@@ -192,13 +191,13 @@ export function defineStudio(sequelize) {
             if (openingTime !== "00:00:00" && closingTime !== "00:00:00") {
               if (openingTime >= closingTime) {
                 throw new Error(
-                  `${day} closing time must be after opening time`
+                  `${day} closing time must be after opening time`,
                 );
               }
             }
           }
         },
       },
-    }
+    },
   );
 }

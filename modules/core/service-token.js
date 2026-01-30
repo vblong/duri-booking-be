@@ -16,6 +16,9 @@ export const SERVICE_TOKEN = {
   SERVICE: "service",
   SERVICE_EXTRA: "serviceExtra",
   MAIL_SENDER: "MailSenderService",
+  SUBSCRIPTION_PLAN: "SubscriptionPlanService",
+  SUBSCRIPTION_USER: "SubscriptionUserService",
+  SUBSCRIPTION_USER_HISTORY: "SubscriptionUserHistoryService",
 };
 
 export const SERVICE_MODEL_TOKEN = {
@@ -32,4 +35,7 @@ export const SERVICE_MODEL_TOKEN = {
   SERVICE: "Service",
   SERVICE_EMPLOYEE: "ServiceEmployee",
   SERVICE_EXTRA: "ServiceExtra",
+  SUBSCRIPTION_PLAN: "SubscriptionPlan",
+  SUBSCRIPTION_USER: "SubscriptionUser",
+  SUBSCRIPTION_USER_HISTORY: "SubscriptionUserHistory",
 };

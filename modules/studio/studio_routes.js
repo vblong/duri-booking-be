@@ -27,7 +27,7 @@ router.get(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // get by createdBy (get my studio)
@@ -46,7 +46,7 @@ router.get(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // create
@@ -60,12 +60,13 @@ router.post(
         ...req.body,
         id: uuidv4(), // Ensure ID is UUID
       };
-      const studio = await Studio.create(data);
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studio = await studioService.create(req.user, data);
       return res.json(studio);
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 // update
@@ -87,7 +88,7 @@ router.put(
       if (!canEdit) return endpointBadRequest(res, "Not studio owner");
 
       const isHandleAllow = await studioService.isHandleAllow(
-        req.body?.handle ?? ""
+        req.body?.handle ?? "",
       );
       if (isHandleAllow) return endpointBadRequest(res, "Slug is not allowed");
       await studio.update(req.body);
@@ -95,7 +96,7 @@ router.put(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 // delete
@@ -118,7 +119,7 @@ router.delete(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 // get studio by id/handle (public route - no authentication required)

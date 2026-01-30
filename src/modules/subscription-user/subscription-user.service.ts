@@ -1,0 +1,84 @@
+import { where } from "sequelize";
+import { Studio } from "../../../db/model_registry.js";
+import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
+import {
+  SubscriptionUser,
+  SubscriptionUserProvider,
+  SubscriptionUserStatus,
+} from "./subscription-user.model.js";
+import { diManager } from "../../../main.js";
+import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
+
+export interface SubscriptionUserInput {
+  userId: string;
+  planId: number;
+  status: SubscriptionUserStatus;
+  provider: SubscriptionUserProvider;
+  providerCustomerId: string;
+  providerSubId: string;
+  currentPeriodEnd: Date;
+  pendingPlanId: number;
+}
+export class SubscriptionUserService {
+  async create(input: SubscriptionUserInput) {
+    try {
+      const studioPlan = await SubscriptionUser.create(input);
+      return studioPlan;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async update(id: number, input: SubscriptionUserInput) {
+    try {
+      const studioPlan = await SubscriptionUser.findByPk(id);
+      if (!studioPlan) throw new Error("Not found");
+      studioPlan.planId = input.planId;
+      studioPlan.status = input.status;
+      studioPlan.provider = input.provider;
+      studioPlan.providerCustomerId = input.providerCustomerId;
+      studioPlan.providerSubId = input.providerSubId;
+      studioPlan.currentPeriodEnd = input.currentPeriodEnd;
+      studioPlan.pendingPlanId = input.pendingPlanId;
+      await studioPlan.save();
+      return studioPlan;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async canCreateStudio(userId: string) {
+    try {
+      const plans = await SubscriptionUser.findAll({
+        where: { userId },
+      });
+      if (plans.length === 0) return false;
+
+      const sub: SubscriptionUser | undefined = plans[0];
+      if (!sub) throw new Error("Error extracting user's subscription plan");
+      const plan: SubscriptionPlan | null = await SubscriptionPlan.findByPk(
+        sub.planId,
+      );
+      if (!plan) throw new Error("Error extracting subscription plan");
+      const features = JSON.parse(plan.features);
+      const maxStudio = Number.parseInt(features?.maxStudio);
+      console.log("the features", features);
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
+      );
+      const allStudios = await studioEmployeeService.getByEmployeeId(userId);
+      const numOwnStudios = allStudios.reduce(
+        (acc: number, curr: StudioEmployee) =>
+          acc + (curr.role === "owner" ? 1 : 0),
+        0,
+      );
+      console.log("all studios", allStudios);
+      console.log("num of studios that own", numOwnStudios);
+      console.log("less than", numOwnStudios < maxStudio);
+      return numOwnStudios < maxStudio;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+}

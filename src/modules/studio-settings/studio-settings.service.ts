@@ -31,7 +31,7 @@ export class StudioSettingsService {
     studioId: string,
     isPrivate: boolean,
     key: string,
-    value: string
+    value: string,
   ) {
     try {
       if (!(await this.canManageStudio(actorId, studioId)))
@@ -80,7 +80,7 @@ export class StudioSettingsService {
   async canManageStudio(actorId: string, studioId: string) {
     try {
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       return await studioEmployeeService.canManageStudio(actorId, studioId);
     } catch (err: any) {

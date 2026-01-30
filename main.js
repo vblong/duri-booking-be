@@ -27,11 +27,14 @@ import { router as userRoutes } from "./modules/user/user_routes.js";
 import { router as userTokenRoutes } from "./src/modules/user-token/user-token.routes.js";
 import { router as roleRoutes } from "./src/modules/role/role.routes.js";
 import { router as userRoleRoutes } from "./src/modules/user-role/user-role.routes.js";
+import { router as subscriptionPlanRoutes } from "./src/modules/subscription-plan/subscription-plan.routes.js";
+import { router as subscriptionUserRoutes } from "./src/modules/subscription-user/subscription-user.routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat.js";
 import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
 import { DependencyManagerV2 } from "./src/modules/core/dependency-injector/dependency-manager-v2.js";
+import { subscriptionUserHistoryRoutes } from "./src/modules/subscription-user-history/subscription-user-history.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -65,6 +68,9 @@ app.use(roleRoutes);
 app.use(userRoutes);
 app.use(userTokenRoutes);
 app.use(userRoleRoutes);
+app.use(subscriptionPlanRoutes);
+app.use(subscriptionUserRoutes);
+app.use(subscriptionUserHistoryRoutes);
 
 console.log("Args:", process.argv);
 

@@ -1,14 +1,19 @@
 import { Op } from "sequelize";
-import { Studio } from "../../db/model_registry.js";
-import { diManager, getRoutes } from "../../main.js";
+import {
+  BookingType,
+  Studio,
+  StudioEmployee,
+} from "../../db/model_registry.js";
+import { diManager, diManagerV2, getRoutes } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
+import { uuid } from "../../helper/uuid_helper.js";
 
 export class StudioService extends BaseService {
   async getMyStudios(employeeId) {
     try {
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const relationships = (
         await studioEmployeeService.getByEmployeeId(employeeId)
@@ -76,6 +81,101 @@ export class StudioService extends BaseService {
     } catch (err) {
       throw new Error(err);
     }
+  }
+
+  async create(actor, input) {
+    try {
+      // Check the subscription plan
+      const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
+      const model = this.getModel();
+      const canCreate = await suService.canCreateStudio(actor?.id);
+      if (!canCreate) throw new Error("Lack subscription plan");
+      let { name, description, street, postalCode, email, phone, image, slug } =
+        input;
+
+      // Check handle/slug
+      if (slug) {
+        const slugExisted = await model.findOne({ where: { handle: slug } });
+        if (slugExisted) throw new Error("Slug existed");
+      } else {
+        slug = this.generateSlug(name);
+        let slugExisted = true;
+        let count = 1;
+        while (slugExisted) {
+          const studioSlug = await model.findOne({ where: { handle: slug } });
+          if (studioSlug) {
+            slug = `${slug}-${count}`;
+            count += 1;
+          } else {
+            slugExisted = false;
+          }
+        }
+      }
+
+      // Generate id
+      let id = uuid();
+      let idExisted = true;
+      while (idExisted) {
+        const studioExisted = await model.findByPk(id);
+        if (studioExisted) id = uuid();
+        else idExisted = false;
+      }
+
+      // Create the actual studio
+      const studio = await model.create({
+        id,
+        name,
+        description,
+        street,
+        postalCode,
+        email,
+        phone,
+        image,
+        handle: slug,
+        createdBy: actor.id,
+      });
+
+      // Create relationship of owner
+      await StudioEmployee.create({
+        employeeId: actor.id,
+        studioId: id,
+        alias: null,
+        description: null,
+        role: "owner",
+      });
+
+      // New booking type: normal, block and vacation
+      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      await bookingTypeService.createInitialTypes(id);
+
+      // allow anyOneBooking
+      const studioSettingService = diManagerV2.get(
+        SERVICE_TOKEN.STUDIO_SETTING,
+      );
+      await studioSettingService.createUpdate(
+        actor.id,
+        id,
+        false,
+        "allowAnyoneBooking",
+        true,
+      );
+      return studio;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  generateSlug(name) {
+    return name
+      .toLowerCase()
+      .normalize("NFD") // split accents
+      .replace(/[\u0300-\u036f]/g, "") // remove accents
+      .trim()
+      .replace(/\s+/g, "-") // spaces → dash
+      .replace(/[^a-z0-9-]/g, "") // remove invalid chars
+      .replace(/--+/g, "-") // collapse dashes
+      .replace(/^-+/, "") // no leading dash
+      .replace(/-+$/, ""); // no trailing dash
   }
 }
 
