@@ -47,6 +47,18 @@ export function defineStudioSetting(sequelize: Sequelize) {
         type: DataTypes.JSON,
         allowNull: false,
         defaultValue: {},
+        get() {
+          const raw = this.getDataValue("value");
+          if (typeof raw === "string") {
+            try {
+              return JSON.parse(raw);
+            } catch {
+              return raw;
+            }
+          }
+
+          return raw;
+        },
       },
       isPrivate: {
         type: DataTypes.BOOLEAN,
@@ -76,6 +88,6 @@ export function defineStudioSetting(sequelize: Sequelize) {
       tableName: "studio_setting",
       modelName: "StudioSetting",
       timestamps: true,
-    }
+    },
   );
 }
