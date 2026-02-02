@@ -131,7 +131,7 @@ export class StudioEmployeeService extends BaseService {
     alias,
     description,
     assignAllWorkingTimes,
-    assignAllServices
+    assignAllServices,
   ) {
     try {
       const error =
@@ -159,7 +159,7 @@ export class StudioEmployeeService extends BaseService {
       if (user) {
         if (await this.isEmployeeInStudio(user.id, studioId)) {
           throw new Error(
-            "A team member with the provided email is already assigned"
+            "A team member with the provided email is already assigned",
           );
         }
         userEmailExisted = true;
@@ -169,12 +169,12 @@ export class StudioEmployeeService extends BaseService {
         await userRoleService.assignByLevel(
           user.id,
           Constants.ROLE_MANAGER_LEVEL,
-          actor.id
+          actor.id,
         );
         await userRoleService.assignByLevel(
           user.id,
           Constants.ROLE_CUSTOMER_LEVEL,
-          actor.id
+          actor.id,
         );
       }
 
@@ -195,12 +195,12 @@ export class StudioEmployeeService extends BaseService {
             assignAllWorkingTimes,
             assignAllServices,
             link: false,
-          }
+          },
         );
         const inviteUrl = `${
           process.env.CLIENT_URL
         }/invitation?token=${encodeURIComponent(
-          token
+          token,
         )}&email=${encodeURIComponent(email)}&pwd=${
           userEmailExisted === false
         }&uId=${user.id}`;
@@ -209,7 +209,7 @@ export class StudioEmployeeService extends BaseService {
           [email],
           actorFull.name,
           studio.name,
-          inviteUrl
+          inviteUrl,
         );
       }
 
@@ -221,18 +221,18 @@ export class StudioEmployeeService extends BaseService {
         user.id,
         studioId,
         alias,
-        description
+        description,
       );
 
       // Assign working time initially
       if (assignAllWorkingTimes) {
         const seWorkingTimeService = diManager.get(
-          SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+          SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
         );
 
         await seWorkingTimeService.assignInitialWorkingTime(
           studioId,
-          relationship.id
+          relationship.id,
         );
       }
 
@@ -240,10 +240,10 @@ export class StudioEmployeeService extends BaseService {
       if (assignAllServices) {
         const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
         const serviceEmployeeService = diManager.get(
-          SERVICE_TOKEN.SERVICE_EMPLOYEE
+          SERVICE_TOKEN.SERVICE_EMPLOYEE,
         );
         const serviceExtraEmployeeService = diManager.get(
-          SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+          SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
         );
         const { services, serviceExtras } =
           await serviceService.getAllServicesByStudio(studioId);
@@ -313,13 +313,13 @@ export class StudioEmployeeService extends BaseService {
       const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
       const servicesV2 = await serviceService.getByStudio(studioId);
       const serviceEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EMPLOYEE
+        SERVICE_TOKEN.SERVICE_EMPLOYEE,
       );
       const serviceExtraEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
       );
       const assignedServices = servicesV2.find(
-        (e) => e?.employee?.id === employeeId
+        (e) => e?.employee?.id === employeeId,
       );
       const seId = [];
       const seeId = [];
@@ -337,17 +337,17 @@ export class StudioEmployeeService extends BaseService {
         seId.map((id) =>
           serviceEmployeeService.delete(
             { serviceId: id, employeeId: employeeId },
-            false
-          )
-        )
+            false,
+          ),
+        ),
       );
       await Promise.all(
         seeId.map((id) =>
           serviceExtraEmployeeService.delete(
             { serviceExtraId: id, employeeId: employeeId },
-            false
-          )
-        )
+            false,
+          ),
+        ),
       );
 
       // Delete the relationship
@@ -436,7 +436,7 @@ export class StudioEmployeeService extends BaseService {
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
-        token
+        token,
       );
 
       if (!userToken) throw new Error("Invitation not found");
@@ -461,7 +461,7 @@ export class StudioEmployeeService extends BaseService {
       const verificationResult = await userTokenService.verify(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
-        token
+        token,
       );
       if (!verificationResult) throw new Error("Token verification failed");
 
@@ -477,26 +477,26 @@ export class StudioEmployeeService extends BaseService {
           user.id,
           studioId,
           alias ?? "",
-          description ?? ""
+          description ?? "",
         );
         // Assign working time initially
         if (assignAllWorkingTimes) {
           const seWorkingTimeService = diManager.get(
-            SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+            SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
           );
           await seWorkingTimeService.assignInitialWorkingTime(
             studioId,
-            relationship.id
+            relationship.id,
           );
         }
         // Assign service & extras initially
         if (assignAllServices) {
           const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
           const serviceEmployeeService = diManager.get(
-            SERVICE_TOKEN.SERVICE_EMPLOYEE
+            SERVICE_TOKEN.SERVICE_EMPLOYEE,
           );
           const serviceExtraEmployeeService = diManager.get(
-            SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+            SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
           );
           const { services, serviceExtras } =
             await serviceService.getAllServicesByStudio(studioId);
@@ -553,12 +553,12 @@ export class StudioEmployeeService extends BaseService {
       await userRoleService.assignByLevel(
         userId,
         Constants.ROLE_MANAGER_LEVEL,
-        inviter
+        inviter,
       );
       await userRoleService.assignByLevel(
         userId,
         Constants.ROLE_CUSTOMER_LEVEL,
-        inviter
+        inviter,
       );
 
       // Notify inviter that the user has accepted the invitation
@@ -571,7 +571,7 @@ export class StudioEmployeeService extends BaseService {
           [inviterUser.email],
           inviterUser?.name ?? "",
           user?.name,
-          studio?.name
+          studio?.name,
         );
       }
 
@@ -598,7 +598,7 @@ export class StudioEmployeeService extends BaseService {
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
-        token
+        token,
       );
 
       if (!userToken) throw new Error("Invitation not found");
@@ -610,7 +610,7 @@ export class StudioEmployeeService extends BaseService {
       const verificationResult = await userTokenService.verify(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
-        token
+        token,
       );
       if (!verificationResult) throw new Error("Token verification failed");
 
@@ -624,7 +624,7 @@ export class StudioEmployeeService extends BaseService {
           [inviterUser.email],
           inviterUser?.name ?? "",
           user?.name ?? "Unknown user",
-          studio?.name ?? "Unknown studio"
+          studio?.name ?? "Unknown studio",
         );
       }
     } catch (err) {
@@ -674,7 +674,7 @@ export class StudioEmployeeService extends BaseService {
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
-        token
+        token,
       );
       if (!userToken) return null;
       return userToken;
@@ -690,7 +690,7 @@ export class StudioEmployeeService extends BaseService {
 
       const canManage = await this.canManageStudio(
         actor.id,
-        relationship.studioId
+        relationship.studioId,
       );
       if (!canManage) throw new Error("Prohibited");
 
@@ -725,19 +725,19 @@ export class StudioEmployeeService extends BaseService {
           assignAllWorkingTimes: false,
           assignAllServices: false,
           link: true,
-        }
+        },
       );
       const inviteUrl = `${
         process.env.CLIENT_URL
       }/invitation?token=${encodeURIComponent(
-        token
+        token,
       )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
       const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
       await mailSenderService.sendStudioMemberInvitationEmail(
         [email],
         actorFull.name,
         studio.name,
-        inviteUrl
+        inviteUrl,
       );
       return true;
     } catch (err) {

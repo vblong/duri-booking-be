@@ -63,7 +63,6 @@ export class SubscriptionUserService {
       if (!plan) throw new Error("Error extracting subscription plan");
       const features = JSON.parse(plan.features);
       const maxStudio = Number.parseInt(features?.maxStudio);
-      console.log("the features", features);
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
@@ -73,10 +72,35 @@ export class SubscriptionUserService {
           acc + (curr.role === "owner" ? 1 : 0),
         0,
       );
-      console.log("all studios", allStudios);
-      console.log("num of studios that own", numOwnStudios);
-      console.log("less than", numOwnStudios < maxStudio);
       return numOwnStudios < maxStudio;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async getCurrentPlan(userId: string): Promise<SubscriptionPlan | null> {
+    try {
+      const su = await SubscriptionUser.findOne({ where: { userId } });
+      if (!su) return null;
+      const plan = await SubscriptionPlan.findByPk(su.planId);
+      if (!plan) return null;
+      return plan;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async isNumEmployeesMax(userId: string, studioId: string): Promise<boolean> {
+    try {
+      const plan: SubscriptionPlan | null = await this.getCurrentPlan(userId);
+      if (!plan) return true;
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
+      );
+      const allEmployees = await studioEmployeeService.getByStudioId(studioId);
+      const features = JSON.parse(plan.features);
+      const maxEmployees = features?.maxEmployees ?? 0;
+      return allEmployees.length >= maxEmployees;
     } catch (err: any) {
       throw new Error(err);
     }

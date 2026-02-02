@@ -10,7 +10,7 @@ import {
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
 import { deleteRelationship } from "./studio-employee.service.js";
-import { diManager } from "../../main.js";
+import { diManager, diManagerV2 } from "../../main.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
 export const router = express.Router();
 
@@ -37,26 +37,32 @@ router.post(
       const actor = req.user;
 
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
 
+      // Check privileges
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
-        studioId
+        studioId,
       );
       if (!canManage) return endpointBadRequest(res, "Prohibited");
+
+      // Check subscription (maxEmployees)
+      const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
+      const isFull = await suService.isNumEmployeesMax(actor.id, studioId);
+      if (isFull) throw new Error("Maximum members exceeded");
 
       const relationship = await studioEmployeeService.insertEmployee(
         employeeId,
         studioId,
         alias,
-        description
+        description,
       );
       return res.json(relationship);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // assign employee (placeholder)
@@ -77,13 +83,21 @@ router.post(
       } = req.body;
       const actor = req.user;
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
+
+      // Check privileges
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
-        studioId
+        studioId,
       );
       if (!canManage) return endpointBadRequest(res, "Prohibited");
+
+      // Check subscription (maxEmployees)
+      const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
+      const isFull = await suService.isNumEmployeesMax(actor.id, studioId);
+      if (isFull) throw new Error("Maximum members exceeded");
+
       const relationship =
         await studioEmployeeService.insertPlaceholderEmployee(
           actor,
@@ -93,13 +107,13 @@ router.post(
           alias ?? "",
           description ?? "",
           assignAllWorkingTimes ?? true,
-          assignAllServices ?? true
+          assignAllServices ?? true,
         );
       return res.json(relationship);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // change role
@@ -112,12 +126,12 @@ router.put(
       const { studioId } = req.body;
       const actor = req.user;
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
 
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
-        studioId
+        studioId,
       );
 
       if (!canManage) return endpointBadRequest(res, "Prohibited");
@@ -130,7 +144,7 @@ router.put(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // Remove employee from studio
@@ -144,12 +158,12 @@ router.post(
       const actor = req.user;
 
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
 
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
-        studioId
+        studioId,
       );
 
       if (!canManage) return endpointBadRequest(res, "Prohibited");
@@ -157,13 +171,13 @@ router.post(
       const relationship = await studioEmployeeService.removeEmployee(
         employeeId,
         studioId,
-        actor.id
+        actor.id,
       );
       return res.json(relationship);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // Remove relationship (Admin only)
@@ -180,7 +194,7 @@ router.delete(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // accept invitation
@@ -192,7 +206,7 @@ router.post("/studio-employee/invitation/accept", async (req, res) => {
       token,
       userId,
       email,
-      password
+      password,
     );
     return endpointSuccess(res);
   } catch (err) {
@@ -221,14 +235,14 @@ router.post(
     try {
       const { email } = req.body;
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const result = await studioEmployeeService.emailExisted(email);
       return res.json(result);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // get inivitation
@@ -239,7 +253,7 @@ router.post("/studio-employee/invitation/get", async (req, res) => {
     const result = await studioEmployeeService.parseInvitation(
       token,
       userId,
-      email
+      email,
     );
     return res.json(result);
   } catch (err) {
@@ -257,16 +271,16 @@ router.post(
       const { relationshipId, email } = req.body;
       const actor = req.user;
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const result = await studioEmployeeService.linkEmail(
         relationshipId,
         email,
-        actor
+        actor,
       );
       return endpointBoolean(res, !!result);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );

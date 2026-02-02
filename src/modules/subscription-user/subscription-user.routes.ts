@@ -8,6 +8,7 @@ import { SubscriptionUser } from "./subscription-user.model.js";
 import { diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { SubscriptionUserService } from "./subscription-user.service.js";
+import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
 
 export const router = express.Router();
 
@@ -69,9 +70,18 @@ router.get(
   async (req: any, res) => {
     try {
       const userId = req?.user?.id;
-      const subs = await SubscriptionUser.findAll({
-        where: { userId },
-      });
+      let subs = (
+        await SubscriptionUser.findAll({
+          where: { userId },
+        })
+      ).map((e) => e.get({ plain: true }));
+      const plans = await Promise.all(
+        subs.map((e) => SubscriptionPlan.findByPk(e.planId)),
+      );
+      subs = subs.map((e) => ({
+        ...e,
+        plan: plans.find((p) => p?.id === e.planId),
+      }));
       return res.json(subs);
     } catch (err: any) {
       return endpointError(res, err);
