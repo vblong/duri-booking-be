@@ -1,9 +1,5 @@
 import { Op } from "sequelize";
-import {
-  BookingType,
-  Studio,
-  StudioEmployee,
-} from "../../db/model_registry.js";
+import { Studio, StudioEmployee } from "../../db/model_registry.js";
 import { diManager, diManagerV2, getRoutes } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
@@ -20,13 +16,19 @@ export class StudioService extends BaseService {
       ).map((e) => e.get({ plain: true }));
       const workAtStudioIds = relationships.map((e) => e.studioId);
       const model = this.getModel();
-      const studios = await model.findAll({
-        where: {
-          id: {
-            [Op.in]: workAtStudioIds,
+      let studios = (
+        await model.findAll({
+          where: {
+            id: {
+              [Op.in]: workAtStudioIds,
+            },
           },
-        },
-      });
+        })
+      ).map((e) => e.get({ plain: true }));
+      studios = studios.map((e) => ({
+        ...e,
+        relationship: relationships.find((f) => f.studioId === e.id) ?? {},
+      }));
       return studios;
     } catch (err) {
       throw new Error(err);
