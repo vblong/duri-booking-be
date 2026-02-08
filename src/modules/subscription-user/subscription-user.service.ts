@@ -105,4 +105,53 @@ export class SubscriptionUserService {
       throw new Error(err);
     }
   }
+
+  // Called from stripe webhook
+  async createExtendFromStripe(stripeEvent: any): Promise<void> {
+    try {
+      const userId = stripeEvent?.metadata?.user_id;
+      if (!userId) throw new Error("error extracting userId");
+      const su = await SubscriptionUser.findOne({ where: { userId } });
+      const planCode = stripeEvent?.plan?.id;
+      const stripeCustomerId = stripeEvent?.customer;
+      const subId = stripeEvent?.id;
+      const periodEnd = new Date(
+        stripeEvent?.items?.data?.[0]?.current_period_end * 1000,
+      );
+
+      // Extend it
+      if (su) {
+        su.currentPeriodEnd = periodEnd;
+        su.status = SubscriptionUserStatus.ACTIVE;
+        su.provider = SubscriptionUserProvider.STRIPE;
+        su.providerCustomerId = stripeCustomerId;
+        su.providerSubId = subId;
+        su.pendingPlanId = 9;
+        await su.save();
+      } else {
+        // new
+        const subPlan: SubscriptionPlan | null = await SubscriptionPlan.findOne(
+          {
+            where: { code: planCode },
+          },
+        );
+        if (!subPlan) throw new Error("Error getting plan");
+        const newSub = await this.create({
+          currentPeriodEnd: periodEnd,
+          planId: subPlan.id,
+          pendingPlanId: 9,
+          provider: SubscriptionUserProvider.STRIPE,
+          providerCustomerId: stripeCustomerId,
+          providerSubId: subId,
+          status: SubscriptionUserStatus.ACTIVE,
+          userId: userId,
+        });
+      }
+
+      // create a history
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
 }

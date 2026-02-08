@@ -29,6 +29,7 @@ import { router as roleRoutes } from "./src/modules/role/role.routes.js";
 import { router as userRoleRoutes } from "./src/modules/user-role/user-role.routes.js";
 import { router as subscriptionPlanRoutes } from "./src/modules/subscription-plan/subscription-plan.routes.js";
 import { router as subscriptionUserRoutes } from "./src/modules/subscription-user/subscription-user.routes.js";
+import { router as billingRoutes } from "./src/modules/payments/payment.routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat.js";
@@ -40,6 +41,8 @@ import { subscriptionUserHistoryRoutes } from "./src/modules/subscription-user-h
 const DEFAULT_PORT = 3000;
 const app = express();
 const port = process.env.PORT || DEFAULT_PORT;
+
+app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
 
 // Middleware
 app.use(bodyParser.json());
@@ -71,6 +74,7 @@ app.use(userRoleRoutes);
 app.use(subscriptionPlanRoutes);
 app.use(subscriptionUserRoutes);
 app.use(subscriptionUserHistoryRoutes);
+app.use(billingRoutes);
 
 console.log("Args:", process.argv);
 

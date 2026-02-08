@@ -19,6 +19,7 @@ export const SERVICE_TOKEN = {
   SUBSCRIPTION_PLAN: "SubscriptionPlanService",
   SUBSCRIPTION_USER: "SubscriptionUserService",
   SUBSCRIPTION_USER_HISTORY: "SubscriptionUserHistoryService",
+  STRIPE: "StripeService",
 };
 
 export const SERVICE_MODEL_TOKEN = {

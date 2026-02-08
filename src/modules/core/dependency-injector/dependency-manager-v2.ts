@@ -1,5 +1,6 @@
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { StripeService } from "../../payments/stripe/stripe.js";
 import { RoleService } from "../../role/role.service.js";
 import { StudioSettingsService } from "../../studio-settings/studio-settings.service.js";
 import { SubscriptionPlanService } from "../../subscription-plan/subscription-plan.service.js";
@@ -29,6 +30,7 @@ export class DependencyManagerV2 {
       SERVICE_TOKEN.SUBSCRIPTION_USER_HISTORY,
       SubscriptionUserHistoryService,
     );
+    this.register(SERVICE_TOKEN.STRIPE, StripeService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {

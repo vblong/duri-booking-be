@@ -1,0 +1,91 @@
+import express from "express";
+import { authenticateToken } from "../../../helper/authentication.js";
+import { endpointError } from "../../../helper/endpoint_helper.js";
+import { diManagerV2 } from "../../../main.js";
+import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { SubscriptionUserService } from "../subscription-user/subscription-user.service.js";
+import { StripeService } from "./stripe/stripe.js";
+
+export const router = express.Router();
+
+router.post("/billing/checkout", authenticateToken, async (req: any, res) => {
+  try {
+    const { priceId } = req.body;
+    const actor = req.user;
+    const stripeService: StripeService = diManagerV2.get(SERVICE_TOKEN.STRIPE);
+    const stripe = stripeService.getStripe();
+    const customer = await stripe.customers.create({
+      metadata: { user_id: actor.id },
+    });
+
+    // 2️⃣ Create Checkout Session
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      customer: customer.id,
+      line_items: [{ price: priceId, quantity: 1 }],
+      subscription_data: {
+        metadata: { user_id: actor.id },
+      },
+      success_url: `${process.env.FRONTEND_URL}/user-profile/subscription/active-plan?result=success`,
+      cancel_url: `${process.env.FRONTEND_URL}/user-profile/subscription/choose-a-plan`,
+    });
+
+    return res.json({ url: session.url });
+  } catch (err: any) {
+    return endpointError(res, err);
+  }
+});
+
+router.post(
+  "/api/stripe/webhook",
+  express.raw({ type: "application/json" }),
+  async (req, res) => {
+    const sig = req.headers["stripe-signature"];
+    const stripeService: StripeService = diManagerV2.get(SERVICE_TOKEN.STRIPE);
+    const stripe = stripeService.getStripe();
+
+    const subscriptionUserService: SubscriptionUserService = diManagerV2.get(
+      SERVICE_TOKEN.SUBSCRIPTION_USER,
+    );
+
+    let event;
+    try {
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        sig!,
+        process.env.STRIPE_WEBHOOK_SECRET!,
+      );
+    } catch (err: any) {
+      return endpointError(req, err);
+    }
+
+    switch (event.type) {
+      case "customer.created":
+        console.log("====== TODO customer.created");
+        break;
+      case "checkout.session.completed":
+        console.log("====== TODO checkout completed");
+        break;
+
+      case "invoice.paid":
+        console.log("====== TODO invoice paid");
+        break;
+
+      case "invoice.payment_failed":
+        console.log("====== TODO invoice failed");
+        break;
+      case "customer.subscription.created":
+        subscriptionUserService.createExtendFromStripe(event.data.object);
+        break;
+      case "customer.subscription.updated":
+        console.log("====== TODO subscription updated");
+        break;
+
+      case "customer.subscription.deleted":
+        console.log("====== TODO subscription deleted");
+        break;
+    }
+
+    res.json({ received: true });
+  },
+);
