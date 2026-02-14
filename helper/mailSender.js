@@ -56,6 +56,8 @@ export function createICSBookingEvent(booking, type) {
   let event = {
     start: getICSDateArr(booking?.startTime || booking?.bookingTime),
     end: getICSDateArr(booking?.endTime || booking?.bookingEndTime),
+    startOutputType: "local",
+    endOutputType: "local",
     title: `Booking at ${studio?.name}`,
     location: location,
     uid: `booking-${
