@@ -57,13 +57,13 @@ export class BookingManagementService extends BaseService {
 
       const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
       const studio = await bookingTypeService.getStudioByBookingType(
-        booking.bookingTypeId
+        booking.bookingTypeId,
       );
 
       if (!studio) throw new Error("Studio not found");
 
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const newEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(studio.id, employeeId);
@@ -77,22 +77,29 @@ export class BookingManagementService extends BaseService {
       const oldEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(
           studio.id,
-          oldEmployee.id
+          oldEmployee.id,
         );
 
-      const oldEmployeeName =
-        oldEmployeeRelationship?.alias ?? oldEmployee?.name;
-      const newEmployeeName = newEmployeeRelationship?.alias ?? employee;
+      let oldEmployeeName = oldEmployeeRelationship?.alias ?? null;
+      if (!oldEmployeeName) oldEmployeeName = oldEmployee?.name ?? null;
+
+      let newEmployeeName = newEmployeeRelationship?.alias ?? null;
+      if (!newEmployeeName) newEmployeeName = employee?.name ?? null;
 
       booking.employeeId = employeeId;
       await booking.save();
       if (sendNotification === true) {
+        let bookingEmailObj = booking.get({ plain: true });
+        bookingEmailObj = {
+          ...bookingEmailObj,
+          studio: { ...studio.get({ plain: true }) },
+        };
         sendBookingTeamMemberEditConfirmation(
           [booking.customerEmail],
           "Booking changed",
-          booking,
+          bookingEmailObj,
           oldEmployeeName ?? "Unknown",
-          newEmployeeName ?? "Unknown"
+          newEmployeeName ?? "Unknown",
         );
 
         const emailsToSend = [];
@@ -105,9 +112,9 @@ export class BookingManagementService extends BaseService {
           sendBookingTeamMemberEditConfirmationToAdmin(
             emailsToSend,
             "Booking changed",
-            booking,
+            bookingEmailObj,
             oldEmployeeName ?? "Unknown",
-            newEmployeeName ?? "Unknown"
+            newEmployeeName ?? "Unknown",
           );
         }
       }
@@ -123,17 +130,17 @@ export class BookingManagementService extends BaseService {
       const model = this.getModel();
       const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const booking = await model.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
       const bookingType = await bookingTypeService.getById(
-        booking.bookingTypeId
+        booking.bookingTypeId,
       );
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
-        bookingType.studioId
+        bookingType.studioId,
       );
       return canManage;
     } catch (err) {
@@ -186,11 +193,11 @@ export async function create(input) {
     // Get totalPrice & totalDuration
     const serviceData = await getServicesTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const totalPrice = serviceData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
@@ -198,7 +205,7 @@ export async function create(input) {
 
     if (flexibleTime && !bookingEndTime)
       throw new Error(
-        "Booking end time must be provided for this booking type"
+        "Booking end time must be provided for this booking type",
       );
 
     // Get startTime and endTime (as Date objects)
@@ -237,9 +244,8 @@ export async function create(input) {
 
     // Get studio
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
-    const studio = await bookingTypeService.getStudioByBookingType(
-      bookingTypeId
-    );
+    const studio =
+      await bookingTypeService.getStudioByBookingType(bookingTypeId);
 
     /*
      *  VALIDATION DONE
@@ -285,7 +291,7 @@ export async function create(input) {
       sendBookingConfirmationEmail(
         email,
         "Thank you for your booking!",
-        emailBookingObj
+        emailBookingObj,
       );
       const emailsToSend = [];
       if (employee?.email) emailsToSend.push(employee.email);
@@ -297,7 +303,7 @@ export async function create(input) {
           emailsToSend,
           employee?.name ?? "Team member",
           "Có lịch hẹn mới!",
-          emailBookingObj
+          emailBookingObj,
         );
       }
     }
@@ -334,7 +340,7 @@ export async function createBooking(input) {
 
     if (error) throw new Error(error);
     const studioEmployeeWorkingTimeService = diManager.get(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
     );
     const bookingType = await getBookingTypeById(bookingTypeId);
     if (bookingType.flexibleTime || bookingType.internal)
@@ -351,7 +357,7 @@ export async function createBooking(input) {
     const shift = (
       await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
         studioId,
-        employeeId
+        employeeId,
       )
     )
       .map((e) => e.get({ plain: true }))
@@ -373,11 +379,11 @@ export async function createBooking(input) {
     if (!employee) throw new Error("Employee not found");
     const servicesData = await getServicesTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
@@ -391,7 +397,8 @@ export async function createBooking(input) {
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
       totalDuration,
-      employeeId
+      employeeId,
+      studioId,
     );
     if (bookingTimeConflicted) throw new Error("Booking time conflicted");
 
@@ -424,8 +431,8 @@ export async function createBooking(input) {
           id: uuidv4(),
           bookingId: generatedBookingId,
           serviceId: serviceId,
-        })
-      )
+        }),
+      ),
     );
 
     /**
@@ -459,13 +466,13 @@ export async function createBooking(input) {
     sendBookingConfirmationEmail(
       email,
       "Thank you for your booking!",
-      emailBookingObj
+      emailBookingObj,
     );
     sendBookingConfirmationEmailAdmin(
       [employee?.email, process.env.DURI_ADMIN_EMAIL],
       employee.name ?? "Team member",
       "Có lịch hẹn mới!",
-      emailBookingObj
+      emailBookingObj,
     );
     return booking;
   } catch (err) {
@@ -483,18 +490,26 @@ export async function createBooking(input) {
 export async function isBookingTimeConflict(
   bookingTime,
   totalDurationInMinutes,
-  employeeId
+  employeeId,
+  studioId,
 ) {
   try {
     const bookingTimeDate = DBString2Date(bookingTime);
     const bookingEndTimeDate = DBString2Date(bookingTime);
     bookingEndTimeDate.setUTCMinutes(
-      bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes
+      bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes,
     );
     const dayStart = new Date(bookingTime);
     dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(bookingTime);
     dayEnd.setUTCHours(23, 59, 59, 0);
+
+    // Application booking types
+    const bookingTypes = (
+      await BookingType.findAll({ where: { studioId } })
+    ).map((e) => e.get({ plain: true }));
+    const bookingTypeIds = bookingTypes.map((e) => e.id);
+
     const existingBookings = (
       await Booking.findAll({
         attributes: ["bookingTime", "bookingDurationInMinutes"],
@@ -504,6 +519,7 @@ export async function isBookingTimeConflict(
             { bookingEndTime: { [Op.gte]: dayStart } },
             { status: "open" },
             { employeeId: employeeId },
+            { bookingTypeId: { [Op.in]: bookingTypeIds } },
           ],
         },
       })
@@ -511,7 +527,7 @@ export async function isBookingTimeConflict(
     const conflicted = await isConflicting(
       bookingTimeDate,
       totalDurationInMinutes,
-      existingBookings
+      existingBookings,
     );
     return conflicted;
   } catch (err) {
@@ -525,7 +541,7 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
   return existingBookings.some((booking) => {
     const existingStart = new Date(booking.bookingTime);
     const existingEnd = new Date(
-      existingStart.getTime() + booking.bookingDurationInMinutes * 60_000
+      existingStart.getTime() + booking.bookingDurationInMinutes * 60_000,
     );
 
     // Check for overlap
@@ -548,7 +564,7 @@ export async function cancelBooking(id, sendEmailNotification) {
 
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
-      booking.bookingTypeId
+      booking.bookingTypeId,
     );
 
     booking.status = "cancel";
@@ -571,7 +587,7 @@ export async function cancelBooking(id, sendEmailNotification) {
         sendBookingCancel(
           [booking.customerEmail],
           "Booking cancelled",
-          booking
+          booking,
         );
       }
     }
@@ -588,7 +604,7 @@ export async function bookingEditAdmin(input) {
       isStringError(input.bookingTime, "bookingTime") ||
       isPositiveNumberError(
         input.bookingDurationInMinutes,
-        "bookingDurationInMinutes"
+        "bookingDurationInMinutes",
       ) ||
       isBooleanError(input.sendNotification, "sendNotification");
     if (error) throw new Error(error);
@@ -612,7 +628,7 @@ export async function bookingEditAdmin(input) {
 
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
-      booking.bookingTypeId
+      booking.bookingTypeId,
     );
 
     const employee = await User.findByPk(employeeId ?? booking.employeeId);
@@ -622,7 +638,7 @@ export async function bookingEditAdmin(input) {
     const startTime = germanString2Date(bookingTime);
     let endTime = germanString2Date(bookingTime);
     endTime.setMinutes(
-      startTime.getMinutes() + booking.bookingDurationInMinutes
+      startTime.getMinutes() + booking.bookingDurationInMinutes,
     );
 
     booking.bookingTime = date2DBString(startTime);
@@ -644,7 +660,7 @@ export async function bookingEditAdmin(input) {
           [booking.customerEmail],
           "Booking rescheduled",
           bookingNotiObj,
-          startTime.toISOString()
+          startTime.toISOString(),
         );
 
       const emailsToSend = [];
@@ -656,7 +672,7 @@ export async function bookingEditAdmin(input) {
           emailsToSend,
           "Booking rescheduled",
           bookingNotiObj,
-          startTime.toISOString()
+          startTime.toISOString(),
         );
     }
     return updatedBooking;
@@ -670,7 +686,7 @@ export async function getAvailableTimeslots(
   dateStr,
   totalDuration,
   studioId,
-  employeeId
+  employeeId,
 ) {
   try {
     let result = {
@@ -678,12 +694,19 @@ export async function getAvailableTimeslots(
       existingBookings: 0,
     };
     const studioEmployeeWorkingTimeService = diManager.get(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
     );
     const dayStart = new Date(dateStr);
     dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(dateStr);
     dayEnd.setUTCHours(23, 59, 59, 0);
+
+    // Application booking types
+    const bookingTypes = (
+      await BookingType.findAll({ where: { studioId } })
+    ).map((e) => e.get({ plain: true }));
+    const bookingTypeIds = bookingTypes.map((e) => e.id);
+
     let bookings = await Booking.findAll({
       attributes: [
         "bookingTime",
@@ -705,6 +728,11 @@ export async function getAvailableTimeslots(
           {
             employeeId: employeeId,
           },
+          {
+            bookingTypeId: {
+              [Op.in]: bookingTypeIds,
+            },
+          },
         ],
       },
     });
@@ -717,7 +745,7 @@ export async function getAvailableTimeslots(
     const shift = (
       await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
         studioId,
-        employeeId
+        employeeId,
       )
     )
       .map((e) => e.get({ plain: true }))
@@ -756,8 +784,8 @@ export async function getAvailableTimeslots(
       return new Date(
         (typeof date === "string" ? new Date(date) : date).toLocaleString(
           "en-US",
-          { timeZone: tzString }
-        )
+          { timeZone: tzString },
+        ),
       );
     }
 
@@ -791,7 +819,7 @@ export async function getAvailableTimeslots(
         const bookingStart = new Date(`${currBooking.bookingTime}Z`);
         const bookingEnd = new Date(bookingStart);
         bookingEnd.setUTCMinutes(
-          bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes
+          bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes,
         );
         const conflict = !(
           endTime.getTime() <= bookingStart.getTime() ||
@@ -815,7 +843,7 @@ export async function getAvailableTimeslots(
             const prevBookingEnd = new Date(prevBookingStart);
             prevBookingEnd.setUTCMinutes(
               prevBookingEnd.getUTCMinutes() +
-                prevBooking.bookingDurationInMinutes
+                prevBooking.bookingDurationInMinutes,
             );
             if (startTime.getTime() === prevBookingEnd.getTime()) {
               startTime.setUTCMinutes(startTime.getUTCMinutes() + interval * 2);

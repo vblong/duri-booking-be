@@ -39,7 +39,7 @@ function getICSDescription(booking) {
   return `
     Price: ${booking?.totalPrice} ${Constants.EURO_SYMBOL}\n
     Duration: ${formatMinutes(
-      booking?.totalDuration || booking?.bookingDurationInMinutes
+      booking?.totalDuration || booking?.bookingDurationInMinutes,
     )}\n
     By: ${booking?.employee?.name}\n
     Services:\n
@@ -112,13 +112,16 @@ export function sendMail(recipientEmail, subject, content) {
 export async function sendBookingCancel(recipientEmail, subject, booking) {
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id ?? "",
-    booking?.employee?.id ?? ""
+    booking?.employee?.id ?? "",
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
 
   // Create .ics file
   const icsContent = await createICSBookingEvent(booking, "cancel");
+
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -141,9 +144,7 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
       booking.id
     }" target="_blank">here</a> to view.</p>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -168,14 +169,17 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
 export async function sendBookingCancelToAdmin(
   recipientEmail,
   subject,
-  booking
+  booking,
 ) {
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id ?? "",
-    booking?.employee?.id ?? ""
+    booking?.employee?.id ?? "",
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
+
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -194,6 +198,7 @@ export async function sendBookingCancelToAdmin(
         <li>Nhân viên: <strong>${employeeName}</strong></li>
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -214,20 +219,21 @@ export async function sendBookingCancelToAdmin(
 export async function sendBookingConfirmationEmail(
   recipientEmail,
   subject,
-  booking
+  booking,
 ) {
   try {
     console.log(
       "Sending booking confirmation email (admin & manager & employee)...",
-      recipientEmail
+      recipientEmail,
     );
     let employeeName = await getEmployeeNameAlias(
       booking?.studio?.id,
-      booking?.employee?.id
+      booking?.employee?.id,
     );
     if (!employeeName) employeeName = booking?.employee?.name;
     if (!employeeName) employeeName = "Unknown";
 
+    // Service text
     const hierachyServiceList = booking?.services ?? [];
     let serviceListMailContent = `<ul>`;
     hierachyServiceList.forEach((s) => {
@@ -241,11 +247,15 @@ export async function sendBookingConfirmationEmail(
       }
     });
     serviceListMailContent += `</ul>`;
+
+    // Studio text
+    const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
+
     // Email options
     let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
     if (booking.startTimeParse)
       emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
-        DAYJS_DE
+        DAYJS_DE,
       );
 
     // Create .ics file
@@ -264,21 +274,18 @@ export async function sendBookingConfirmationEmail(
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>By: <strong>${employeeName}</strong></li>
         <li>Price: <strong>${booking.totalPrice} ${
-        Constants.EURO_SYMBOL
-      }</strong></li>
+          Constants.EURO_SYMBOL
+        }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
     </ul>
     <p>&nbsp;</p>
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-        booking.generatedBookingId
-      }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+      booking.generatedBookingId
+    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
-
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
     `,
@@ -307,12 +314,12 @@ export async function sendBookingConfirmationEmailAdmin(
   recipientEmail,
   recipientName,
   subject,
-  booking
+  booking,
 ) {
   console.log("Sending booking confirmation email (admin)...", recipientEmail);
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id,
-    booking?.employee?.id
+    booking?.employee?.id,
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
@@ -334,8 +341,11 @@ export async function sendBookingConfirmationEmailAdmin(
   let emailTime = dayjs(booking.startTime).format(DAYJS_DE);
   if (booking.startTimeParse)
     emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
-      DAYJS_DE
+      DAYJS_DE,
     );
+
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -351,8 +361,8 @@ export async function sendBookingConfirmationEmailAdmin(
         <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>Price: <strong>${booking.totalPrice} ${
-      Constants.EURO_SYMBOL
-    }</strong></li>
+          Constants.EURO_SYMBOL
+        }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
         ${
@@ -362,10 +372,7 @@ export async function sendBookingConfirmationEmailAdmin(
         }
     </ul>    
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
-
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
     `,
@@ -387,14 +394,17 @@ export async function sendBookingEditConfirmation(
   recipientEmail,
   subject,
   booking,
-  newTime
+  newTime,
 ) {
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id,
-    booking?.employee?.id
+    booking?.employee?.id,
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
+
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
   // Create .ics file
   const icsContent = await createICSBookingEvent(booking, "update");
@@ -409,7 +419,7 @@ export async function sendBookingEditConfirmation(
     <ul>    
         <li>New time: <strong>${strToEmailTime(newTime)}</strong></li>
         <li>Duration: <strong>${formatMinutes(
-          booking.bookingDurationInMinutes
+          booking.bookingDurationInMinutes,
         )}</strong>
         <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
         <li>By: <strong>${employeeName}</strong></li>
@@ -420,9 +430,7 @@ export async function sendBookingEditConfirmation(
     }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -448,11 +456,11 @@ export async function sendBookingEditConfirmationAdmin(
   subject,
   booking,
   newTime,
-  oldEmployeeId
+  oldEmployeeId,
 ) {
   let employeeName = await getEmployeeNameAlias(
     booking?.studio?.id,
-    booking?.employee?.id
+    booking?.employee?.id,
   );
   if (!employeeName) employeeName = booking?.employee?.name;
   if (!employeeName) employeeName = "Unknown";
@@ -462,7 +470,7 @@ export async function sendBookingEditConfirmationAdmin(
   if (oldEmployeeId && oldEmployeeId !== booking?.employee?.id) {
     oldEmployeeName = await getEmployeeNameAlias(
       booking?.studio?.id,
-      oldEmployeeId
+      oldEmployeeId,
     );
     employeeContent = `
     <li>Người thực hiện cũ: <s>${oldEmployeeName}</s></li>
@@ -472,7 +480,10 @@ export async function sendBookingEditConfirmationAdmin(
 
   const greet = oldEmployeeName
     ? `<p>Chào bạn,</p>`
-    : `<p>Chào ${employeeName}</p>`;
+    : `<p>Chào ${employeeName},</p>`;
+
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -489,20 +500,18 @@ export async function sendBookingEditConfirmationAdmin(
     <ul>
         <li>Khách: <strong>${booking.customerName}</strong></li>
         <li>Giờ cũ: <s>${strToEmailTime(
-          booking.bookingTime.replace(" ", "T") + "Z"
+          booking.bookingTime.replace(" ", "T") + "Z",
         )}</s></li>
         <li>Giờ mới: <strong>${strToEmailTime(newTime)}</strong></li>
         <li>Đơn giá${oldEmployeeName ? " (mới nếu có)" : ""}: <strong>${
-      booking.bookingTotalPrice
-    }€</strong></li>
+          booking.bookingTotalPrice
+        }€</strong></li>
         ${employeeContent}
         <li>Thanh toán: tiền mặt</li>
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -520,13 +529,15 @@ export async function sendBookingEditConfirmationAdmin(
 // Send booking team member edit confirmation
 // //////////////////////////////////////////////
 // Send booking team member edit confirmation to customer
-export function sendBookingTeamMemberEditConfirmation(
+export async function sendBookingTeamMemberEditConfirmation(
   recipientEmail,
   subject,
   booking,
   oldTeamMemberName,
-  newTeamMemberName
+  newTeamMemberName,
 ) {
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -542,9 +553,7 @@ export function sendBookingTeamMemberEditConfirmation(
     <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id}?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -557,18 +566,21 @@ export function sendBookingTeamMemberEditConfirmation(
     }
   });
 }
-export function sendBookingTeamMemberEditConfirmationToAdmin(
+export async function sendBookingTeamMemberEditConfirmationToAdmin(
   recipientEmail,
   subject,
   booking,
   oldTeamMemberName,
-  newTeamMemberName
+  newTeamMemberName,
 ) {
   const d = new Date(booking.bookingTime);
   const pad = (n) => n.toString().padStart(2, "0");
   const bookingTimeInString = `${pad(d.getDate())}.${pad(
-    d.getMonth() + 1
+    d.getMonth() + 1,
   )}.${pad(d.getFullYear())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  // Studio text
+  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
+
   const mailOptions = {
     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
     to: recipientEmail,
@@ -585,9 +597,7 @@ export function sendBookingTeamMemberEditConfirmationToAdmin(
         <li>Booking id: <strong>${booking.id}</strong></li>
     </ul>
     <p>&nbsp;</p>
-    <p>Henna Nagelstudio</p>
-    <p>Blutenburgstraße 17</p>
-    <p>80636 München</p>
+    ${studioInfo}
     <p>_________________________</p>
     <p>Powered by Duri Booking</p>
   `,
@@ -633,9 +643,29 @@ export async function getEmployeeNameAlias(studioId, employeeId) {
     const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
     const relationship = await studioEmployeeService.getByStudioEmployee(
       studioId,
-      employeeId
+      employeeId,
     );
     return relationship?.alias ?? null;
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export async function getStudioInfoRichText(studioId) {
+  try {
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studio = await studioService.getById(studioId);
+    if (!studio) return "";
+
+    let result = ``;
+    if (studio?.name) result += `<p>${studio?.name}</p>`;
+    if (studio?.address || studio?.streetNumber)
+      result += `<p>${studio?.street ?? ""} ${studio?.streetNumber ?? ""}</p>`;
+    if (studio?.postalCode || studio?.city)
+      result += `<p>${studio?.postalCode ?? ""} ${studio?.city ?? ""}</p>`;
+    if (studio?.phone) result += `<p>Tel: ${studio?.phone}</p>`;
+    if (studio?.email) result += `<p>Email: ${studio?.email}</p>`;
+    return result;
   } catch (err) {
     throw new Error(err);
   }

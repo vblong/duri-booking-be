@@ -3,6 +3,7 @@ import { Op } from "sequelize";
 import { pool } from "../db/db.js";
 import {
   Booking,
+  BookingType,
   Service,
   ServiceExtra,
   Studio,
@@ -71,20 +72,20 @@ router.post("/available-timeslots", async (req, res) => {
 
     // Validate if they are assigned to the employee
     const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE
+      SERVICE_TOKEN.SERVICE_EMPLOYEE,
     );
     const serviceExtraEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
     );
     const results = [];
     for (const employeeId of employeeIds) {
       const se = await serviceEmployeeService.getByServicesEmployees(
         serviceIds,
-        [employeeId]
+        [employeeId],
       );
       const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
         serviceIds,
-        [employeeId]
+        [employeeId],
       );
       // Not all searching service ids are provided by the employee
       if (se.length + see.length !== serviceIds.length) {
@@ -108,19 +109,19 @@ router.post("/available-timeslots", async (req, res) => {
           (sum, service) =>
             sum +
             (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
-          0
+          0,
         ) +
         serviceExtras.reduce(
           (sum, s) =>
             sum + (seeMap[s.id]?.durationInMinutes ?? s.durationInMinutes),
-          0
+          0,
         );
       const { slots, existingBookings } = await getAvailableTimeslots(
         excludeBookingIds,
         date,
         totalDuration,
         studioId,
-        employeeId
+        employeeId,
       );
 
       results.push({
@@ -147,7 +148,7 @@ router.post(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 router.post("/make-booking", async (req, res) => {
@@ -213,31 +214,31 @@ router.post("/getBookingById", async (req, res) => {
     let studioEmployee = null;
     [mapBookingServices] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
-      [bookingId]
+      [bookingId],
     );
     if (mapBookingServices?.length) {
       [allServices] = await pool.execute(
         `SELECT * FROM service WHERE id IN (${mapBookingServices
           .map((e) => `'${e.serviceId}'`)
-          .join(",")})`
+          .join(",")})`,
       );
       [allServiceExtras] = await pool.execute(
         `SELECT * FROM serviceExtra WHERE id IN (${mapBookingServices
           .map((e) => `'${e.serviceId}'`)
-          .join(",")})`
+          .join(",")})`,
       );
       if (allServices.length) {
         [allServiceGroups] = await pool.execute(
           `SELECT * FROM serviceGroup WHERE id IN (${allServices
             .map((service) => `'${service.serviceGroupId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
       }
       if (allServiceGroups.length) {
         [allServiceCatalogs] = await pool.execute(
           `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
             .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
       }
     }
@@ -247,26 +248,26 @@ router.post("/getBookingById", async (req, res) => {
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
 
       const booking = bookings[0];
       employee = await userService.getUserById(booking.employeeId);
       studio = await bookingTypeService.getStudioByBookingType(
-        booking?.bookingTypeId
+        booking?.bookingTypeId,
       );
       studioEmployee = await studioEmployeeService.getByStudioEmployee(
         studio.id,
-        employee.id
+        employee.id,
       );
     }
 
     // se & see
     const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE
+      SERVICE_TOKEN.SERVICE_EMPLOYEE,
     );
     const serviceExtraEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
     );
     const serviceIds = mapBookingServices.map((e) => e.serviceId);
     const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
@@ -274,7 +275,7 @@ router.post("/getBookingById", async (req, res) => {
     ]);
     const see = await serviceExtraEmployeeService.getByServiceExtrasEmployees(
       serviceIds,
-      [employee.id]
+      [employee.id],
     );
     const seMap = {};
     const seeMap = {};
@@ -285,7 +286,7 @@ router.post("/getBookingById", async (req, res) => {
       const serviceIdsOfBooking = new Set(
         mapBookingServices
           .filter((mbs) => mbs.bookingId === booking.id)
-          .map((siob) => siob.serviceId)
+          .map((siob) => siob.serviceId),
       );
 
       const servicesOfBooking = allServices
@@ -306,16 +307,16 @@ router.post("/getBookingById", async (req, res) => {
             seeMap[see.id]?.durationInMinutes ?? see.durationInMinutes,
         }));
       const serviceGroupIdsOfBooking = new Set(
-        servicesOfBooking.map((sob) => sob.serviceGroupId)
+        servicesOfBooking.map((sob) => sob.serviceGroupId),
       );
       const serviceGroupsOfBooking = allServiceGroups.filter((sg) =>
-        serviceGroupIdsOfBooking.has(sg.id)
+        serviceGroupIdsOfBooking.has(sg.id),
       );
       const serviceCatalogIdsOfBooking = new Set(
-        serviceGroupsOfBooking.map((sg) => sg.serviceCatalogId)
+        serviceGroupsOfBooking.map((sg) => sg.serviceCatalogId),
       );
       let serviceCatalogsOfBooking = allServiceCatalogs.filter((sc) =>
-        serviceCatalogIdsOfBooking.has(sc.id)
+        serviceCatalogIdsOfBooking.has(sc.id),
       );
       // reconstructing
       serviceCatalogsOfBooking = serviceCatalogsOfBooking.map((sc) => {
@@ -326,7 +327,7 @@ router.post("/getBookingById", async (req, res) => {
               .filter((s) => s.serviceGroupId === sg.id)
               .map((s) => {
                 const filteredServiceExtras = serviceExtrasOfBooking.filter(
-                  (se) => se.serviceId === s.id
+                  (se) => se.serviceId === s.id,
                 );
                 return {
                   ...s,
@@ -379,30 +380,30 @@ router.post(
       // Query bookings within the date range using raw SQL
       let [bookings] = await pool.execute(
         "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ?",
-        [startDate, endDate]
+        [startDate, endDate],
       );
       const bookingIds = bookings.map((e) => e.id);
       const [bookingServices] = await pool.execute(
         `SELECT * FROM booking_service WHERE bookingId IN (${bookingIds
           .map((e) => `'${e}'`)
-          .join(",")})`
+          .join(",")})`,
       );
       const [allServices] = await pool.execute(
         `SELECT * FROM service WHERE id IN (${bookingServices
           .map((e) => `'${e.serviceId}'`)
-          .join(",")})`
+          .join(",")})`,
       );
       const [employees] = await pool.execute(
         `SELECT * FROM user WHERE id IN (${bookings
           .map((booking) => `'${booking.employeeId}'`)
-          .join(",")})`
+          .join(",")})`,
       );
       bookings = bookings.map((booking) => {
         const mapBookingServices = bookingServices
           .filter((bs) => bs.bookingId === booking.id)
           .map((bs) => bs.serviceId);
         const bookedServices = allServices.filter((service) =>
-          mapBookingServices.includes(service.id)
+          mapBookingServices.includes(service.id),
         );
         const mapBookingEmployee = employees
           .filter((employee) => employee.id === booking.employeeId)
@@ -425,7 +426,7 @@ router.post(
       console.error("Error fetching bookings:", error);
       return res.status(500).json({ error: "Internal server error" });
     }
-  }
+  },
 );
 
 router.post(
@@ -434,21 +435,28 @@ router.post(
   authorizeRoles(["admin", "employee", "manager"]),
   async (req, res) => {
     try {
-      const { from, to, employeeId } = req.body; // Expecting date in 'YYYY-MM-DD' format
+      const { from, to, employeeId, studioId } = req.body; // Expecting date in 'YYYY-MM-DD' format
       const error =
         isStringError(from, "from") ||
         isStringError(to, "to") ||
-        isStringError(employeeId, "employeeId");
+        isStringError(employeeId, "employeeId") ||
+        isStringError(studioId, "studioId");
       if (error) return endpointBadRequest(res, error);
 
       // Define the start and end of the day for the given date
       const startDate = `${from} 00:00:00`;
       const endDate = `${to} 23:59:59`;
 
+      // Get all booking types
+      const bookingTypes = await BookingType.findAll({ where: { studioId } });
+
+      const bookingTypeIds = bookingTypes.map((e) => e.id);
+      const bookingTypeIdPlaceholders = bookingTypeIds.map(() => "?").join(",");
+
       // Query bookings within the date range using raw SQL
       let [bookings] = await pool.execute(
-        "SELECT * FROM booking WHERE bookingTime < ? AND bookingEndTime >= ? AND status != 'cancel' AND employeeId = ?",
-        [endDate, startDate, employeeId]
+        `SELECT * FROM booking WHERE bookingTime < ? AND bookingEndTime >= ? AND status != 'cancel' AND employeeId = ? and bookingTypeId IN (${bookingTypeIdPlaceholders})`,
+        [endDate, startDate, employeeId, ...bookingTypeIds],
       );
       bookings = bookings.map((b) => {
         let startTime = b?.bookingTime;
@@ -472,7 +480,7 @@ router.post(
         [mapBookingServices] = await pool.execute(
           `SELECT * FROM booking_service WHERE bookingId IN (${bookingIds
             .map((e) => `'${e}'`)
-            .join(",")})`
+            .join(",")})`,
         );
       }
 
@@ -480,43 +488,43 @@ router.post(
         [allServices] = await pool.execute(
           `SELECT * FROM service WHERE id IN (${mapBookingServices
             .map((e) => `'${e.serviceId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
         [allServiceGroups] = await pool.execute(
           `SELECT * FROM serviceGroup WHERE id IN (${allServices
             .map((service) => `'${service.serviceGroupId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
         [allServiceCatalogs] = await pool.execute(
           `SELECT * FROM serviceCatalog WHERE id IN (${allServiceGroups
             .map((serviceGroup) => `'${serviceGroup.serviceCatalogId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
       }
       if (bookings.length)
         [employees] = await pool.execute(
           `SELECT * FROM user WHERE id IN (${bookings
             .map((booking) => `'${booking.employeeId}'`)
-            .join(",")})`
+            .join(",")})`,
         );
       bookings = bookings.map((booking) => {
         const serviceIdsOfBooking = mapBookingServices
           .filter((mbs) => mbs.bookingId === booking.id)
           .map((siob) => siob.serviceId);
         const servicesOfBooking = allServices.filter((service) =>
-          serviceIdsOfBooking.includes(service.id)
+          serviceIdsOfBooking.includes(service.id),
         );
         const serviceGroupIdsOfBooking = servicesOfBooking.map(
-          (sob) => sob.serviceGroupId
+          (sob) => sob.serviceGroupId,
         );
         const serviceGroupsOfBooking = allServiceGroups.filter((sg) =>
-          serviceGroupIdsOfBooking.includes(sg.id)
+          serviceGroupIdsOfBooking.includes(sg.id),
         );
         const serviceCatalogIdsOfBooking = serviceGroupsOfBooking.map(
-          (sg) => sg.serviceCatalogId
+          (sg) => sg.serviceCatalogId,
         );
         let serviceCatalogsOfBooking = allServiceCatalogs.filter((sc) =>
-          serviceCatalogIdsOfBooking.includes(sc.id)
+          serviceCatalogIdsOfBooking.includes(sc.id),
         );
         // reconstructing
         serviceCatalogsOfBooking = serviceCatalogsOfBooking.map((sc) => {
@@ -524,7 +532,7 @@ router.post(
             .filter((sg) => sg.serviceCatalogId === sc.id)
             .map((sg) => {
               const filteredServices = servicesOfBooking.filter(
-                (s) => s.serviceGroupId === sg.id
+                (s) => s.serviceGroupId === sg.id,
               );
               return {
                 ...sg,
@@ -560,7 +568,7 @@ router.post(
       console.error("Error fetching bookings:", error);
       return res.status(500).json({ error: "Internal server error" });
     }
-  }
+  },
 );
 
 router.delete("/booking-cancle/:id", async (req, res) => {
@@ -586,7 +594,7 @@ router.post(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 router.post(
@@ -599,19 +607,19 @@ router.post(
       const { sendNotification } = req.body;
       const actor = req.user;
       const bookingManagementService = await diManager.get(
-        SERVICE_TOKEN.BOOKING
+        SERVICE_TOKEN.BOOKING,
       );
       const result = await bookingManagementService.changeEmployee(
         bookingId,
         employeeId,
         actor,
-        sendNotification
+        sendNotification,
       );
       return res.json(result);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 router.post("/booking-edit/:id", async (req, res) => {
@@ -620,7 +628,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     const [bookings] = await pool.execute(
       `
       SELECT * FROM booking WHERE id = ?`,
-      [id]
+      [id],
     );
     if (bookings?.length === 0) {
       res.status(403).json({ message: "Booking not found" });
@@ -635,7 +643,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     const startTime = new Date(`${bookingTime}Z`);
     const endTime = new Date(startTime);
     endTime.setMinutes(
-      startTime.getMinutes() + bookings?.[0]?.bookingDurationInMinutes
+      startTime.getMinutes() + bookings?.[0]?.bookingDurationInMinutes,
     );
     const bookingEmployeeId = bookings[0]?.employeeId;
     if (!bookingEmployeeId)
@@ -643,7 +651,7 @@ router.post("/booking-edit/:id", async (req, res) => {
 
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
-      bookings[0].bookingTypeId
+      bookings[0].bookingTypeId,
     );
 
     const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
@@ -652,17 +660,29 @@ router.post("/booking-edit/:id", async (req, res) => {
     if (!employeeBelongsToStudio)
       return endpointError(res, new Error("Team member not found"));
 
+    // Application booking types
+    const bookingTypes = (
+      await BookingType.findAll({ where: { studioId: studio.id } })
+    ).map((e) => e.get({ plain: true }));
+    const bookingTypeIds = bookingTypes.map((e) => e.id);
+    const placeholderIds = bookingTypeIds.map(() => "?").join(",");
+
     // Check for conflicts
     let [existingBookings] = await pool.execute(
-      "SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ? and status = 'open' AND employeeId = ?",
-      [startTime.toISOString().split("T")[0], id, employeeId]
+      `SELECT bookingTime, bookingDurationInMinutes FROM booking SQL_NO_CACHE WHERE DATE(bookingTime) = ? AND id != ? and status = 'open' AND employeeId = ? AND bookingTypeId IN(${placeholderIds})`,
+      [
+        startTime.toISOString().split("T")[0],
+        id,
+        employeeId,
+        ...bookingTypeIds,
+      ],
     );
 
     const conflict = existingBookings.some((booking) => {
       const bookingStart = new Date(`${booking.bookingTime}Z`);
       const bookingEnd = new Date(bookingStart);
       bookingEnd.setUTCMinutes(
-        bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes
+        bookingEnd.getUTCMinutes() + booking.bookingDurationInMinutes,
       );
       return !(
         endTime.getTime() <= bookingStart.getTime() ||
@@ -674,17 +694,17 @@ router.post("/booking-edit/:id", async (req, res) => {
 
     const [bookingService] = await pool.execute(
       `SELECT * FROM booking_service WHERE bookingId = ?`,
-      [bookings?.[0].id]
+      [bookings?.[0].id],
     );
 
     const serviceIds = bookingService.map((e) => e.serviceId);
     const servicesData = await getServicesTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
       serviceIds,
-      employeeId
+      employeeId,
     );
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
@@ -704,7 +724,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     const newStartTime = new Date(`${bookingTime}Z`);
     const newEndTime = new Date(newStartTime);
     newEndTime.setUTCMinutes(
-      newEndTime.getUTCMinutes() + booking.bookingDurationInMinutes
+      newEndTime.getUTCMinutes() + booking.bookingDurationInMinutes,
     );
 
     // Actual update to DB
@@ -718,7 +738,7 @@ router.post("/booking-edit/:id", async (req, res) => {
         booking.bookingTotalPrice,
         booking.bookingDurationInMinutes,
         id,
-      ]
+      ],
     );
 
     // TODO Test and use sequelize model instead of raw query
@@ -735,7 +755,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     const startTimeICS = DBString2Date(bookingTime);
     const endTimeICS = new Date(startTimeICS);
     endTimeICS.setUTCMinutes(
-      endTimeICS.getUTCMinutes() + booking?.bookingDurationInMinutes
+      endTimeICS.getUTCMinutes() + booking?.bookingDurationInMinutes,
     );
     sendBookingEditConfirmation(
       [booking.customerEmail],
@@ -745,7 +765,7 @@ router.post("/booking-edit/:id", async (req, res) => {
         startTime: startTimeICS,
         endTime: endTimeICS,
       },
-      startTime.toISOString()
+      startTime.toISOString(),
     );
 
     // Get users old and new
@@ -760,7 +780,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       "Booking rescheduled",
       booking,
       startTime.toISOString(),
-      bookingEmployeeId
+      bookingEmployeeId,
     );
     res.status(200).json({ message: "success", booking: id });
   } catch (err) {
