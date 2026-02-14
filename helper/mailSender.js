@@ -23,8 +23,10 @@ function getICSDateArr(date) {
   const year = date.getUTCFullYear();
   const month = date.getUTCMonth() + 1;
   const day = date.getUTCDate();
-  const hour = date.getHours();
+  const hour = date.getUTCHours();
   const min = date.getUTCMinutes();
+  console.log(" ++++++++ DEBUG date =", date);
+  console.log(" -------- bug fixed?", [year, month, day, hour, min]);
   return [year, month, day, hour, min];
 }
 
