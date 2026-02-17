@@ -81,7 +81,7 @@ export async function getUserById(id) {
 export async function isUserExisted(id) {
   try {
     const user = await getUserById(id);
-    if (user) return Promise.resolve(true);
+    if (user) return true;
     Promise.resolve(false);
   } catch (err) {
     return Promise.reject(new Error(err));

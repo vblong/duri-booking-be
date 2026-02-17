@@ -1,6 +1,31 @@
 import { transporter } from "../../helper/mailSender.js";
 
 export class MailSenderService {
+  sendResetRandomPasswordEmail(recipient: string[], password: string) {
+    const content = `
+        <p>Hello,</p>
+        <p>&nbsp;</p>        
+        <p>Your account's password has been resetted to: <strong>${password}</strong></p>
+        <p>It is strongly advised to manually <a href="${process.env.CLIENT_URL}/user-profile/change-password" _target="blank">change your password</a> to a new one.</p>
+        <p>&nbsp;</p>
+        <p>_________________________</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: "Password reset",
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
+
   sendResetPasswordEmail(recipient: string[], resetUrl: string) {
     const content = `
         <p>Hello,</p>
@@ -96,7 +121,7 @@ export class MailSenderService {
     recipient: string[],
     inviter: string,
     studioName: string,
-    inviteUrl: string
+    inviteUrl: string,
   ) {
     const content = `
         <p>Hello,</p>
@@ -130,7 +155,7 @@ export class MailSenderService {
     recipient: string[],
     inviterName: string,
     inviteeName: string,
-    studioName: string
+    studioName: string,
   ) {
     const content = `
         <p>Hi ${inviterName},</p>
@@ -160,7 +185,7 @@ export class MailSenderService {
     recipient: string[],
     inviterName: string,
     inviteeName: string,
-    studioName: string
+    studioName: string,
   ) {
     const content = `
         <p>Hi ${inviterName},</p>
