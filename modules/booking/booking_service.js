@@ -247,6 +247,10 @@ export async function create(input) {
     const studio =
       await bookingTypeService.getStudioByBookingType(bookingTypeId);
 
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const validStudio = await studioService.studioValid(studio.id);
+    if (!validStudio) throw new Error("Studio error: Invalid subscription");
+
     /*
      *  VALIDATION DONE
      */
@@ -349,6 +353,10 @@ export async function createBooking(input) {
     const studioId = bookingType.studioId;
     let studio = await Studio.findByPk(studioId);
     if (!studio) throw new Error("Studio not found");
+
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const validStudio = await studioService.studioValid(studioId);
+    if (!validStudio) throw new Error("Studio error: Invalid subscription");
 
     const bookingTimeParts = bookingTime.split(" ");
     if (bookingTimeParts.length !== 2)

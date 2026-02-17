@@ -14,55 +14,58 @@ import { SERVICE_TOKEN } from "../core/service-token.js";
 export class ServiceService extends BaseService {
   async getByStudio(studioId) {
     try {
+      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const validStudio = await studioService.studioValid(studioId);
+      if (!validStudio) return [];
+
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const serviceCatalogService = diManager.get(
-        SERVICE_TOKEN.SERVICE_CATALOG
+        SERVICE_TOKEN.SERVICE_CATALOG,
       );
       const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
       const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
       const serviceEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EMPLOYEE
+        SERVICE_TOKEN.SERVICE_EMPLOYEE,
       );
       const serviceExtraEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE
+        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
       );
       const employees = await studioEmployeeService.getByStudioId(studioId);
-      const allServiceCatalogs = await serviceCatalogService.getByStudioId(
-        studioId
-      );
+      const allServiceCatalogs =
+        await serviceCatalogService.getByStudioId(studioId);
       const allServiceGroups = (
         await Promise.all(
           allServiceCatalogs.map((e) =>
-            serviceGroupService.getByServiceCatalogId(e.id)
-          )
+            serviceGroupService.getByServiceCatalogId(e.id),
+          ),
         )
       ).flat();
       const allServices = (
         await Promise.all(
           allServiceGroups.map((e) =>
-            this.getByServiceGroupId(e.id, true, false)
-          )
+            this.getByServiceGroupId(e.id, true, false),
+          ),
         )
       ).flat();
       const allServiceExtras = (
         await Promise.all(
           allServices.map((e) =>
-            serviceExtraService.getByServiceId(e.id, true, false)
-          )
+            serviceExtraService.getByServiceId(e.id, true, false),
+          ),
         )
       ).flat();
       const allServiceEmployees = (
         await Promise.all(
-          allServices.map((e) => serviceEmployeeService.getByServiceId(e.id))
+          allServices.map((e) => serviceEmployeeService.getByServiceId(e.id)),
         )
       ).flat();
       const allServiceExtraEmployees = (
         await Promise.all(
           allServiceExtras.map((e) =>
-            serviceExtraEmployeeService.getByServiceExtraId(e.id)
-          )
+            serviceExtraEmployeeService.getByServiceExtraId(e.id),
+          ),
         )
       ).flat();
 
@@ -78,7 +81,7 @@ export class ServiceService extends BaseService {
               allServices,
               allServiceExtras,
               allServiceEmployees,
-              allServiceExtraEmployees
+              allServiceExtraEmployees,
             ),
           ],
         });
@@ -92,32 +95,31 @@ export class ServiceService extends BaseService {
   async getAllServicesByStudio(studioId) {
     try {
       const serviceCatalogService = diManager.get(
-        SERVICE_TOKEN.SERVICE_CATALOG
+        SERVICE_TOKEN.SERVICE_CATALOG,
       );
       const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
       const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
-      const allServiceCatalogs = await serviceCatalogService.getByStudioId(
-        studioId
-      );
+      const allServiceCatalogs =
+        await serviceCatalogService.getByStudioId(studioId);
       const allServiceGroups = (
         await Promise.all(
           allServiceCatalogs.map((e) =>
-            serviceGroupService.getByServiceCatalogId(e.id)
-          )
+            serviceGroupService.getByServiceCatalogId(e.id),
+          ),
         )
       ).flat();
       const allServices = (
         await Promise.all(
           allServiceGroups.map((e) =>
-            this.getByServiceGroupId(e.id, true, false)
-          )
+            this.getByServiceGroupId(e.id, true, false),
+          ),
         )
       ).flat();
       const allServiceExtras = (
         await Promise.all(
           allServices.map((e) =>
-            serviceExtraService.getByServiceId(e.id, true, false)
-          )
+            serviceExtraService.getByServiceId(e.id, true, false),
+          ),
         )
       ).flat();
       return {
@@ -138,23 +140,23 @@ export class ServiceService extends BaseService {
     allServices,
     allServiceExtras,
     allServiceEmployees,
-    allServiceExtraEmployees
+    allServiceExtraEmployees,
   ) {
     // Keep only serviceEmployees and serviceExtraEmployees of the provided employeeId
     const filteredServiceEmployees = allServiceEmployees.filter(
-      (se) => se.employeeId === employeeId
+      (se) => se.employeeId === employeeId,
     );
     const filteredServiceEmployeeIds = filteredServiceEmployees.map(
-      (se) => se.serviceId
+      (se) => se.serviceId,
     );
     const seMap = {};
     for (const se of filteredServiceEmployees) seMap[se.serviceId] = se;
 
     const filteredServiceExtraEmployees = allServiceExtraEmployees.filter(
-      (see) => see.employeeId === employeeId
+      (see) => see.employeeId === employeeId,
     );
     const filteredServiceExtraEmployeeIds = filteredServiceExtraEmployees.map(
-      (see) => see.serviceExtraId
+      (see) => see.serviceExtraId,
     );
     const seeMap = {};
     for (const see of filteredServiceExtraEmployees)
@@ -162,7 +164,7 @@ export class ServiceService extends BaseService {
 
     // Keep only serviceExtras that are assigned to this employee & convert to ids array
     let filteredServiceExtras = allServiceExtras.filter((serviceExtra) =>
-      filteredServiceExtraEmployeeIds.includes(serviceExtra.id)
+      filteredServiceExtraEmployeeIds.includes(serviceExtra.id),
     );
     // apply modified price & durationInMinutes
     filteredServiceExtras = filteredServiceExtras.map((see) => ({
@@ -174,7 +176,7 @@ export class ServiceService extends BaseService {
 
     // Keep only services that are assigned to this employee & convert to ids array
     let filteredServices = allServices.filter((service) =>
-      filteredServiceEmployeeIds.includes(service.id)
+      filteredServiceEmployeeIds.includes(service.id),
     );
     // apply modified price & durationInMinutes
     filteredServices = filteredServices.map((se) => ({
@@ -189,14 +191,14 @@ export class ServiceService extends BaseService {
       return {
         ...s,
         serviceExtras: filteredServiceExtras.filter(
-          (se) => se.serviceId === s.id
+          (se) => se.serviceId === s.id,
         ),
       };
     });
 
     // Keep only serviceGroups that have at least one filtered services
     let filteredServiceGroups = allServiceGroups.filter((sg) =>
-      filteredServices.map((s) => s.serviceGroupId).includes(sg.id)
+      filteredServices.map((s) => s.serviceGroupId).includes(sg.id),
     );
     filteredServiceGroups = filteredServiceGroups.map((sg) => {
       return {
@@ -207,13 +209,13 @@ export class ServiceService extends BaseService {
 
     // Keep only serviceCatalogs that have at least one filtered serviceGroup
     let filteredServiceCatalogs = allServiceCatalogs.filter((sc) =>
-      filteredServiceGroups.map((sg) => sg.serviceCatalogId).includes(sc.id)
+      filteredServiceGroups.map((sg) => sg.serviceCatalogId).includes(sc.id),
     );
     filteredServiceCatalogs = filteredServiceCatalogs.map((sc) => {
       return {
         ...sc,
         serviceGroups: filteredServiceGroups.filter(
-          (sg) => sg.serviceCatalogId === sc.id
+          (sg) => sg.serviceCatalogId === sc.id,
         ),
       };
     });
@@ -243,11 +245,11 @@ export class ServiceService extends BaseService {
     try {
       const studio = await this.getStudioOfService(serviceId);
       const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
-        studio.id
+        studio.id,
       );
       return canManage;
     } catch (err) {
@@ -263,12 +265,12 @@ export class ServiceService extends BaseService {
 
       const serviceGroupService = diManager.get(SERVICE_TOKEN.SERVICE_GROUP);
       const serviceCatalogService = diManager.get(
-        SERVICE_TOKEN.SERVICE_CATALOG
+        SERVICE_TOKEN.SERVICE_CATALOG,
       );
       const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
 
       const sg = await serviceGroupService.getServiceGroup(
-        service.serviceGroupId
+        service.serviceGroupId,
       );
       const sc = await serviceCatalogService.getById(sg.serviceCatalogId);
       const studio = await studioService.getById(sc.studioId);
@@ -409,7 +411,7 @@ export async function deleteService(id) {
       serviceExtras.map((se) => {
         const xtraId = se.id;
         return deleteServiceExtra(xtraId);
-      })
+      }),
     );
 
     if (service?.image?.length) deleteFile(service.image);
@@ -439,7 +441,7 @@ export async function getServicesTotalPriceAndDuration(serviceIds, employeeId) {
       },
     });
     const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE
+      SERVICE_TOKEN.SERVICE_EMPLOYEE,
     );
     const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
       employeeId,
@@ -448,13 +450,13 @@ export async function getServicesTotalPriceAndDuration(serviceIds, employeeId) {
     for (const e of se) seMap[e.serviceId] = e;
     let totalPrice = entries.reduce(
       (acc, service) => acc + (seMap[service.id]?.price ?? service.price),
-      0
+      0,
     );
     let totalDuration = entries.reduce(
       (acc, service) =>
         acc +
         (seMap[service.id]?.durationInMinutes ?? service.durationInMinutes),
-      0
+      0,
     );
     return { totalPrice, totalDuration };
   } catch (err) {

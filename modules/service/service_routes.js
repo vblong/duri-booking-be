@@ -19,7 +19,7 @@ import {
   getServiceById,
   updateService,
 } from "./service_service.js";
-import { diManager } from "../../main.js";
+import { diManager, diManagerV2 } from "../../main.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
@@ -37,7 +37,7 @@ router.get(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // Get by ID
@@ -53,7 +53,7 @@ router.get(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 // Create
@@ -75,7 +75,7 @@ router.post(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 // update
@@ -92,7 +92,7 @@ router.put(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 //  update image
@@ -112,7 +112,7 @@ router.post(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 router.delete(
@@ -127,7 +127,7 @@ router.delete(
     } catch (error) {
       return endpointError(res, error);
     }
-  }
+  },
 );
 
 router.get("/v2/services/studio/:studioId", async (req, res) => {
@@ -148,6 +148,10 @@ router.post("/services/get-by-studio", async (req, res) => {
       return res.status(400).json({ error: "studioId is required" });
     }
 
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const validStudio = await studioService.studioValid(studioId);
+    if (!validStudio) return res.json({ results: {} });
+
     const results = [];
     const [serviceExtras] = await pool.execute(
       `
@@ -156,7 +160,7 @@ router.post("/services/get-by-studio", async (req, res) => {
       JOIN serviceGroup sg ON s.serviceGroupId = sg.id
       JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
       WHERE sc.studioId = ? AND se.internal = 0 AND se.enabled = 1`,
-      [studioId]
+      [studioId],
     );
 
     const [services] = await pool.execute(
@@ -166,7 +170,7 @@ router.post("/services/get-by-studio", async (req, res) => {
       JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
       WHERE sc.studioId = ? AND s.internal = 0 AND s.enabled = 1
     `,
-      [studioId]
+      [studioId],
     );
     const [serviceGroups] = await pool.execute(
       `
@@ -174,12 +178,12 @@ router.post("/services/get-by-studio", async (req, res) => {
       JOIN serviceCatalog sc ON sg.serviceCatalogId = sc.id
       WHERE sc.studioId = ?
     `,
-      [studioId]
+      [studioId],
     );
 
     const [serviceCatalogs] = await pool.execute(
       `SELECT * FROM serviceCatalog sc WHERE sc.studioId = ?`,
-      [studioId]
+      [studioId],
     );
 
     if (services.length === 0) {
@@ -199,7 +203,7 @@ router.post("/services/get-by-studio", async (req, res) => {
                 .map((service) => ({
                   ...service,
                   serviceExtras: serviceExtras.filter(
-                    (extra) => extra.serviceId === service.id
+                    (extra) => extra.serviceId === service.id,
                   ),
                 })),
             };

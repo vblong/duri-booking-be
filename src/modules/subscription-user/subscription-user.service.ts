@@ -154,4 +154,20 @@ export class SubscriptionUserService {
       throw new Error(err);
     }
   }
+
+  async isCurrentPlanValid(userId: string) {
+    try {
+      const su = await SubscriptionUser.findOne({ where: { userId } });
+      if (!su) return false;
+      let valid = true;
+      if (
+        su.status !== SubscriptionUserStatus.ACTIVE &&
+        su.status !== SubscriptionUserStatus.TRIALING
+      )
+        valid = false;
+      return valid;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
 }

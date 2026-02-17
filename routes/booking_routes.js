@@ -49,6 +49,10 @@ router.post("/available-timeslots", async (req, res) => {
       isStringError(studioId, "studioId");
     if (error) return endpointError(res, new Error(error));
 
+    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const validStudio = await studioService.studioValid(studioId);
+    if (!validStudio) return res.json([]);
+
     // Validate services & serviceExtras:
     // - not internal
     // - must be existed

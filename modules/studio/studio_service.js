@@ -1,5 +1,5 @@
 import { Op } from "sequelize";
-import { Studio, StudioEmployee } from "../../db/model_registry.js";
+import { Studio, StudioEmployee, User } from "../../db/model_registry.js";
 import { diManager, diManagerV2, getRoutes } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
@@ -178,6 +178,31 @@ export class StudioService extends BaseService {
       .replace(/--+/g, "-") // collapse dashes
       .replace(/^-+/, "") // no leading dash
       .replace(/-+$/, ""); // no trailing dash
+  }
+
+  async getStudioOwner(studioId) {
+    try {
+      const studio = await this.getById(studioId);
+      if (!studio) throw new Error("Can't extract studio info");
+      const owner = await User.findByPk(studio.createdBy);
+      return owner;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async studioValid(studioId) {
+    try {
+      const owner = await this.getStudioOwner(studioId);
+      if (!owner) throw new Error("Error extracting studio validity");
+      const subscriptionUserService = diManagerV2.get(
+        SERVICE_TOKEN.SUBSCRIPTION_USER,
+      );
+      const valid = await subscriptionUserService.isCurrentPlanValid(owner.id);
+      return valid;
+    } catch (err) {
+      throw new Error(err);
+    }
   }
 }
 
