@@ -62,6 +62,7 @@ export async function deleteFile(filename) {
   }
 }
 export async function normalizeImage(req, res, next) {
+  console.log("normalizing file");
   if (!req.file) return next();
 
   const uploadDir = "./uploads";
@@ -91,16 +92,20 @@ export async function normalizeImage(req, res, next) {
     await fs.unlink(inputPath);
   } else {
     // 2. All other formats (jpg, png, gif, etc.)
-    await sharp(inputPath)
+    const inputBuffer = await fs.readFile(inputPath);
+    const tempOutputPath = `${inputPath}_temp`;
+    await sharp(inputBuffer)
       .resize({
         width: 1024,
         height: 1024,
+        format: "jpeg",
         fit: "inside",
         withoutEnlargement: true,
       })
       .jpeg({ quality: 90 })
-      .toFile(outputPath);
+      .toFile(tempOutputPath);
     await fs.unlink(inputPath);
+    await fs.rename(tempOutputPath, outputPath);
   }
 
   // 3. Update req.file so routes always see .jpg
