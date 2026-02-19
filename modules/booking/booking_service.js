@@ -805,13 +805,14 @@ export async function getAvailableTimeslots(
     startTime.setUTCMinutes(Number.parseInt(openingParts[1]));
 
     // Check special cases: a booking existed before opening time
-    // Then set startTime to the end of that booking
+    // Then set startTime to the end of that booking and increase current booking index
     if (bookings.length) {
       const firstBooking = bookings[0];
       const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
       if (firstBookingStartTime.getTime() < startTime.getTime()) {
         const firstBookingEndTime = new Date(`${firstBooking.bookingEndTime}Z`);
         startTime.setTime(firstBookingEndTime.getTime());
+        bookingIdx = bookingIdx + 1;
       }
     }
 
@@ -838,7 +839,7 @@ export async function getAvailableTimeslots(
           continue;
         }
 
-        // If it's conflict with currenct booking
+        // If it's conflict with current booking
         if (conflict) {
           startTime.setTime(bookingEnd.getTime());
           bookingIdx += 1;
