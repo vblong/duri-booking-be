@@ -209,4 +209,34 @@ export class MailSenderService {
       }
     });
   }
+
+  // Send contact email
+  sendContactEmail(name: string, contact: string, message: string) {
+    const content = `
+        <p>Hi day sir,</p>
+        <p>&nbsp;</p>
+        <p>There is a new potential customer that contacted us.</p>
+        <ul>
+          <li><p><strong>Name:</strong> ${name}</p></li>
+          <li><p><strong>Contact:</strong> ${contact}</p></li>
+          <li><p><strong>Message:</strong> ${message}</p></li>
+        </ul>
+        <p>&nbsp;</p>
+        <p>_________________________</p>
+        <p>Duri Booking</p>
+        `;
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: [process.env.DURI_ADMIN_EMAIL, "duribooking@gmail.com"],
+      subject: `New contact`,
+      html: content,
+    };
+    transporter.sendMail(mailOptions, (err: any, info: any) => {
+      if (err) {
+        throw new Error(err);
+      } else {
+        console.log("Email sent:", info.response);
+      }
+    });
+  }
 }

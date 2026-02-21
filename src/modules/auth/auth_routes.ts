@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { randomBytes } from "crypto";
 import express from "express";
 import jwt from "jsonwebtoken";
 import { Constants } from "../../../consts.js";
@@ -21,8 +22,6 @@ import { Role } from "../role/role.model.js";
 import { UserRoleService } from "../user-role/user-role.service.js";
 import { TokenType } from "../user-token/user-token.model.js";
 import { UserTokenService } from "../user-token/user-token.service.js";
-import { randomBytes } from "crypto";
-import { User } from "../../../db/model_registry.js";
 
 export const router = express.Router();
 

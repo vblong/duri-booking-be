@@ -30,6 +30,7 @@ import { router as userRoleRoutes } from "./src/modules/user-role/user-role.rout
 import { router as subscriptionPlanRoutes } from "./src/modules/subscription-plan/subscription-plan.routes.js";
 import { router as subscriptionUserRoutes } from "./src/modules/subscription-user/subscription-user.routes.js";
 import { router as billingRoutes } from "./src/modules/payments/payment.routes.js";
+import { router as generalRoutes } from "./src/modules/general-operation/general-operation.routes.js";
 // import { client } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat.js";
@@ -75,6 +76,7 @@ app.use(subscriptionPlanRoutes);
 app.use(subscriptionUserRoutes);
 app.use(subscriptionUserHistoryRoutes);
 app.use(billingRoutes);
+app.use(generalRoutes);
 
 console.log("Args:", process.argv);
 
