@@ -24,6 +24,8 @@ import { defineStudioSetting } from "../src/modules/studio-settings/studio-setti
 import { defineSubscriptionPlan } from "../src/modules/subscription-plan/subscription-plan.model.js";
 import { defineSubscriptionUser } from "../src/modules/subscription-user/subscription-user.model.js";
 import { defineSubscriptionUserHistory } from "../src/modules/subscription-user-history/subscription-user-history.model.js";
+import { defineResource } from "../src/modules/resource/resource.model.js";
+import { defineServiceResource } from "../src/modules/service-resource/service-resource.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -75,6 +77,8 @@ export function registerModels() {
   defineSubscriptionPlan(sequelize);
   defineSubscriptionUser(sequelize);
   defineSubscriptionUserHistory(sequelize);
+  defineResource(sequelize);
+  defineServiceResource(sequelize);
 
   /**
    * @deprecated

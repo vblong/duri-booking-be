@@ -37,6 +37,8 @@ import customParseFormat from "dayjs/plugin/customParseFormat.js";
 import { router as serviceExtraEmployeeRoutes } from "./modules/service-extra-employee/service-extra-employee.routes.js";
 import { DependencyManagerV2 } from "./src/modules/core/dependency-injector/dependency-manager-v2.js";
 import { subscriptionUserHistoryRoutes } from "./src/modules/subscription-user-history/subscription-user-history.routes.js";
+import { resourceRoutes } from "./src/modules/resource/resource.routes.js";
+import { serviceResourceRoutes } from "./src/modules/service-resource/service-resource.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -77,6 +79,8 @@ app.use(subscriptionUserRoutes);
 app.use(subscriptionUserHistoryRoutes);
 app.use(billingRoutes);
 app.use(generalRoutes);
+app.use(resourceRoutes);
+app.use(serviceResourceRoutes);
 
 console.log("Args:", process.argv);
 
