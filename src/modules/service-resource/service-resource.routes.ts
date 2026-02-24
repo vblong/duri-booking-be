@@ -38,7 +38,7 @@ serviceResourceRoutes.get(
           serviceId,
         },
       });
-      return serviceResources;
+      return res.json(serviceResources);
     } catch (err: any) {
       return endpointError(res, err);
     }
@@ -68,7 +68,7 @@ serviceResourceRoutes.get(
           resourceId,
         },
       });
-      return serviceResources;
+      return res.json(serviceResources);
     } catch (err: any) {
       return endpointError(res, err);
     }
@@ -99,7 +99,7 @@ serviceResourceRoutes.get(
           resourceId,
         },
       });
-      return serviceResources;
+      return res.json(serviceResources);
     } catch (err: any) {
       return endpointError(res, err);
     }
@@ -127,6 +127,11 @@ serviceResourceRoutes.post(
       const resource = await Resource.findByPk(resourceId);
       if (resource?.studioId !== studioId)
         return endpointBadRequest(res, "Resource not belongs to the studio");
+
+      const existed = await ServiceResource.findOne({
+        where: { serviceId, resourceId }
+      })
+      if (existed) return endpointBadRequest(res, "Existed");
 
       const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
       const studioOfService =
