@@ -29,7 +29,7 @@ import {
   createBooking,
   getAvailableTimeslots,
 } from "../modules/booking/booking_service.js";
-import { diManager } from "../main.js";
+import { diManager, diManagerV2 } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { DBString2Date } from "../helper/date_helper.js";
 import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
@@ -108,6 +108,10 @@ router.post("/available-timeslots", async (req, res) => {
       if (!studio) return endpointError(res, new Error("Studio not found"));
       /** END INPUT VALIDATION */
 
+      // Get all required resources from the provided serviceIds
+      const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
+      const requiredResources = await serviceResourceService.getMaximumConcurrentResourceByServiceIds(serviceIds);
+
       const totalDuration =
         services.reduce(
           (sum, service) =>
@@ -126,6 +130,7 @@ router.post("/available-timeslots", async (req, res) => {
         totalDuration,
         studioId,
         employeeId,
+        requiredResources
       );
 
       results.push({

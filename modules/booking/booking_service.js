@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import {
   Booking,
@@ -8,6 +8,7 @@ import {
   User,
 } from "../../db/model_registry.js";
 import {
+  convertTZ,
   date2DBString,
   DBString2Date,
   germanString2Date,
@@ -30,7 +31,7 @@ import {
   sendBookingTeamMemberEditConfirmation,
   sendBookingTeamMemberEditConfirmationToAdmin,
 } from "../../helper/mailSender.js";
-import { diManager } from "../../main.js";
+import { diManager, diManagerV2 } from "../../main.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
 import { BaseService } from "../core/base-service.js";
@@ -44,6 +45,7 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
+import { pool } from "../../db/db.js";
 
 export class BookingManagementService extends BaseService {
   async changeEmployee(bookingId, employeeId, actor, sendNotification) {
@@ -410,6 +412,16 @@ export async function createBooking(input) {
     );
     if (bookingTimeConflicted) throw new Error("Booking time conflicted");
 
+    // Get all required resources from the provided serviceIds
+    const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
+    const requiredResources = await serviceResourceService.getMaximumConcurrentResourceByServiceIds(serviceIds);
+
+    // Remove slots that can't be served due to lack of resources
+    if (Object.keys(requiredResources).length) {
+      const slotsUnqualifiedForMaximumResources = await filterTimeslotsByAvailableResources([bookingTime.replace(' ', 'T') + ':00.000Z'], studioId, totalDuration, bookingTimeParts[0], [bookingTypeId], requiredResources);
+      if (slotsUnqualifiedForMaximumResources.size === 1) throw new Error('Maximum resource exceeded');
+    }
+
     /////////////////////////////////
     //////// DONE VALIDATION ////////
     ////// START CREATE BOOKING /////
@@ -541,6 +553,19 @@ export async function isBookingTimeConflict(
   } catch (err) {
     throw new Error(err);
   }
+}
+
+function getOverlapBookings(givenStart, givenDuration, existingBookings, excludeIds) {
+  const givenEnd = new Date(givenStart.getTime() + givenDuration * 60_000); // convert minutes to ms
+  const res = existingBookings.filter((booking) => {
+    if (excludeIds.has(booking.id)) return false;
+    const existingStart = new Date(booking.bookingTime);
+    const existingEnd = new Date(
+      existingStart.getTime() + booking.bookingDurationInMinutes * 60_000,
+    );
+    return givenStart < existingEnd && existingStart < givenEnd;
+  })
+  return res;
 }
 
 function isConflicting(givenStart, givenDuration, existingBookings) {
@@ -695,6 +720,7 @@ export async function getAvailableTimeslots(
   totalDuration,
   studioId,
   employeeId,
+  requiredResources
 ) {
   try {
     let result = {
@@ -770,7 +796,7 @@ export async function getAvailableTimeslots(
     const storeClosingTime = new Date(onlyDate);
     storeClosingTime.setUTCHours(Number.parseInt(closingParts[0]));
     storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
-    const foundSlots = [];
+    let foundSlots = [];
 
     // filter out bookings outside business hours
     // i.e: bookings that were created by store managers
@@ -787,16 +813,6 @@ export async function getAvailableTimeslots(
 
     // Set start time to opening time
     const now = new Date();
-
-    function convertTZ(date, tzString) {
-      return new Date(
-        (typeof date === "string" ? new Date(date) : date).toLocaleString(
-          "en-US",
-          { timeZone: tzString },
-        ),
-      );
-    }
-
     const nowBerlin = convertTZ(now, "Europe/Berlin");
 
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
@@ -852,7 +868,7 @@ export async function getAvailableTimeslots(
             const prevBookingEnd = new Date(prevBookingStart);
             prevBookingEnd.setUTCMinutes(
               prevBookingEnd.getUTCMinutes() +
-                prevBooking.bookingDurationInMinutes,
+              prevBooking.bookingDurationInMinutes,
             );
             if (startTime.getTime() === prevBookingEnd.getTime()) {
               startTime.setUTCMinutes(startTime.getUTCMinutes() + interval * 2);
@@ -874,8 +890,116 @@ export async function getAvailableTimeslots(
         startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
+
+    // Remove slots that can't be served due to lack of resources
+    if (Object.keys(requiredResources).length) {
+      const slotsUnqualifiedForMaximumResources = await filterTimeslotsByAvailableResources(foundSlots, studioId, totalDuration, dateStr, bookingTypeIds, requiredResources);
+      foundSlots = foundSlots.filter(slot => slotsUnqualifiedForMaximumResources.has(slot) === false)
+    }
+
     result.slots = foundSlots;
     return result;
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export async function filterTimeslotsByAvailableResources(slots, studioId, totalDuration, dateStr, bookingTypeIds, requiredResources) {
+  try {
+    const results = new Set();
+    // Validate and filter out found slots over available equipments
+    const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
+    const allBookings = await getAllBookingByStudioDate(studioId, dateStr, bookingTypeIds);
+    const usedResourcesCache = {};
+    for (let slot of slots) {
+      let overlappedBookings = [];
+      let excludeOverlappedIds = new Set();
+      const overlapped = getOverlapBookings(new Date(slot), totalDuration, allBookings, excludeOverlappedIds);
+      for (let ol of overlapped) excludeOverlappedIds.add(ol.id);
+      overlappedBookings = [...overlappedBookings, ...overlapped]
+
+      // usedResourcesCache store the used resources of each booking to prevent re-query
+
+
+      // there are overlapped bookings for this slot
+      // so check if they used up all resources
+      if (overlappedBookings.length) {
+
+        //  usedResources store the data of the resource and its quantity
+        //  to understand number of resources being used by all overlappedBookings
+        let usedResources = {};
+
+        // for each booking, query for their used resources
+        for (let ob of overlappedBookings) {
+          // urs stores the resources, one key-value === one resource being used 1 time
+          let urs;
+
+          if (ob.id in usedResourcesCache) {
+            urs = structuredClone(usedResourcesCache[ob.id]);
+          } else {
+            // return the dict of all resources being used, 
+            // key === id of the resource, value === the resource object
+            const resources = await serviceResourceService.getUsedResourcesByBooking(ob.id);
+
+            urs = structuredClone(resources);
+            usedResourcesCache[ob.id] = structuredClone(resources);
+          }
+
+          for (let key of Object.keys(urs)) {
+            if (key in usedResources) {
+              usedResources[key] = {
+                resource: usedResources[key].resource,
+                quantity: usedResources[key].quantity + 1
+              }
+            } else {
+              usedResources[key] = {
+                resource: urs[key],
+                quantity: 1
+              }
+            }
+          }
+        }
+
+        for (let resourceId of Object.keys(requiredResources)) {
+          if (resourceId in usedResources) {
+            const remaining = requiredResources[resourceId].maxConcurrent - usedResources[resourceId].quantity;
+            if (remaining <= 0) results.add(slot)
+          }
+        }
+      }
+    }
+    return results;
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export async function getAllBookingByStudioDate(studioId, dateStr, bookingTypeIds) {
+  try {
+    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const employeesOfStudio = await studioEmployeeService.getByStudioId(studioId);
+
+    const dayStart = new Date(dateStr);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(dateStr);
+    dayEnd.setUTCHours(23, 59, 59, 0);
+    let bookings = [];
+    for (let e of employeesOfStudio) {
+      const bookingTypeIdsPlaceholders = bookingTypeIds.map(() => '?').join(',')
+      let [employeeBookings] = await pool.execute(
+        `SELECT bookingTime, bookingEndTime, bookingDurationInMinutes, id, employeeId 
+        FROM booking 
+        WHERE bookingTime < ? AND bookingEndTime >= ? AND status = 'open' AND employeeId = ? AND bookingTypeId IN (${bookingTypeIdsPlaceholders})
+        `, [dayEnd, dayStart, e.id, ...bookingTypeIds]
+      )
+      employeeBookings = employeeBookings.map((e) => ({
+        ...e,
+        bookingTime: new Date(e.bookingTime?.replace(' ', 'T') + '.000Z'),
+        bookingEndTime: new Date(e.bookingEndTime?.replace(' ', 'T') + '.000Z')
+      }))
+      bookings = [...bookings, ...employeeBookings]
+    }
+    return bookings;
   } catch (err) {
     throw new Error(err);
   }

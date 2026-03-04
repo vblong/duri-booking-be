@@ -1,5 +1,6 @@
 export const SERVICE_TOKEN = {
   BOOKING: "BookingManagementService",
+  BOOKING_SERVICE_SERVICE: "BookingServiceService",
   BOOKING_TYPE: "BookingTypeService",
   ROLE: "RoleService",
   USER: "userService",
@@ -20,6 +21,7 @@ export const SERVICE_TOKEN = {
   SUBSCRIPTION_USER: "SubscriptionUserService",
   SUBSCRIPTION_USER_HISTORY: "SubscriptionUserHistoryService",
   STRIPE: "StripeService",
+  SERVICE_RESOURCE: "ServiceResourceService"
 };
 
 export const SERVICE_MODEL_TOKEN = {

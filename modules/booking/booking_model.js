@@ -11,7 +11,9 @@ export function defineBooking(sequelize) {
       customerEmail: DataTypes.STRING,
       customerPhone: DataTypes.STRING,
       customerNotes: DataTypes.TEXT,
-      bookingTime: DataTypes.DATE,
+      bookingTime: {
+        type: DataTypes.DATE
+      },
       bookingEndTime: { type: DataTypes.DATE },
       bookingDurationInMinutes: DataTypes.INTEGER,
       bookingTotalPrice: DataTypes.INTEGER,
