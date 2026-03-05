@@ -4,17 +4,18 @@ export interface ResourceAttributes {
   id: number;
   name: string;
   studioId: string;
+  quantity: number;
 }
 
 export type ResourceCreationAttributes = Optional<ResourceAttributes, "id">;
 
 export class Resource
   extends Model<ResourceAttributes, ResourceCreationAttributes>
-  implements ResourceAttributes
-{
+  implements ResourceAttributes {
   declare id: number;
   declare name: string;
   declare studioId: string;
+  declare quantity: number;
 }
 
 export function defineResource(sequelize: Sequelize) {
@@ -40,6 +41,11 @@ export function defineResource(sequelize: Sequelize) {
         onDelete: "CASCADE",
         onUpdate: "CASCADE",
       },
+      quantity: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        defaultValue: 1
+      }
     },
     {
       sequelize,

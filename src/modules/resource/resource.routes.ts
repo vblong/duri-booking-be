@@ -50,7 +50,7 @@ resourceRoutes.post(
   async (req: any, res) => {
     try {
       const actor = req.user;
-      const { studioId, name } = req.body;
+      const { studioId, name, quantity } = req.body;
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
@@ -60,7 +60,7 @@ resourceRoutes.post(
       );
       if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
 
-      const newResource = await Resource.create({ studioId, name });
+      const newResource = await Resource.create({ studioId, name, quantity });
       return res.json(newResource);
     } catch (err: any) {
       return endpointError(res, err);
@@ -77,7 +77,7 @@ resourceRoutes.put(
     try {
       const actor = req.user;
       const { studioId, resourceId } = req.params;
-      const { name } = req.body;
+      const { name, quantity } = req.body;
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
@@ -90,6 +90,7 @@ resourceRoutes.put(
       const resource = await Resource.findByPk(resourceId);
       if (!resource) return endpointBadRequest(res, "Resource not found");
       resource.name = name;
+      resource.quantity = quantity;
       await resource.save();
       return res.json(resource);
     } catch (err: any) {
