@@ -421,6 +421,7 @@ export async function createBooking(input) {
       const slotsUnqualifiedForMaximumResources = await filterTimeslotsByAvailableResources([bookingTime.replace(' ', 'T') + ':00.000Z'], studioId, totalDuration, bookingTimeParts[0], [bookingTypeId], requiredResources);
       if (slotsUnqualifiedForMaximumResources.size === 1) throw new Error('Maximum resource exceeded');
     }
+    console.log('trigger');
 
     /////////////////////////////////
     //////// DONE VALIDATION ////////
