@@ -110,7 +110,7 @@ router.post("/available-timeslots", async (req, res) => {
 
       // Get all required resources from the provided serviceIds
       const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
-      const requiredResources = await serviceResourceService.getMaximumConcurrentResourceByServiceIds(serviceIds);
+      const requiredResources = await serviceResourceService.getRequiredResourceByServiceIds(serviceIds);
 
       const totalDuration =
         services.reduce(

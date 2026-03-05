@@ -414,7 +414,7 @@ export async function createBooking(input) {
 
     // Get all required resources from the provided serviceIds
     const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
-    const requiredResources = await serviceResourceService.getMaximumConcurrentResourceByServiceIds(serviceIds);
+    const requiredResources = await serviceResourceService.getRequiredResourceByServiceIds(serviceIds);
 
     // Remove slots that can't be served due to lack of resources
     if (Object.keys(requiredResources).length) {
@@ -920,7 +920,6 @@ export async function filterTimeslotsByAvailableResources(slots, studioId, total
 
       // usedResourcesCache store the used resources of each booking to prevent re-query
 
-
       // there are overlapped bookings for this slot
       // so check if they used up all resources
       if (overlappedBookings.length) {
@@ -949,12 +948,12 @@ export async function filterTimeslotsByAvailableResources(slots, studioId, total
             if (key in usedResources) {
               usedResources[key] = {
                 resource: usedResources[key].resource,
-                quantity: usedResources[key].quantity + 1
+                quantity: urs[key].need + usedResources[key].quantity
               }
             } else {
               usedResources[key] = {
-                resource: urs[key],
-                quantity: 1
+                resource: urs[key].resource,
+                quantity: urs[key].need
               }
             }
           }
@@ -962,8 +961,10 @@ export async function filterTimeslotsByAvailableResources(slots, studioId, total
 
         for (let resourceId of Object.keys(requiredResources)) {
           if (resourceId in usedResources) {
-            const remaining = requiredResources[resourceId].maxConcurrent - usedResources[resourceId].quantity;
-            if (remaining <= 0) results.add(slot)
+            const stock = requiredResources[resourceId].resource.quantity;
+            const remaining = stock - usedResources[resourceId].quantity;
+            const required = requiredResources[resourceId].required;
+            if (remaining < required) results.add(slot)
           }
         }
       }
