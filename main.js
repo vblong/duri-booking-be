@@ -39,6 +39,7 @@ import { DependencyManagerV2 } from "./src/modules/core/dependency-injector/depe
 import { subscriptionUserHistoryRoutes } from "./src/modules/subscription-user-history/subscription-user-history.routes.js";
 import { resourceRoutes } from "./src/modules/resource/resource.routes.js";
 import { serviceResourceRoutes } from "./src/modules/service-resource/service-resource.routes.js";
+import { registerEventListeners } from "./src/modules/events/event-bootstrap.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -119,6 +120,9 @@ try {
   // Sync Database and Start Server
   app.listen(port, "127.0.0.1", async () => {
     await initializeDatabase(); // todo deprecated this
+
+    registerEventListeners();
+
     console.log(`Server is running on http://127.0.0.1:${port}`);
   });
 } catch (err) {

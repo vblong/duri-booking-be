@@ -1,6 +1,17 @@
 import { transporter } from "../../helper/mailSender.js";
+import { diManagerV2 } from "../../main.js";
+import { EventBusService } from "../../src/modules/events/event-bus.service.js";
+import { EventTypes } from "../../src/modules/events/event-types.js";
+import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export class MailSenderService {
+  register() {
+    const eventBusService: EventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+    eventBusService.on(EventTypes.Booking.Created, (data) => {
+      console.log("he==== event is listened", data)
+    });
+  }
+
   sendResetRandomPasswordEmail(recipient: string[], password: string) {
     const content = `
         <p>Hello,</p>

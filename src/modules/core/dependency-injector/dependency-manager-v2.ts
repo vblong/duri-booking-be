@@ -1,5 +1,6 @@
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { EventBusService } from "../../events/event-bus.service.js";
 import { StripeService } from "../../payments/stripe/stripe.js";
 import { RoleService } from "../../role/role.service.js";
 import { ServiceResourceService } from "../../service-resource/service-resource.service.js";
@@ -33,6 +34,7 @@ export class DependencyManagerV2 {
     );
     this.register(SERVICE_TOKEN.STRIPE, StripeService);
     this.register(SERVICE_TOKEN.SERVICE_RESOURCE, ServiceResourceService);
+    this.register(SERVICE_TOKEN.EVENT_BUS, EventBusService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {
