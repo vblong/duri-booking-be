@@ -31,6 +31,11 @@ export function defineUser(sequelize) {
         defaultValue: false,
         field: "email_verified",
       },
+      language: {
+        type: DataTypes.CHAR(5),
+        allowNull: false,
+        defaultValue: "de",
+      }
     },
     {
       tableName: "user",

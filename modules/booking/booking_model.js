@@ -43,6 +43,11 @@ export function defineBooking(sequelize) {
         defaultValue: false,
         field: "dynamic_employee",
       },
+      language: {
+        type: DataTypes.CHAR(5),
+        allowNull: false,
+        defaultValue: "de",
+      }
     },
     {
       tableName: "booking",
