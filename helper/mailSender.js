@@ -73,6 +73,7 @@ export function getRawBookingTimeParts(inputStr) {
 
 export async function getBookingTimeWithTimezone(bookingId, timezone) {
   try {
+    console.log("get booking with timezone for", bookingId, timezone);
     const results = await getRawBookingTime(bookingId);
     if (results.length === 0) throw new Error("Get booking time with timezone: Booking not found");
     const { bookingTime, bookingEndTime } = results[0];
