@@ -3,7 +3,7 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
 import { initializeDatabase } from "./db/db.js";
-
+import { DateTime } from "luxon"
 import { registerModels } from "./db/model_registry.js";
 import { runMigrations, syncDB } from "./db/sequelize.js";
 import { router as bookingTypeRoutes } from "./modules/booking-type/booking-type.routes.js";
@@ -103,7 +103,15 @@ diManagerV2.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {
-  const tz = getBookingTimeWithTimezone('db271f97-b0bc-4caa-9d79-0a74cfd3c2b6', 'Europe/Berlin')
+  const dateString = "2026-03-13 10:00:00";
+  const timezone = "Europe/Berlin";
+
+  const dt = DateTime.fromSQL(dateString, { zone: timezone });
+
+  const date = dt.toJSDate();
+
+  console.log(date.toString(), date.toUTCString());
+  // const tz = getBookingTimeWithTimezone('db271f97-b0bc-4caa-9d79-0a74cfd3c2b6', 'Europe/Berlin')
   return res.json({ fail: "done" });
 });
 
