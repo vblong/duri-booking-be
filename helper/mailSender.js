@@ -80,7 +80,7 @@ export async function getBookingTimeWithTimezone(bookingId, timezone) {
     const { bookingTime, bookingEndTime } = results[0];
     console.log('booking time', bookingTime, bookingEndTime);
     const startTime = convertTZ(new Date(), timezone);
-    console(startTime)
+    console.log(startTime)
     const startTimeParts = getRawBookingTimeParts(bookingTime);
     console.log(startTimeParts)
     startTime.setFullYear(startTimeParts.year, startTimeParts.month, startTimeParts.date);
