@@ -80,27 +80,11 @@ export function dbString2TimezoneDate(timeStr, timezone) {
 
 export async function getBookingTimeWithTimezone(bookingId, timezone) {
   try {
-    console.log("get booking with timezone for", bookingId, timezone);
     const results = await getRawBookingTime(bookingId);
-    console.log("results =", results);
     if (results.length === 0) throw new Error("Get booking time with timezone: Booking not found");
     const { bookingTime, bookingEndTime } = results[0];
-    // console.log('booking time', bookingTime, bookingEndTime);
-    // const startTime = convertTZ(new Date(), timezone);    
-    // const startTimeParts = getRawBookingTimeParts(bookingTime);
-    // console.log(startTimeParts)
-    // startTime.setFullYear(startTimeParts.year, startTimeParts.month, startTimeParts.date);
-    // startTime.setHours(startTimeParts.hours, startTimeParts.minutes, startTimeParts.seconds);    
-
-    // const endTime = convertTZ(new Date(), timezone);
-    // const endTimeParts = getRawBookingTimeParts(bookingEndTime);
-    // endTime.setFullYear(endTimeParts.year, endTimeParts.month, endTimeParts.date);
-    // endTime.setHours(endTimeParts.hours, endTimeParts.minutes, endTimeParts.seconds);
-
     const startTime = dbString2TimezoneDate(bookingTime, timezone);
     const endTime = dbString2TimezoneDate(bookingEndTime, timezone);
-    console.log('======', startTime, endTime)
-
     return { startTime, endTime };
   } catch (err) {
     throw new Error(err);
