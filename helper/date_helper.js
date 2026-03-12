@@ -1,4 +1,7 @@
 // Input: dd.mm.yyyy hh:mm
+
+import { getRawBookingTimeParts } from "./mailSender.js";
+
 // Output: Date object
 export function germanString2Date(input) {
   const [datePart, timePart] = input.split(" ");
@@ -181,4 +184,24 @@ export function convertTZ(date, tzString) {
       { timeZone: tzString },
     ),
   );
+}
+
+export function timeString2TimezoneDate(timeStr, timezone) {
+  const datetime = convertTZ(new Date(), timezone);
+  const timeParts = getRawBookingTimeParts(timeStr);
+  datetime.setFullYear(timeParts.year, timeParts.month, timeParts.date);
+  datetime.setHours(timeParts.hours, timeParts.minutes, timeParts.seconds);
+  return datetime;
+}
+
+export function getDateParts(date, utc = false) {
+  const day = utc ? date.getUTCDate() : date.getDate();
+  const month = utc ? date.getUTCMonth() : date.getMonth();
+  const year = utc ? date.getUTCFullYear() : date.getYear();
+
+  const hours = utc ? date.getUTCHours() : date.getHours();
+  const minutes = utc ? date.getUTCMinutes() : date.getMinutes();
+  const seconds = utc ? date.getUTCSeconds() : date.getSeconds();
+
+  return { day, month, year, hours, minutes, seconds }
 }

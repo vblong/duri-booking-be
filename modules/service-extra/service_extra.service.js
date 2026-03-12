@@ -52,10 +52,11 @@ export async function getServiceExtraListByIds(ids) {
           [Op.in]: ids,
         },
       },
+      raw: true
     });
-    return Promise.resolve(entries);
+    return entries;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 

@@ -1,0 +1,22 @@
+<p>Chào {{employeeName}},</p>
+<p>&nbsp;</p>
+<p>Lịch hẹn sau đây đã bị hủy:</p>
+<ul>
+    <li>Khách: <strong>{{customerName}}</strong></li>
+    <li>Ngày giờ: <strong>{{bookingTime}}</strong></li>
+    <li>Thanh toán: {{paymentType}}</li>
+    <li>Nhân viên: <strong>{{employeeName}}</strong></li>
+    <li>Booking id: <strong>{{bookingId}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

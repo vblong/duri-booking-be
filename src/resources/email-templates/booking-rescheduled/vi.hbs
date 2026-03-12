@@ -1,0 +1,24 @@
+<p>Chào {{customerName}},</p>
+<p>&nbsp;</p>
+<p>Lịch hẹn của bạn đã đổi giờ:</p>
+<ul>
+    <li>Ngày giờ mới: <strong>{{bookingTime}}</strong></li>
+    <li>Thời gian thực hiện: <strong>{{bookingDuration}}</strong>
+    <li>Giá: <strong>{{bookingPrice}}</strong></li>
+    <li>Thực hiện bởi: <strong>{{employeeName}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>Nhấp vào <a href="{{bookingLink}}" target="_blank">liên kết này</a> nếu bạn muốn đổi giờ hoặc hủy lịch.</p>
+<p>Lưu ý rằng việc hủy lịch chỉ có thể được thực hiện trước 6 giờ trước lịch hẹn.</p>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

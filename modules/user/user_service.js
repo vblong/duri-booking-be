@@ -70,7 +70,7 @@ export class UserService extends BaseService {
 
 export async function getUserById(id) {
   try {
-    const user = await User.findByPk(id);
+    const user = await User.findByPk(id, { raw: true });
     if (!user) return Promise.reject(new Error("Can't find user"));
     return Promise.resolve(user);
   } catch (err) {

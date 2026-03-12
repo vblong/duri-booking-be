@@ -1,0 +1,22 @@
+<p>Liebe {{employeeName}},</p>
+<p>&nbsp;</p>
+<p>die folgende Buchung wurde storniert:</p>
+<ul>
+    <li>Kunden/Kundin: <strong>{{customerName}}</strong></li>
+    <li>Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+    <li>Zahlung: {{paymentType}}</li>
+    <li>Von: <strong>{{employeeName}}</strong></li>
+    <li>Buchung id: <strong>{{bookingId}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

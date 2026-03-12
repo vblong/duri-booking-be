@@ -1,0 +1,30 @@
+<p>Hallo,</p>
+<p>&nbsp;</p>
+<p>die folgende Buchung wurde geändert:</p>
+<ul>
+    <li>Kuden/Kundin: <strong>{{customerName}}</strong></li>
+    {{#if oldBookingTime}}
+    <li>Alte Datum/Uhrzeit: <s>{{oldBookingTime}}</s></li>
+    {{/if}}
+    <li>Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+    <li>Dauern: <strong>{{bookingDuration}}</strong>
+    <li>Preis: <strong>{{bookingPrice}}</strong></li>
+    {{#if oldEmployeeName}}
+    <li>Ehemaliges Teammitglied: <s>{{oldEmployeeName}}</s></li>
+    {{/if}}
+    <li>Teammitglied: <strong>{{employeeName}}</strong></li>
+    <li>Zahlung: {{paymentType}}</li>
+    <li>Booking id: <strong>{{bookingId}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

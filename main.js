@@ -40,6 +40,7 @@ import { subscriptionUserHistoryRoutes } from "./src/modules/subscription-user-h
 import { resourceRoutes } from "./src/modules/resource/resource.routes.js";
 import { serviceResourceRoutes } from "./src/modules/service-resource/service-resource.routes.js";
 import { registerEventListeners } from "./src/modules/events/event-bootstrap.js";
+import { initTranslation } from "./src/modules/translation/translate.service.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -122,6 +123,8 @@ try {
     await initializeDatabase(); // todo deprecated this
 
     registerEventListeners();
+
+    initTranslation();
 
     console.log(`Server is running on http://127.0.0.1:${port}`);
   });

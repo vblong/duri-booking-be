@@ -2,7 +2,6 @@ import express from "express";
 import { Op } from "sequelize";
 import { pool } from "../db/db.js";
 import {
-  Booking,
   BookingType,
   Service,
   ServiceExtra,
@@ -19,10 +18,6 @@ import {
   isStringError,
 } from "../helper/endpoint_validator.js";
 import {
-  sendBookingEditConfirmation,
-  sendBookingEditConfirmationAdmin,
-} from "../helper/mailSender.js";
-import {
   bookingEditAdmin,
   cancelBooking,
   create,
@@ -31,9 +26,9 @@ import {
 } from "../modules/booking/booking_service.js";
 import { diManager, diManagerV2 } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { DBString2Date } from "../helper/date_helper.js";
 import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
 import { getServiceExtrasTotalPriceAndDuration } from "../modules/service-extra/service_extra.service.js";
+import { EventTypes } from "../src/modules/events/event-types.js";
 
 export const router = express.Router();
 
@@ -761,36 +756,16 @@ router.post("/booking-edit/:id", async (req, res) => {
     //     where: { id: id },
     //   }
     // );
-    const startTimeICS = DBString2Date(bookingTime);
-    const endTimeICS = new Date(startTimeICS);
-    endTimeICS.setUTCMinutes(
-      endTimeICS.getUTCMinutes() + booking?.bookingDurationInMinutes,
-    );
-    sendBookingEditConfirmation(
-      [booking.customerEmail],
-      "Booking rescheduled",
-      {
-        ...booking,
-        startTime: startTimeICS,
-        endTime: endTimeICS,
-      },
-      startTime.toISOString(),
-    );
 
-    // Get users old and new
-    const emailsToSend = [process.env.DURI_ADMIN_EMAIL];
-    const userService = diManager.get(SERVICE_TOKEN.USER);
-    const oldEmployee = await userService.getUserById(bookingEmployeeId);
-    const newEmployee = await userService.getUserById(employeeId);
-    if (newEmployee?.emailVerified) emailsToSend.push(newEmployee?.email);
-    if (oldEmployee?.emailVerified) emailsToSend.push(oldEmployee?.email);
-    sendBookingEditConfirmationAdmin(
-      emailsToSend,
-      "Booking rescheduled",
+    // Send emails
+    const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+    eventBusService.emit(EventTypes.Booking.Rescheduled, {
       booking,
-      startTime.toISOString(),
-      bookingEmployeeId,
-    );
+      oldTimeStr: booking.bookingTime,
+      newTimeStr: bookingTime,
+      oldEmployeeId: bookingEmployeeId,
+      newEmployeeId: employeeId
+    });
     res.status(200).json({ message: "success", booking: id });
   } catch (err) {
     console.log("Edit booking failed", err);

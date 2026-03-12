@@ -1,0 +1,10 @@
+{
+    "email": {
+        "bookingConfirmationSubject": "Your booking at {{studioName}} is confirmed",
+        "bookingConfirmationAdminSubject": "There is a new appointment",
+        "bookingCancellationSubject": "Booking cancelled",
+        "bookingCancellationAdminSubject": "Booking cancelled",
+        "bookingRescheduledSubject": "Booking rescheduled",
+        "bookingRescheduledAdminSubject": "Booking rescheduled"
+    }
+}

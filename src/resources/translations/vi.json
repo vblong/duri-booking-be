@@ -1,0 +1,10 @@
+{
+    "email": {
+        "bookingConfirmationSubject": "Xác nhận đặt chỗ tại {{studioName}}",
+        "bookingConfirmationAdminSubject": "Có lịch hẹn mới",
+        "bookingCancellationSubject": "Lịch hẹn bị hủy",
+        "bookingCancellationAdminSubject": "Lịch hẹn bị hủy",
+        "bookingRescheduledSubject": "Lịch hẹn thay đổi",
+        "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi"
+    }
+}

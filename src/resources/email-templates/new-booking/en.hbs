@@ -1,0 +1,36 @@
+<p>Dear {{customerName}},</p>
+<p>your booking has been confirmed.</p>
+<ul>
+    <li>Date time: <strong>{{bookingTime}}</strong></li>
+    <li>Duration: <strong>{{bookingDuration}}</strong></li>
+    <li>By: <strong>{{employeeName}}</strong></li>
+    <li>Price: <strong>{{bookingPrice}}</strong></li>
+    <li>Payment: Vor Ort</li>
+    <li>Services:
+        <ul>
+            {{#each services}}
+            <li>{{name}}</li>
+            <ul>
+                {{#each serviceExtras}}
+                <li>{{name}}</li>
+                {{/each}}
+            </ul>
+            {{/each}}
+        </ul>
+    </li>
+</ul>
+<p>&nbsp;</p>
+<p>Click <a href="{{bookingLink}}" target="_blank">here</a> if you want to reschedule or cancel.</p>
+<p>Please note that canceling is possible until 6 hours before your appointment.</p>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

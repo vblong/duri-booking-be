@@ -1,5 +1,6 @@
-import { Op, Sequelize } from "sequelize";
+import { Op } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
+import { pool } from "../../db/db.js";
 import {
   Booking,
   BookingService,
@@ -22,16 +23,11 @@ import {
   isStringError,
 } from "../../helper/endpoint_validator.js";
 import {
-  sendBookingCancel,
-  sendBookingCancelToAdmin,
-  sendBookingConfirmationEmail,
-  sendBookingConfirmationEmailAdmin,
-  sendBookingEditConfirmation,
-  sendBookingEditConfirmationAdmin,
   sendBookingTeamMemberEditConfirmation,
-  sendBookingTeamMemberEditConfirmationToAdmin,
+  sendBookingTeamMemberEditConfirmationToAdmin
 } from "../../helper/mailSender.js";
 import { diManager, diManagerV2 } from "../../main.js";
+import { EventTypes } from "../../src/modules/events/event-types.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
 import { BaseService } from "../core/base-service.js";
@@ -45,7 +41,6 @@ import {
   getServicesTotalPriceAndDuration,
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
-import { pool } from "../../db/db.js";
 
 export class BookingManagementService extends BaseService {
   async changeEmployee(bookingId, employeeId, actor, sendNotification) {
@@ -167,6 +162,7 @@ export async function create(input) {
       bookingTypeId,
       sendEmail,
       createdBy,
+      language
     } = input;
     const bookingType = await getBookingTypeById(bookingTypeId);
     if (!bookingType) throw new Error("Can't find booking type");
@@ -277,6 +273,12 @@ export async function create(input) {
 
     await insertBookingService(generatedBookingId, serviceIds);
     if (sendEmail) {
+      let serviceLists = await getServiceListByIds(serviceIds);
+      let serviceExtraLists = await getServiceExtraListByIds(serviceIds);
+      let hierachyServiceList = serviceLists.map((s) => ({
+        ...s,
+        serviceExtras: serviceExtraLists.filter((se) => se.serviceId === s.id),
+      }));
       const emailBookingObj = {
         generatedBookingId,
         name,
@@ -293,25 +295,13 @@ export async function create(input) {
         employee,
         dynamicEmployee: false,
         studio,
+        services: hierachyServiceList,
+        language
       };
-      sendBookingConfirmationEmail(
-        email,
-        "Thank you for your booking!",
-        emailBookingObj,
-      );
-      const emailsToSend = [];
-      if (employee?.email) emailsToSend.push(employee.email);
-      if (process.env.DURI_ADMIN_EMAIL)
-        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
 
-      if (emailsToSend.length) {
-        sendBookingConfirmationEmailAdmin(
-          emailsToSend,
-          employee?.name ?? "Team member",
-          "Có lịch hẹn mới!",
-          emailBookingObj,
-        );
-      }
+      // Send emails
+      const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+      eventBusService.emit(EventTypes.Booking.Created, emailBookingObj);
     }
     return true;
   } catch (err) {
@@ -333,6 +323,7 @@ export async function createBooking(input) {
       employeeId,
       bookingTypeId,
       dynamicEmployee,
+      language
     } = input;
     let error =
       isStringError(name, "name") ||
@@ -353,7 +344,7 @@ export async function createBooking(input) {
       throw new Error("Bad bookingType");
 
     const studioId = bookingType.studioId;
-    let studio = await Studio.findByPk(studioId);
+    let studio = await Studio.findByPk(studioId, { raw: true });
     if (!studio) throw new Error("Studio not found");
 
     const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
@@ -421,7 +412,6 @@ export async function createBooking(input) {
       const slotsUnqualifiedForMaximumResources = await filterTimeslotsByAvailableResources([bookingTime.replace(' ', 'T') + ':00.000Z'], studioId, totalDuration, bookingTimeParts[0], [bookingTypeId], requiredResources);
       if (slotsUnqualifiedForMaximumResources.size === 1) throw new Error('Maximum resource exceeded');
     }
-    console.log('trigger');
 
     /////////////////////////////////
     //////// DONE VALIDATION ////////
@@ -460,9 +450,7 @@ export async function createBooking(input) {
      * Sending emails
      */
     let serviceLists = await getServiceListByIds(serviceIds);
-    serviceLists = serviceLists.map((s) => s.get({ plain: true }));
     let serviceExtraLists = await getServiceExtraListByIds(serviceIds);
-    serviceExtraLists = serviceExtraLists.map((se) => se.get({ plain: true }));
     let hierachyServiceList = serviceLists.map((s) => ({
       ...s,
       serviceExtras: serviceExtraLists.filter((se) => se.serviceId === s.id),
@@ -483,18 +471,12 @@ export async function createBooking(input) {
       employee,
       dynamicEmployee,
       studio,
+      language
     };
-    sendBookingConfirmationEmail(
-      email,
-      "Thank you for your booking!",
-      emailBookingObj,
-    );
-    sendBookingConfirmationEmailAdmin(
-      [employee?.email, process.env.DURI_ADMIN_EMAIL],
-      employee.name ?? "Team member",
-      "Có lịch hẹn mới!",
-      emailBookingObj,
-    );
+
+    // Send emails
+    const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+    eventBusService.emit(EventTypes.Booking.Created, emailBookingObj);
     return booking;
   } catch (err) {
     throw new Error(err);
@@ -543,8 +525,9 @@ export async function isBookingTimeConflict(
             { bookingTypeId: { [Op.in]: bookingTypeIds } },
           ],
         },
+        raw: true
       })
-    ).map((e) => e.get({ plain: true }));
+    );
     const conflicted = await isConflicting(
       bookingTimeDate,
       totalDurationInMinutes,
@@ -590,10 +573,10 @@ export async function cancelBooking(id, sendEmailNotification) {
 
     if (booking.status === "cancel") throw new Error("Already cancelled");
 
-    const bookingType = await BookingType.findByPk(booking.bookingTypeId);
+    const bookingType = await BookingType.findByPk(booking.bookingTypeId, { raw: true });
     if (!bookingType) throw new Error("Can't find booking type");
 
-    const employee = await User.findByPk(booking.employeeId);
+    const employee = await User.findByPk(booking.employeeId, { raw: true });
     if (!employee) throw new Error("Can't find employee");
 
     const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
@@ -607,23 +590,13 @@ export async function cancelBooking(id, sendEmailNotification) {
     booking = {
       ...booking.get({ plain: true }),
       employee,
-      studio,
+      studio: studio.get({ plain: true }),
     };
+
+    // Send email
     if (!booking.internal && sendEmailNotification) {
-      const emailsToSend = [];
-      if (employee?.email) emailsToSend.push(employee.email);
-      if (process.env.DURI_ADMIN_EMAIL)
-        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
-      if (emailsToSend.length) {
-        sendBookingCancelToAdmin(emailsToSend, "Booking cancelled", booking);
-      }
-      if (booking.customerEmail) {
-        sendBookingCancel(
-          [booking.customerEmail],
-          "Booking cancelled",
-          booking,
-        );
-      }
+      const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+      eventBusService.emit(EventTypes.Booking.Cancelled, booking);
     }
     return booking;
   } catch (err) {
@@ -684,30 +657,20 @@ export async function bookingEditAdmin(input) {
     if (input.sendNotification) {
       const bookingNotiObj = {
         ...booking.get({ plain: true }),
-        totalPrice: "",
+        totalPrice: booking.bookingTotalPrice,
         bookingTime: oldBookingTime,
         employee: employee.get({ plain: true }),
         studio: studio.get({ plain: true }),
       };
-      if (booking?.customerEmail)
-        sendBookingEditConfirmation(
-          [booking.customerEmail],
-          "Booking rescheduled",
-          bookingNotiObj,
-          startTime.toISOString(),
-        );
 
-      const emailsToSend = [];
-      if (employee?.email) emailsToSend.push(employee.email);
-      if (process.env.DURI_ADMIN_EMAIL)
-        emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
-      if (emailsToSend.length)
-        sendBookingEditConfirmationAdmin(
-          emailsToSend,
-          "Booking rescheduled",
-          bookingNotiObj,
-          startTime.toISOString(),
-        );
+      // Send emails
+      const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+      eventBusService.emit(EventTypes.Booking.Rescheduled, {
+        booking: bookingNotiObj,
+        oldTimeStr: oldBookingTime,
+        oldEmployeeId: employeeId,
+        newEmployeeId: employeeId
+      });
     }
     return updatedBooking;
   } catch (err) {

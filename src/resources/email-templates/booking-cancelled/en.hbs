@@ -1,0 +1,21 @@
+<p>Dear {{customerName}},</p>
+<p>&nbsp;</p>
+<h2>your booking is cancelled,</h2>
+<ul>
+    <li>Date time: <strong>{{bookingTime}}</strong></li>
+    <li>By: <strong>{{employeeName}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>Click <a href="{{bookingLink}}" target="_blank">here</a> to view.</p>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

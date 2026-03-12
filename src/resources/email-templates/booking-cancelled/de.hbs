@@ -1,0 +1,21 @@
+<p>Liebe {{customerName}},</p>
+<p>&nbsp;</p>
+<h2>deine Buchung wurde stoniert,</h2>
+<ul>
+    <li>Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+    <li>Von: <strong>{{employeeName}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>Klicken Sie <a href="{{bookingLink}}" target="_blank">hier</a>, um Ihre Buchung zu sehen.</p>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

@@ -1,14 +1,328 @@
-import { transporter } from "../../helper/mailSender.js";
-import { diManagerV2 } from "../../main.js";
+import dayjs from "dayjs";
+import handlebars from "handlebars";
+import fs from "node:fs";
+import path from "node:path";
+import { Constants } from "../../consts.js";
+import { Booking } from "../../db/model_registry.js";
+import { formatMinutes, timeString2TimezoneDate } from "../../helper/date_helper.js";
+import { createICSBookingEvent, getBookingTimeWithTimezone, getEmployeeNameAlias, transporter } from "../../helper/mailSender.js";
+import { diManager, diManagerV2 } from "../../main.js";
+import { LANGUAGE } from "../../src/enums/language.enum.js";
 import { EventBusService } from "../../src/modules/events/event-bus.service.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
+import { t } from "../../src/modules/translation/translate.service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export class MailSenderService {
+
+  private readonly DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
+
   register() {
     const eventBusService: EventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
     eventBusService.on(EventTypes.Booking.Created, (data) => {
-      console.log("he==== event is listened", data)
+      this.sendBookingConfirmationEmail(data);
+      this.sendBookingConfirmationEmailAdmin(data);
+    });
+
+    eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
+      this.sendBookingCancellationEmail(data);
+      this.sendBookingCancellationEmail(data, true);
+    });
+
+    eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
+      this.sendBookingRescheduleEmail(data);
+      this.sendBookingRescheduleEmail(data, true);
+    })
+  }
+
+  renderTemplate(templateName: string, language: string, data: any) {
+    const filePath = path.join(`./src/resources/email-templates/${templateName}`, `${language}.hbs`);
+    const source = fs.readFileSync(filePath, 'utf8');
+    const template = handlebars.compile(source);
+    return template(data);
+  }
+
+  async sendBookingConfirmationEmail(booking: any) {
+    if (!booking?.email) return; // No email to send to
+
+    // Employee name
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+
+    // Time
+    let emailTime = dayjs(booking.startTime).format(this.DAYJS_DE);
+    if (booking.startTimeParse) {
+      emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+        this.DAYJS_DE,
+      );
+    }
+
+    // Booking duration
+    const bookingDuration = formatMinutes(booking.totalDuration);
+
+    // Booking price
+    const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`
+
+    // Content
+    const content = this.renderTemplate("new-booking", booking.language || LANGUAGE.GERMAN, {
+      customerName: booking.name,
+      bookingTime: emailTime,
+      bookingDuration: bookingDuration,
+      employeeName: employeeName,
+      bookingPrice: bookingPrice,
+      services: booking?.services ?? [],
+      bookingLink: `${process.env.CLIENT_URL}/booking/${booking.generatedBookingId}`,
+      studio: booking?.studio,
+      paymentType: "Vor ort"
+    });
+
+    // Create .ics file
+    const icsContent = await createICSBookingEvent(booking, "new");
+
+    // Subject
+    const subject = await t(booking.language || LANGUAGE.GERMAN, 'email.bookingConfirmationSubject', { studioName: booking?.studio?.name ?? '' })
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: booking.email,
+      subject: subject,
+      html: content,
+      attachments: [
+        {
+          filename: "duri-booking.ics",
+          content: icsContent,
+          contentType: "text/calendar",
+        },
+      ],
+    }
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingConfirmationEmailAdmin(booking: any) {
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const employee = await userService.getUserById(booking?.employeeId);
+    if (!employee?.emailVerified) return; // email is not yet verified or user not found
+
+    // Employee name    
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+    // Time
+    let emailTime = dayjs(booking.startTime).format(this.DAYJS_DE);
+    if (booking.startTimeParse) {
+      emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+        this.DAYJS_DE,
+      );
+    }
+
+    // Booking duration
+    const bookingDuration = formatMinutes(booking.totalDuration);
+
+    // Booking price
+    const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`
+
+    // Content
+    const content = this.renderTemplate("new-booking-admin", booking.language || LANGUAGE.GERMAN, {
+      customerName: booking.name,
+      bookingTime: emailTime,
+      bookingDuration: bookingDuration,
+      employeeName: employeeName,
+      bookingPrice: bookingPrice,
+      services: booking?.services ?? [],
+      bookingLink: `${process.env.CLIENT_URL}/booking/${booking.generatedBookingId}`,
+      studio: booking?.studio,
+      paymentType: "Vor ort"
+    });
+
+    // Subject
+    const subject = await t(booking.language || LANGUAGE.GERMAN, 'email.bookingConfirmationAdminSubject')
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: employee.email,
+      subject: subject,
+      html: content,
+    }
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingCancellationEmail(booking: any, admin: boolean = false) {
+    if (!admin && !booking?.customerEmail) return; // No email to send to
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const employee = await userService.getUserById(booking?.employeeId);
+    if (admin && !employee?.emailVerified) return; // email is not yet verified or user not found
+
+    // Employee name    
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+    // Time
+    const timezonedTime = await getBookingTimeWithTimezone(booking.id, booking.studio.timezone);
+    let emailTime = dayjs(timezonedTime.startTime).format(this.DAYJS_DE);
+
+    // Content
+    const content = this.renderTemplate(admin ? "booking-cancelled-admin" : "booking-cancelled", booking.language || LANGUAGE.GERMAN, {
+      customerName: booking?.customerName,
+      bookingTime: emailTime,
+      employeeName: employeeName,
+      bookingLink: `${process.env.CLIENT_URL}/booking/${booking.id}`,
+      studio: booking?.studio,
+      paymentType: "Vor ort",
+      bookingId: booking.id
+    });
+
+    // Recipient
+    const recipient = admin ? employee.email : booking.customerEmail;
+
+    // Subject
+    const subjectKey = admin ? "email.bookingCancellationAdminSubject" : "email.bookingCancellationSubject";
+    const subject = await t(booking.language || LANGUAGE.GERMAN, subjectKey)
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: subject,
+      html: content,
+    }
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingRescheduleEmail(data: any, admin: boolean = false) {
+    let { booking, studio, oldTimeStr, oldEmployeeId, newEmployeeId } = data;
+    if (!booking?.customerEmail?.length && !admin) return; // No email to send to
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const oldEmployee = await userService.getUserById(oldEmployeeId);
+    const employee = await userService.getUserById(newEmployeeId);
+    const employeeChanged = oldEmployeeId !== newEmployeeId;
+
+    // If sending to admin and both employees are not verified then skip
+    if (admin && !employee?.emailVerified && !oldEmployee?.emailVerified) return;
+
+    // Subject
+    const subjectKey = admin ? "email.bookingRescheduledAdminSubject" : "email.bookingRescheduledSubject";
+    const subject = await t(booking.language || LANGUAGE.GERMAN, subjectKey);
+
+    // Recipient
+    const recipient = [];
+    if (admin) {
+      if (employee?.emailVerified)
+        recipient.push(employee.email);
+      if (oldEmployee?.id !== employee.id && oldEmployee?.emailVerified)
+        recipient.push(oldEmployee.email);
+    }
+    else recipient.push(booking.customerEmail);
+
+    // Old booking time
+    let oldBookingTime = null;
+    if (employeeChanged) {
+      const timezonedOldBookingTime = timeString2TimezoneDate(oldTimeStr, studio?.timezone);
+      oldBookingTime = dayjs(timezonedOldBookingTime).format(this.DAYJS_DE);
+    }
+
+    // Time
+    const timezonedTime = await getBookingTimeWithTimezone(booking.id, booking.studio.timezone);
+    let emailTime = dayjs(timezonedTime.startTime).format(this.DAYJS_DE);
+
+    // Old employee name
+    let oldEmployeeName = null;
+    if (employeeChanged) {
+      oldEmployeeName = await getEmployeeNameAlias(
+        booking?.studio?.id,
+        oldEmployeeId,
+      );
+      if (!oldEmployeeName?.length) oldEmployeeName = oldEmployee?.name;
+      if (!oldEmployeeName?.length) oldEmployeeName = "Unknown";
+    }
+
+    // Employee name    
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+    // Booking price
+    const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`
+
+    // Create .ics file
+    let attachments = [];
+    if (!admin) {
+      // Retrieve the sequelized booking
+      const sqlBooking = await (Booking as any)?.findByPk(booking.id, { raw: true });
+
+      const icsContent = await createICSBookingEvent({ ...sqlBooking, studio: booking?.studio }, "new");
+      attachments.push({
+        filename: "duri-booking.ics",
+        content: icsContent,
+        contentType: "text/calendar",
+      });
+    }
+    // Content
+    const content = this.renderTemplate(admin ? "booking-rescheduled-admin" : "booking-rescheduled", booking.language || LANGUAGE.GERMAN, {
+      customerName: booking?.customerName,
+      oldBookingTime: oldBookingTime,
+      bookingTime: emailTime,
+      bookingDuration: formatMinutes(booking.bookingDurationInMinutes),
+      bookingPrice: bookingPrice,
+      oldEmployeeName: oldEmployeeName,
+      employeeName: employeeName,
+      bookingLink: `${process.env.CLIENT_URL}/booking/${booking.id}`,
+      studio: booking?.studio,
+      paymentType: "Vor ort",
+      bookingId: booking?.id
+    });
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: subject,
+      html: content,
+      attachments: attachments
+    }
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
     });
   }
 

@@ -1,10 +1,11 @@
+import dayjs from "dayjs";
+import { createEvent as icsCreateEvent } from "ics";
 import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
-import { formatMinutes } from "./date_helper.js";
-import dayjs from "dayjs";
+import { pool } from "../db/db.js";
 import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { createEvent as icsCreateEvent } from "ics";
+import { convertTZ, formatMinutes } from "./date_helper.js";
 
 export const DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
 
@@ -17,14 +18,14 @@ export const transporter = nodemailer.createTransport({
   },
 });
 
-function getICSDateArr(date) {
+function getICSDateArr(date, utc = true) {
   if (typeof date === "string") date = new Date(date);
 
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth() + 1;
-  const day = date.getUTCDate();
-  const hour = date.getUTCHours();
-  const min = date.getUTCMinutes();
+  const year = utc ? date.getUTCFullYear() : date.getFullYear();
+  const month = utc ? date.getUTCMonth() + 1 : date.getMonth() + 1;
+  const day = utc ? date.getUTCDate() : date.getDate();
+  const hour = utc ? date.getUTCHours() : date.getHours();
+  const min = utc ? date.getUTCMinutes() : date.getMinutes();
   return [year, month, day, hour, min];
 }
 
@@ -39,28 +40,78 @@ function getICSDescription(booking) {
   return `
     Price: ${booking?.totalPrice} ${Constants.EURO_SYMBOL}\n
     Duration: ${formatMinutes(
-      booking?.totalDuration || booking?.bookingDurationInMinutes,
-    )}\n
+    booking?.totalDuration || booking?.bookingDurationInMinutes,
+  )}\n
     By: ${booking?.employee?.name}\n
     Services:\n
     ${serviceText}
   `;
 }
 
-export function createICSBookingEvent(booking, type) {
+export async function getRawBookingTime(bookingId) {
+  try {
+    const [results] = await pool.execute("SELECT bookingTime, bookingEndTime FROM booking WHERE id = ?", [bookingId])
+    return results;
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export function getRawBookingTimeParts(inputStr) {
+  const parts = inputStr.split(' ');
+  const dateParts = parts[0].split('-');
+  const timeParts = parts[1].split(':')
+  return {
+    date: Number.parseInt(dateParts[2]),
+    month: Number.parseInt(dateParts[1]) - 1,
+    year: Number.parseInt(dateParts[0]),
+    hours: Number.parseInt(timeParts[0]),
+    minutes: Number.parseInt(timeParts[1]),
+    seconds: 0
+  }
+}
+
+export async function getBookingTimeWithTimezone(bookingId, timezone) {
+  try {
+    const results = await getRawBookingTime(bookingId);
+    if (results.length === 0) throw new Error("Get booking time with timezone: Booking not found");
+    const { bookingTime, bookingEndTime } = results[0];
+    const startTime = convertTZ(new Date(), timezone);
+    const startTimeParts = getRawBookingTimeParts(bookingTime);
+    startTime.setFullYear(startTimeParts.year, startTimeParts.month, startTimeParts.date);
+    startTime.setHours(startTimeParts.hours, startTimeParts.minutes, startTimeParts.seconds);
+
+    const endTime = convertTZ(new Date(), timezone);
+    const endTimeParts = getRawBookingTimeParts(bookingEndTime);
+    endTime.setFullYear(endTimeParts.year, endTimeParts.month, endTimeParts.date);
+    endTime.setHours(endTimeParts.hours, endTimeParts.minutes, endTimeParts.seconds);
+    return { startTime, endTime };
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export async function createICSBookingEvent(booking, type) {
   // SAMPLE ICS Structure
   const studio = booking?.studio;
   const location = `${studio?.street} ${studio?.streetNumber}, ${studio?.postalCode} ${studio?.city}`;
+  const timezonedTime = await getBookingTimeWithTimezone(booking?.id || booking?.generatedBookingId, studio.timezone);
   let event = {
-    start: getICSDateArr(booking?.startTime || booking?.bookingTime),
-    end: getICSDateArr(booking?.endTime || booking?.bookingEndTime),
-    startOutputType: "local",
-    endOutputType: "local",
+    // start: getICSDateArr(booking?.startTime || booking?.bookingTime),
+    // end: getICSDateArr(booking?.endTime || booking?.bookingEndTime),
+    // startOutputType: "local",
+    // endOutputType: "local",
+    start: getICSDateArr(timezonedTime.startTime),
+    end: getICSDateArr(timezonedTime.endTime),
+    startInputType: "utc",
+    endInputType: "utc",
+    startOutputType: "utc",
+    endOutputType: "utc",
+    // tzid: studio.timezone,
     title: `Booking at ${studio?.name}`,
     location: location,
-    uid: `booking-${
-      booking?.generatedBookingId || booking?.id
-    }@duri-booking.com`,
+    uid: `booking-${booking?.generatedBookingId || booking?.id
+      }@duri-booking.com`,
     sequence: booking?.version ?? 0,
   };
   if (type === "new") {
@@ -134,17 +185,15 @@ export async function sendBookingCancel(recipientEmail, subject, booking) {
     <p>&nbsp;</p>
     <h2>Your booking is cancelled:</h2>
     <ul>
-      <li>Time: <strong>${
-        booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+      <li>Time: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
       }</strong>
       </li>
       <li>
         By: <strong>${employeeName}</strong>
       </li>
     </ul>
-    <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-      booking.id
-    }" target="_blank">here</a> to view.</p>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id
+      }" target="_blank">here</a> to view.</p>
     <p>&nbsp;</p>
     ${studioInfo}
     <p>_________________________</p>
@@ -193,9 +242,8 @@ export async function sendBookingCancelToAdmin(
     <p>Lịch hẹn sau đây đã bị hủy:</p>
     <ul>
         <li>Khách: <strong>${booking.customerName ?? ""}</strong></li>
-        <li>Thời gian: <strong>${
-          booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
-        } </strong></li>
+        <li>Thời gian: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+      } </strong></li>
         <li>Thanh toán: tiền mặt</li>
         <li>Nhân viên: <strong>${employeeName}</strong></li>
         <li>Booking id: <strong>${booking.id}</strong></li>
@@ -216,6 +264,7 @@ export async function sendBookingCancelToAdmin(
 
 // //////////////////////////////////////////////
 // Type: Send new booking confirmation
+// @TODO @deprecated replaced with mail-sender.service.ts
 // //////////////////////////////////////////////
 // Send new booking confirmation to customer
 export async function sendBookingConfirmationEmail(
@@ -275,16 +324,14 @@ export async function sendBookingConfirmationEmail(
         <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
         <li>By: <strong>${employeeName}</strong></li>
-        <li>Price: <strong>${booking.totalPrice} ${
-          Constants.EURO_SYMBOL
+        <li>Price: <strong>${booking.totalPrice} ${Constants.EURO_SYMBOL
         }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
     </ul>
     <p>&nbsp;</p>
-    <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-      booking.generatedBookingId
-    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.generatedBookingId
+        }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
     ${studioInfo}
@@ -312,6 +359,7 @@ export async function sendBookingConfirmationEmail(
 }
 
 // Send booking confirmation to admin & manager
+// @TODO @deprecated replaced with mail-sender.service.ts
 export async function sendBookingConfirmationEmailAdmin(
   recipientEmail,
   recipientName,
@@ -362,16 +410,14 @@ export async function sendBookingConfirmationEmailAdmin(
         <li>Name: <strong>${booking?.name ?? ""}</strong></li>
         <li>Date time: <strong>${emailTime}</strong></li>
         <li>Duration: <strong>${formatMinutes(booking.totalDuration)}</strong>
-        <li>Price: <strong>${booking.totalPrice} ${
-          Constants.EURO_SYMBOL
-        }</strong></li>
+        <li>Price: <strong>${booking.totalPrice} ${Constants.EURO_SYMBOL
+      }</strong></li>
         <li>Payment: Vor Ort</li>
         <li>Services:${serviceListMailContent}</li>
-        ${
-          booking?.dynamicEmployee
-            ? "<li>Team member is auto assigned</li>"
-            : ""
-        }
+        ${booking?.dynamicEmployee
+        ? "<li>Team member is auto assigned</li>"
+        : ""
+      }
     </ul>    
     <p>&nbsp;</p>
     ${studioInfo}
@@ -390,6 +436,7 @@ export async function sendBookingConfirmationEmailAdmin(
 
 // //////////////////////////////////////////////
 // Type: Send booking reschedule confirmation
+// TODO: deprecated
 // //////////////////////////////////////////////
 // Send booking reschedule confirmation to customer
 export async function sendBookingEditConfirmation(
@@ -421,15 +468,14 @@ export async function sendBookingEditConfirmation(
     <ul>    
         <li>New time: <strong>${strToEmailTime(newTime)}</strong></li>
         <li>Duration: <strong>${formatMinutes(
-          booking.bookingDurationInMinutes,
-        )}</strong>
+      booking.bookingDurationInMinutes,
+    )}</strong>
         <li>Price: <strong>${booking.bookingTotalPrice}€</strong></li>
         <li>By: <strong>${employeeName}</strong></li>
     </ul>
     <p>&nbsp;</p>
-    <p>Click <a href="${process.env.CLIENT_URL}/booking/${
-      booking.id
-    }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
+    <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id
+      }?action=edit" target="_blank">here</a> if you want to reschedule or cancel.</p>
     <p>Please note that canceling is possible until 6 hours before your appointment.</p>
     <p>&nbsp;</p>
     ${studioInfo}
@@ -452,6 +498,8 @@ export async function sendBookingEditConfirmation(
     }
   });
 }
+
+// TODO: deprecated
 // Send booking reschedule confirmation to admin & manager
 export async function sendBookingEditConfirmationAdmin(
   recipientEmail,
@@ -494,20 +542,18 @@ export async function sendBookingEditConfirmationAdmin(
     html: `
     ${greet}
     <p>&nbsp;</p>
-    ${
-      oldEmployeeName
+    ${oldEmployeeName
         ? "<p>Lịch hẹn sau đây đã thay đổi</p>"
         : "<p>Có lịch hẹn đã đổi giờ:</p>"
-    }
+      }
     <ul>
         <li>Khách: <strong>${booking.customerName}</strong></li>
         <li>Giờ cũ: <s>${strToEmailTime(
-          booking.bookingTime.replace(" ", "T") + "Z",
-        )}</s></li>
+        booking.bookingTime.replace(" ", "T") + "Z",
+      )}</s></li>
         <li>Giờ mới: <strong>${strToEmailTime(newTime)}</strong></li>
-        <li>Đơn giá${oldEmployeeName ? " (mới nếu có)" : ""}: <strong>${
-          booking.bookingTotalPrice
-        }€</strong></li>
+        <li>Đơn giá${oldEmployeeName ? " (mới nếu có)" : ""}: <strong>${booking.bookingTotalPrice
+      }€</strong></li>
         ${employeeContent}
         <li>Thanh toán: tiền mặt</li>
         <li>Booking id: <strong>${booking.id}</strong></li>
@@ -653,6 +699,7 @@ export async function getEmployeeNameAlias(studioId, employeeId) {
   }
 }
 
+// @TODO @deprecated handlebars
 export async function getStudioInfoRichText(studioId) {
   try {
     const studioService = diManager.get(SERVICE_TOKEN.STUDIO);

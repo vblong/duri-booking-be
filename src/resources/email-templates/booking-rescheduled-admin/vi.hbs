@@ -1,0 +1,30 @@
+<p>Chào bạn,</p>
+<p>&nbsp;</p>
+<p>Lịch hẹn sau đây đã thay đổi:</p>
+<ul>
+    <li>Khách: <strong>{{customerName}}</strong></li>
+    {{#if oldBookingTime}}
+    <li>Ngày giờ cũ: <s>{{oldBookingTime}}</s></li>
+    {{/if}}
+    <li>Ngày giờ: <strong>{{bookingTime}}</strong></li>
+    <li>Thời gian thực hiện: <strong>{{bookingDuration}}</strong>
+    <li>Giá: <strong>{{bookingPrice}}</strong></li>
+    {{#if oldEmployeeName}}
+    <li>Người thực hiện cũ: <s>{{oldEmployeeName}}</s></li>
+    {{/if}}
+    <li>Thực hiện bởi: <strong>{{employeeName}}</strong></li>
+    <li>Thanh toán: {{paymentType}}</li>
+    <li>Booking id: <strong>{{bookingId}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

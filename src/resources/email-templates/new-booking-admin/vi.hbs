@@ -1,0 +1,34 @@
+<p>Chào {{employeeName}},</p>
+<p>&nbsp;</p>
+<p>Có một lịch hẹn mới.</p>
+<ul>
+    <li>Khách: <strong>{{customerName}}</strong></li>
+    <li>Ngày giờ: <strong>{{bookingTime}}</strong></li>
+    <li>Thời lượng: <strong>{{bookingDuration}}</strong>
+    <li>Giá: <strong>{{bookingPrice}}</strong></li>
+    <li>Thanh toán: {{paymentType}}</li>
+    <li>Dịch vụ:
+        <ul>
+            {{#each services}}
+            <li>{{name}}</li>
+            <ul>
+                {{#each serviceExtras}}
+                <li>{{name}}</li>
+                {{/each}}
+            </ul>
+            {{/each}}
+        </ul>
+    </li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>
