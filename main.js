@@ -41,6 +41,7 @@ import { resourceRoutes } from "./src/modules/resource/resource.routes.js";
 import { serviceResourceRoutes } from "./src/modules/service-resource/service-resource.routes.js";
 import { registerEventListeners } from "./src/modules/events/event-bootstrap.js";
 import { initTranslation } from "./src/modules/translation/translate.service.js";
+import { getBookingTimeWithTimezone } from "./helper/mailSender.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -102,6 +103,7 @@ diManagerV2.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {
+  const tz = getBookingTimeWithTimezone('db271f97-b0bc-4caa-9d79-0a74cfd3c2b6', 'Europe/Berlin')
   return res.json({ fail: "done" });
 });
 
