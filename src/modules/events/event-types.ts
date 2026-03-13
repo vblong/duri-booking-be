@@ -4,6 +4,7 @@ export const EventTypes = {
         Rescheduled: "Booking.Rescheduled",
         Cancelled: "Booking.Cancelled",
         Deleted: "Booking.Deleted",
-        Changed: "Booking.Changed"
+        Changed: "Booking.Changed",
+        EmployeeChanged: "Booking.EmployeeChanged"
     }
 }

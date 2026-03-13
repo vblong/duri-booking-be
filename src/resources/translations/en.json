@@ -5,6 +5,8 @@
         "bookingCancellationSubject": "Booking cancelled",
         "bookingCancellationAdminSubject": "Booking cancelled",
         "bookingRescheduledSubject": "Booking rescheduled",
-        "bookingRescheduledAdminSubject": "Booking rescheduled"
+        "bookingRescheduledAdminSubject": "Booking rescheduled",
+        "bookingEmployeeChangedSubject": "Booking changed",
+        "bookingEmployeeChangedAdminSubject": "Booking changed"
     }
 }

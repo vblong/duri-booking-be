@@ -90,30 +90,11 @@ export class BookingManagementService extends BaseService {
         bookingEmailObj = {
           ...bookingEmailObj,
           studio: { ...studio.get({ plain: true }) },
+          oldEmployeeName: oldEmployeeName ?? "Unknown",
+          newEmployeeName: newEmployeeName ?? "Unknown"
         };
-        sendBookingTeamMemberEditConfirmation(
-          [booking.customerEmail],
-          "Booking changed",
-          bookingEmailObj,
-          oldEmployeeName ?? "Unknown",
-          newEmployeeName ?? "Unknown",
-        );
-
-        const emailsToSend = [];
-        if (employee?.email) emailsToSend.push(employee.email);
-        if (oldEmployee.email) emailsToSend.push(oldEmployee.email);
-        if (process.env.DURI_ADMIN_EMAIL)
-          emailsToSend.push(process.env.DURI_ADMIN_EMAIL);
-
-        if (emailsToSend.length) {
-          sendBookingTeamMemberEditConfirmationToAdmin(
-            emailsToSend,
-            "Booking changed",
-            bookingEmailObj,
-            oldEmployeeName ?? "Unknown",
-            newEmployeeName ?? "Unknown",
-          );
-        }
+        const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+        eventBusService.emit(EventTypes.Booking.EmployeeChanged, bookingEmailObj);
       }
 
       return booking;

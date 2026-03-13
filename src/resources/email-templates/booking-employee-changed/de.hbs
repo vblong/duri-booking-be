@@ -1,0 +1,21 @@
+<p>Liebe {{customerName}},</p>
+<p>&nbsp;</p>
+<p>Deine Buchung wurde geändert:</p>
+<ul>
+    <li>Ihr neues zugewiesenes Teammitglied: <strong>{{newTeamMemberName}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>Klicken Sie <a href="{{bookingLink}}" target="_blank">hier</a>, um Ihre Buchung zu ändern oder zu stornieren.</p>
+<p>Bitte beachten Sie, dass eine Stornierung bis 6 Stunden vor Ihrer Terminzeit möglich ist.</p>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

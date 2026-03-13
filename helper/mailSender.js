@@ -157,105 +157,105 @@ export function sendMail(recipientEmail, subject, content) {
 // Type: Send booking cancellation
 // //////////////////////////////////////////////
 // Booking cancel confirmation to customer
-export async function sendBookingCancel(recipientEmail, subject, booking) {
-  let employeeName = await getEmployeeNameAlias(
-    booking?.studio?.id ?? "",
-    booking?.employee?.id ?? "",
-  );
-  if (!employeeName) employeeName = booking?.employee?.name;
-  if (!employeeName) employeeName = "Unknown";
+// export async function sendBookingCancel(recipientEmail, subject, booking) {
+//   let employeeName = await getEmployeeNameAlias(
+//     booking?.studio?.id ?? "",
+//     booking?.employee?.id ?? "",
+//   );
+//   if (!employeeName) employeeName = booking?.employee?.name;
+//   if (!employeeName) employeeName = "Unknown";
 
-  // Create .ics file
-  const icsContent = await createICSBookingEvent(booking, "cancel");
+//   // Create .ics file
+//   const icsContent = await createICSBookingEvent(booking, "cancel");
 
-  // Studio text
-  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
+//   // Studio text
+//   const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
-  const mailOptions = {
-    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
-    to: recipientEmail,
-    subject: subject,
-    html: `
-    <p>Dear ${booking.customerName},</p>
-    <p>&nbsp;</p>
-    <h2>Your booking is cancelled:</h2>
-    <ul>
-      <li>Time: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
-      }</strong>
-      </li>
-      <li>
-        By: <strong>${employeeName}</strong>
-      </li>
-    </ul>
-    <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id
-      }" target="_blank">here</a> to view.</p>
-    <p>&nbsp;</p>
-    ${studioInfo}
-    <p>_________________________</p>
-    <p>Powered by Duri Booking</p>
-  `,
-    attachments: [
-      {
-        filename: "duri-booking.ics",
-        content: icsContent,
-        contentType: "text/calendar",
-      },
-    ],
-  };
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      console.log("Error:", error);
-    } else {
-      console.log("Email sent:", info.response);
-    }
-  });
-}
+//   const mailOptions = {
+//     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+//     to: recipientEmail,
+//     subject: subject,
+//     html: `
+//     <p>Dear ${booking.customerName},</p>
+//     <p>&nbsp;</p>
+//     <h2>Your booking is cancelled:</h2>
+//     <ul>
+//       <li>Time: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+//       }</strong>
+//       </li>
+//       <li>
+//         By: <strong>${employeeName}</strong>
+//       </li>
+//     </ul>
+//     <p>Click <a href="${process.env.CLIENT_URL}/booking/${booking.id
+//       }" target="_blank">here</a> to view.</p>
+//     <p>&nbsp;</p>
+//     ${studioInfo}
+//     <p>_________________________</p>
+//     <p>Powered by Duri Booking</p>
+//   `,
+//     attachments: [
+//       {
+//         filename: "duri-booking.ics",
+//         content: icsContent,
+//         contentType: "text/calendar",
+//       },
+//     ],
+//   };
+//   transporter.sendMail(mailOptions, (error, info) => {
+//     if (error) {
+//       console.log("Error:", error);
+//     } else {
+//       console.log("Email sent:", info.response);
+//     }
+//   });
+// }
 
 // Booking cancel confirmation to admin & manager
-export async function sendBookingCancelToAdmin(
-  recipientEmail,
-  subject,
-  booking,
-) {
-  let employeeName = await getEmployeeNameAlias(
-    booking?.studio?.id ?? "",
-    booking?.employee?.id ?? "",
-  );
-  if (!employeeName) employeeName = booking?.employee?.name;
-  if (!employeeName) employeeName = "Unknown";
+// export async function sendBookingCancelToAdmin(
+//   recipientEmail,
+//   subject,
+//   booking,
+// ) {
+//   let employeeName = await getEmployeeNameAlias(
+//     booking?.studio?.id ?? "",
+//     booking?.employee?.id ?? "",
+//   );
+//   if (!employeeName) employeeName = booking?.employee?.name;
+//   if (!employeeName) employeeName = "Unknown";
 
-  // Studio text
-  const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
+//   // Studio text
+//   const studioInfo = await getStudioInfoRichText(booking?.studio?.id);
 
-  const mailOptions = {
-    from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
-    to: recipientEmail,
-    subject: subject,
-    html: `
-    <p>Chào ${employeeName},</p>
-    <p>&nbsp;</p>
-    <p>Lịch hẹn sau đây đã bị hủy:</p>
-    <ul>
-        <li>Khách: <strong>${booking.customerName ?? ""}</strong></li>
-        <li>Thời gian: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
-      } </strong></li>
-        <li>Thanh toán: tiền mặt</li>
-        <li>Nhân viên: <strong>${employeeName}</strong></li>
-        <li>Booking id: <strong>${booking.id}</strong></li>
-    </ul>
-    ${studioInfo}
-    <p>_________________________</p>
-    <p>Powered by Duri Booking</p>
-  `,
-  };
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      console.log("Error:", error);
-    } else {
-      console.log("Email sent:", info.response);
-    }
-  });
-}
+//   const mailOptions = {
+//     from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+//     to: recipientEmail,
+//     subject: subject,
+//     html: `
+//     <p>Chào ${employeeName},</p>
+//     <p>&nbsp;</p>
+//     <p>Lịch hẹn sau đây đã bị hủy:</p>
+//     <ul>
+//         <li>Khách: <strong>${booking.customerName ?? ""}</strong></li>
+//         <li>Thời gian: <strong>${booking.bookingTime ? strToEmailTime(booking.bookingTime + "Z") : ""
+//       } </strong></li>
+//         <li>Thanh toán: tiền mặt</li>
+//         <li>Nhân viên: <strong>${employeeName}</strong></li>
+//         <li>Booking id: <strong>${booking.id}</strong></li>
+//     </ul>
+//     ${studioInfo}
+//     <p>_________________________</p>
+//     <p>Powered by Duri Booking</p>
+//   `,
+//   };
+//   transporter.sendMail(mailOptions, (error, info) => {
+//     if (error) {
+//       console.log("Error:", error);
+//     } else {
+//       console.log("Email sent:", info.response);
+//     }
+//   });
+// }
 
 // //////////////////////////////////////////////
 // Type: Send new booking confirmation

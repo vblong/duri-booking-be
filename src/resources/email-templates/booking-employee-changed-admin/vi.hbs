@@ -1,0 +1,22 @@
+<p>Xin chào,</p>
+<p>&nbsp;</p>
+<p>Lịch hẹn sau đây có những thay đổi:</p>
+<ul>
+    <li>Khách: <strong>{{customerName}}</strong></li>
+    <li>Ngày giờ: <strong>{{bookingTime}}</strong></li>
+    <li>Người thực hiện cũ: <s>{{oldTeamMemberName}}</s></li>
+    <li>Người thực hiện mới: <strong>{{newTeamMemberName}}</strong></li>
+    <li>Booking id: <strong>{{bookingId}}</strong></li>
+</ul>
+<p>&nbsp;</p>
+<p>{{studio.name}}</p>
+<p>{{studio.street}} {{studio.streetNumber}}</p>
+<p>{{studio.postalCode}} {{studio.city}}</p>
+{{#if studio.phone}}
+<p>Tel: {{studio.phone}}</p>
+{{/if}}
+{{#if studio.email}}
+<p>Email: {{studio.email}}</p>
+{{/if}}
+<p>_________________________</p>
+<p>Powered by Duri Booking</p>

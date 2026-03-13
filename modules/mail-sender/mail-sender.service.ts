@@ -36,7 +36,12 @@ export class MailSenderService {
     eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
       this.sendBookingRescheduleEmail(data);
       this.sendBookingRescheduleEmail(data, true);
-    })
+    });
+
+    eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) => {
+      this.sendBookingEmployeeChangedEmail(data);
+      this.sendBookingEmployeeChangedEmail(data, true);
+    });
   }
 
   renderTemplate(templateName: string, language: string, data: any) {
@@ -326,6 +331,54 @@ export class MailSenderService {
         console.log("Error:", error);
       } else {
         console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingEmployeeChangedEmail(data: any, admin: boolean = false) {
+    let { studio, oldEmployeeName, newEmployeeName } = data;
+    if (!data?.customerEmail?.length && !admin) return; // No email to send to
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const employee = await userService.getUserById(data.employeeId);
+
+    // If sending to admin and both employees are not verified then skip
+    if (admin && !employee?.emailVerified) return;
+
+    // Time
+    const timezonedTime = await getBookingTimeWithTimezone(data.id, data.studio.timezone);
+    let emailTime = dayjs(timezonedTime.startTime).tz(data.studio.timezone).format(this.DAYJS_DE);
+
+    // Recipient
+    const recipient = admin ? employee.email : data.customerEmail;
+
+    // Subject
+    const subjectKey = admin ? "email.bookingEmployeeChangedAdminSubject" : "email.bookingEmployeeChangedSubject";
+    const subject = await t(data.language || LANGUAGE.GERMAN, subjectKey)
+
+    // Content
+    const content = this.renderTemplate(admin ? "booking-employee-changed-admin" : "booking-employee-changed", data.language || LANGUAGE.GERMAN, {
+      customerName: data.customerName,
+      oldTeamMemberName: oldEmployeeName,
+      newTeamMemberName: newEmployeeName,
+      bookingLink: `${process.env.CLIENT_URL}/booking/${data.id}`,
+      studio,
+      bookingTime: emailTime,
+      bookingId: data?.id
+    });
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: subject,
+      html: content
+    }
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${data.email}:`, info.response);
       }
     });
   }

@@ -5,6 +5,8 @@
         "bookingCancellationSubject": "Lịch hẹn bị hủy",
         "bookingCancellationAdminSubject": "Lịch hẹn bị hủy",
         "bookingRescheduledSubject": "Lịch hẹn thay đổi",
-        "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi"
+        "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi",
+        "bookingEmployeeChangedSubject": "Lịch hẹn thay đổi",
+        "bookingEmployeeChangedAdminSubject": "Lịch hẹn thay đổi"
     }
 }
