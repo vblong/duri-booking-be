@@ -1,4 +1,8 @@
 import dayjs from "dayjs";
+import utc from "dayjs/plugin/utc.js";
+import timezone from "dayjs/plugin/timezone.js";
+dayjs.extend(utc);
+dayjs.extend(timezone);
 import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
@@ -186,7 +190,7 @@ export class MailSenderService {
 
     // Time
     const timezonedTime = await getBookingTimeWithTimezone(booking.id, booking.studio.timezone);
-    let emailTime = dayjs(timezonedTime.startTime).format(this.DAYJS_DE);
+    let emailTime = dayjs(timezonedTime.startTime).tz(booking.studio.timezone).format(this.DAYJS_DE);
 
     // Content
     const content = this.renderTemplate(admin ? "booking-cancelled-admin" : "booking-cancelled", booking.language || LANGUAGE.GERMAN, {
@@ -252,12 +256,12 @@ export class MailSenderService {
     let oldBookingTime = null;
     if (employeeChanged) {
       const timezonedOldBookingTime = timeString2TimezoneDate(oldTimeStr, studio?.timezone);
-      oldBookingTime = dayjs(timezonedOldBookingTime).format(this.DAYJS_DE);
+      oldBookingTime = dayjs(timezonedOldBookingTime).tz(booking.studio.timezone).format(this.DAYJS_DE);
     }
 
     // Time
     const timezonedTime = await getBookingTimeWithTimezone(booking.id, booking.studio.timezone);
-    let emailTime = dayjs(timezonedTime.startTime).format(this.DAYJS_DE);
+    let emailTime = dayjs(timezonedTime.startTime).tz(booking.studio.timezone).format(this.DAYJS_DE);
 
     // Old employee name
     let oldEmployeeName = null;
