@@ -103,19 +103,6 @@ diManagerV2.initialRegister();
 
 // EXPRESS
 app.get("/helloworld", async (req, res) => {
-  const dateString = "2026-03-13 10:00:00";
-  const timezone = "Europe/Berlin";
-
-  const dt = DateTime.fromSQL(dateString, { zone: timezone });
-
-  const date = dt.toJSDate();
-
-  const timezonedTime = await getBookingTimeWithTimezone("2c36fdd6-1872-48d8-a9cd-6bdc55456860", "Europe/Berlin");
-  console.log(timezonedTime);
-  let emailTime = dayjs(timezonedTime.startTime).format("dddd, DD.MM.YYYY HH:mm");
-  console.log(date.toString(), date.toUTCString());
-  console.log(emailTime);
-  // const tz = getBookingTimeWithTimezone('db271f97-b0bc-4caa-9d79-0a74cfd3c2b6', 'Europe/Berlin')
   return res.json({ fail: "done" });
 });
 

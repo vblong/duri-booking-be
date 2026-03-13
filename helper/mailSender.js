@@ -96,21 +96,13 @@ export async function createICSBookingEvent(booking, type) {
   const studio = booking?.studio;
   const location = `${studio?.street} ${studio?.streetNumber}, ${studio?.postalCode} ${studio?.city}`;
   const timezonedTime = await getBookingTimeWithTimezone(booking?.id || booking?.generatedBookingId, studio.timezone);
-  console.log("the timezoned time", timezonedTime);
-  console.log("ICS start", getICSDateArr(timezonedTime.startTime))
-  console.log("ICS end", getICSDateArr(timezonedTime.endTime))
   let event = {
-    // start: getICSDateArr(booking?.startTime || booking?.bookingTime),
-    // end: getICSDateArr(booking?.endTime || booking?.bookingEndTime),
-    // startOutputType: "local",
-    // endOutputType: "local",
     start: getICSDateArr(timezonedTime.startTime),
     end: getICSDateArr(timezonedTime.endTime),
     startInputType: "utc",
     endInputType: "utc",
     startOutputType: "utc",
     endOutputType: "utc",
-    // tzid: studio.timezone,
     title: `Booking at ${studio?.name}`,
     location: location,
     uid: `booking-${booking?.generatedBookingId || booking?.id
