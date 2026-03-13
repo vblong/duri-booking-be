@@ -294,7 +294,7 @@ export async function create(input) {
         employeeId,
         employee,
         dynamicEmployee: false,
-        studio,
+        studio: studio.get({ plain: true }),
         services: hierachyServiceList,
         language
       };
