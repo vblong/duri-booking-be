@@ -41,6 +41,7 @@ import { serviceResourceRoutes } from "./src/modules/service-resource/service-re
 import { registerEventListeners } from "./src/modules/events/event-bootstrap.js";
 import { initTranslation } from "./src/modules/translation/translate.service.js";
 import { getBookingTimeWithTimezone } from "./helper/mailSender.js";
+import { notificationPreferencesRoutes } from "./src/modules/notification-preferences/notification-preferences.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -83,6 +84,7 @@ app.use(billingRoutes);
 app.use(generalRoutes);
 app.use(resourceRoutes);
 app.use(serviceResourceRoutes);
+app.use(notificationPreferencesRoutes);
 
 console.log("Args:", process.argv);
 

@@ -23,6 +23,7 @@ export const SERVICE_TOKEN = {
   STRIPE: "StripeService",
   SERVICE_RESOURCE: "ServiceResourceService",
   EVENT_BUS: "EventBusService",
+  NOTIFICATION_PREFERENCES: "NotificationPreferences"
 };
 
 export const SERVICE_MODEL_TOKEN = {
