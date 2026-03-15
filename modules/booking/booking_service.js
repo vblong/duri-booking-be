@@ -22,10 +22,6 @@ import {
   isPositiveNumberError,
   isStringError,
 } from "../../helper/endpoint_validator.js";
-import {
-  sendBookingTeamMemberEditConfirmation,
-  sendBookingTeamMemberEditConfirmationToAdmin
-} from "../../helper/mailSender.js";
 import { diManager, diManagerV2 } from "../../main.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
@@ -375,6 +371,11 @@ export async function createBooking(input) {
     endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
     if (startTime < storeOpeningTime || endTime > storeClosingTime)
       throw new Error("Outside business hours");
+
+    // Set start time to opening time
+    const now = new Date();
+    const nowBerlin = convertTZ(now, "Europe/Berlin");
+    if (startTime < nowBerlin) throw new Error("Time is in the past");
 
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,

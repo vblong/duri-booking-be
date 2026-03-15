@@ -3,7 +3,6 @@ import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
 import { initializeDatabase } from "./db/db.js";
-import { DateTime } from "luxon"
 import { registerModels } from "./db/model_registry.js";
 import { runMigrations, syncDB } from "./db/sequelize.js";
 import { router as bookingTypeRoutes } from "./modules/booking-type/booking-type.routes.js";

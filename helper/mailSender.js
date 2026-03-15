@@ -72,6 +72,7 @@ export function getRawBookingTimeParts(inputStr) {
   }
 }
 
+// timeStr format: YYYY-MM-DD HH:mm:ss
 export function dbString2TimezoneDate(timeStr, timezone) {
   const dt = DateTime.fromSQL(timeStr, { zone: timezone });
   const date = dt.toJSDate();
