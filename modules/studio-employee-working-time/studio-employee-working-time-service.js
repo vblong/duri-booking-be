@@ -3,7 +3,7 @@ import { isNullError, isStringError } from "../../helper/endpoint_validator.js";
 import { diManager } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
-import { compareHours, getISOWeekDate } from "../../helper/date_helper.js";
+import { compareHours, date2DBString, getISOWeekDate } from "../../helper/date_helper.js";
 
 export class StudioEmployeeWorkingTimeService extends BaseService {
   async getAll() {
@@ -86,6 +86,35 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
       return await this.getBusinessHoursByRelationshipId(
         relationship.get({ plain: true }).id
       );
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  // employeeId & studioId: uuid
+  // datetime: Date object
+  async isTimeOutsideShift(studioId, employeeId, datetime) {
+    try {
+      const allShifts = (
+        await this.getBusinessHoursByStudioEmployee(
+          studioId,
+          employeeId,
+        )
+      ).map((e) => e.get({ plain: true }));
+      const dateTimeStr = date2DBString(datetime);
+      const weekdate = getISOWeekDate(dateTimeStr.split(' ')[0]);
+      const shift = allShifts.find((e) => e.dayOfWeek === weekdate.isoDayTxt);
+      if (!shift) return true;
+
+      let parts = shift.startTime.split(':');
+      const shiftStart = new Date(datetime);
+      shiftStart.setHours(Number.parseInt(parts[0]), Number.parseInt(parts[1]), Number.parseInt(parts[2]));
+
+      parts = shift.endTime.split(':');
+      const shiftEnd = new Date(datetime);
+      shiftEnd.setHours(Number.parseInt(parts[0]), Number.parseInt(parts[1]), Number.parseInt(parts[2]));
+
+      return datetime < shiftStart || datetime > shiftEnd;
     } catch (err) {
       throw new Error(err);
     }
