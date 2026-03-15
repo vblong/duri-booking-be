@@ -83,7 +83,7 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
         employeeId
       );
       if (!relationship) return [];
-      return await this.getBusinessHoursByRelationshipId(
+      return await this.getByStudioEmployeeId(
         relationship.get({ plain: true }).id
       );
     } catch (err) {
@@ -115,20 +115,6 @@ export class StudioEmployeeWorkingTimeService extends BaseService {
       shiftEnd.setHours(Number.parseInt(parts[0]), Number.parseInt(parts[1]), Number.parseInt(parts[2]));
 
       return datetime < shiftStart || datetime > shiftEnd;
-    } catch (err) {
-      throw new Error(err);
-    }
-  }
-
-  async getBusinessHoursByRelationshipId(studioEmployeeId) {
-    try {
-      const model = this.getModel();
-      const shifts = await model.findAll({
-        where: {
-          studioEmployeeId,
-        },
-      });
-      return shifts;
     } catch (err) {
       throw new Error(err);
     }
