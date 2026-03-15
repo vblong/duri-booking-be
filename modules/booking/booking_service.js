@@ -715,10 +715,9 @@ export async function getAvailableTimeslots(
           },
         ],
       },
+      raw: true,
     });
-    bookings = bookings
-      .map((e) => e.get({ plain: true }))
-      .sort((a, b) => a.bookingTime.getTime() - b.bookingTime.getTime());
+    bookings = bookings.sort((a, b) => a.bookingTime.getTime() - b.bookingTime.getTime());
     const interval = 15;
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     const weekDate = getISOWeekDate(dateStr);
