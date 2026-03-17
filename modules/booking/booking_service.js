@@ -87,7 +87,9 @@ export class BookingManagementService extends BaseService {
           ...bookingEmailObj,
           studio: { ...studio.get({ plain: true }) },
           oldEmployeeName: oldEmployeeName ?? "Unknown",
-          newEmployeeName: newEmployeeName ?? "Unknown"
+          newEmployeeName: newEmployeeName ?? "Unknown",
+          oldEmployeeId: oldEmployee.id,
+          newEmployeeId: employeeId
         };
         const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
         eventBusService.emit(EventTypes.Booking.EmployeeChanged, bookingEmailObj);

@@ -90,7 +90,7 @@ export class NotificationPreferencesService {
         }
     }
 
-    async isNotiEnabled(userId: string, studioId: string, event: NotificationEventType, channel: NotificationChannel) {
+    async isNotiEnabled(userId: string, studioId: string | null, event: NotificationEventType, channel: NotificationChannel) {
         try {
             // If noti is not yet existed => default to true
             const noti = await NotificationPreferences.findOne({
