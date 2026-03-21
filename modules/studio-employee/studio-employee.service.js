@@ -197,13 +197,11 @@ export class StudioEmployeeService extends BaseService {
             link: false,
           },
         );
-        const inviteUrl = `${
-          process.env.CLIENT_URL
-        }/invitation?token=${encodeURIComponent(
-          token,
-        )}&email=${encodeURIComponent(email)}&pwd=${
-          userEmailExisted === false
-        }&uId=${user.id}`;
+        const inviteUrl = `${process.env.CLIENT_URL
+          }/invitation?token=${encodeURIComponent(
+            token,
+          )}&email=${encodeURIComponent(email)}&pwd=${userEmailExisted === false
+          }&uId=${user.id}`;
         const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
         await mailSenderService.sendStudioMemberInvitationEmail(
           [email],
@@ -572,6 +570,14 @@ export class StudioEmployeeService extends BaseService {
           inviterUser?.name ?? "",
           user?.name,
           studio?.name,
+          'invitor'
+        );
+        await mailSenderService.sendStudioMemberInvitationAcceptanceEmail(
+          [user.email],
+          inviterUser?.name ?? "",
+          user?.name,
+          studio?.name,
+          'invitee'
         );
       }
 
@@ -727,11 +733,10 @@ export class StudioEmployeeService extends BaseService {
           link: true,
         },
       );
-      const inviteUrl = `${
-        process.env.CLIENT_URL
-      }/invitation?token=${encodeURIComponent(
-        token,
-      )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
+      const inviteUrl = `${process.env.CLIENT_URL
+        }/invitation?token=${encodeURIComponent(
+          token,
+        )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
       const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
       await mailSenderService.sendStudioMemberInvitationEmail(
         [email],

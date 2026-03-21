@@ -598,15 +598,15 @@ export class MailSenderService {
     inviterName: string,
     inviteeName: string,
     studioName: string,
+    sendTo: 'invitor' | 'invitee' = 'invitor'
   ) {
-    const content = `
-        <p>Hi ${inviterName},</p>
-        <p>&nbsp;</p>
-        <p><strong>${inviteeName}</strong> has accepted to become a member of <strong>${studioName}</strong>.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Duri Booking</p>
-        `;
+    const templateName = sendTo === 'invitor' ? 'member-accepted-invitor' : 'member-accepted-invitee';
+
+    const content = this.renderTemplate(templateName, LANGUAGE.ENGLISH, {
+      invitor: inviterName,
+      invitee: inviteeName,
+      studioName: studioName,
+    });
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
