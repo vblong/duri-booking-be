@@ -1,8 +1,6 @@
 import dayjs from "dayjs";
-import utc from "dayjs/plugin/utc.js";
 import timezone from "dayjs/plugin/timezone.js";
-dayjs.extend(utc);
-dayjs.extend(timezone);
+import utc from "dayjs/plugin/utc.js";
 import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
@@ -14,10 +12,11 @@ import { diManager, diManagerV2 } from "../../main.js";
 import { LANGUAGE } from "../../src/enums/language.enum.js";
 import { EventBusService } from "../../src/modules/events/event-bus.service.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
+import { NotificationChannel, NotificationEventType } from "../../src/modules/notification-preferences/notification-preferences.model.js";
 import { t } from "../../src/modules/translation/translate.service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
-import { NotificationPreferencesService } from "../../src/modules/notification-preferences/notification-preferences.service.js";
-import { NotificationChannel, NotificationEventType } from "../../src/modules/notification-preferences/notification-preferences.model.js";
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 export class MailSenderService {
 
@@ -227,6 +226,20 @@ export class MailSenderService {
     // Recipient
     const recipient = admin ? employee.email : booking.customerEmail;
 
+    // Create .ics file
+    let attachments = [];
+    if (!admin) {
+      // Retrieve the sequelized booking
+      const sqlBooking = await (Booking as any)?.findByPk(booking.id, { raw: true });
+
+      const icsContent = await createICSBookingEvent({ ...sqlBooking, studio: booking?.studio }, "cancel");
+      attachments.push({
+        filename: "duri-booking.ics",
+        content: icsContent,
+        contentType: "text/calendar",
+      });
+    }
+
     // Subject
     const subjectKey = admin ? "email.bookingCancellationAdminSubject" : "email.bookingCancellationSubject";
     const subject = await t(booking.language || LANGUAGE.GERMAN, subjectKey)
@@ -236,6 +249,7 @@ export class MailSenderService {
       to: recipient,
       subject: subject,
       html: content,
+      attachments: attachments
     }
 
     transporter.sendMail(mailOptions, (error: any, info: any) => {

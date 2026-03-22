@@ -39,13 +39,12 @@ function getICSDescription(booking) {
     }
   }
   return `
-    Price: ${booking?.totalPrice} ${Constants.EURO_SYMBOL}\n
-    Duration: ${formatMinutes(
-    booking?.totalDuration || booking?.bookingDurationInMinutes,
-  )}\n
-    By: ${booking?.employee?.name}\n
+    Price: ${booking?.totalPrice || booking?.bookingTotalPrice} ${Constants.EURO_SYMBOL}\n
+    Duration: ${formatMinutes(booking?.totalDuration || booking?.bookingDurationInMinutes)}\n
+    By: ${booking?.employee?.name ?? ''}\n
     Services:\n
-    ${serviceText}
+    ${serviceText}\n
+    Link: ${process.env.CLIENT_URL}/booking/${booking?.id || booking?.generatedBookingId}
   `;
 }
 
