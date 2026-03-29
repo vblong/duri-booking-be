@@ -23,7 +23,9 @@ export const SERVICE_TOKEN = {
   STRIPE: "StripeService",
   SERVICE_RESOURCE: "ServiceResourceService",
   EVENT_BUS: "EventBusService",
-  NOTIFICATION_PREFERENCES: "NotificationPreferences"
+  NOTIFICATION_PREFERENCES: "NotificationPreferences",
+  WAIT_LIST: "WaitListService",
+  WAIT_LIST_SERVICE: "WaitListServiceService"
 };
 
 export const SERVICE_MODEL_TOKEN = {

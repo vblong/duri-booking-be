@@ -42,6 +42,16 @@ export class ServiceExtraService extends BaseService {
       throw new Error(err);
     }
   }
+
+  async isServiceExtraInStudio(serviceExtraId, studioId) {
+    try {
+      const studio = await this.getStudioOfServiceExtra(serviceExtraId);
+      if (!studio) return false;
+      return studio.id === studioId
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
 }
 
 export async function getServiceExtraListByIds(ids) {

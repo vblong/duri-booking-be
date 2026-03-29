@@ -27,6 +27,8 @@ import { defineSubscriptionUserHistory } from "../src/modules/subscription-user-
 import { defineResource } from "../src/modules/resource/resource.model.js";
 import { defineServiceResource } from "../src/modules/service-resource/service-resource.model.js";
 import { defineNotificationPrerences } from "../src/modules/notification-preferences/notification-preferences.model.js";
+import { defineWaitList } from "../src/modules/wait-list/wait-list.model.js";
+import { defineWaitListService } from "../src/modules/wait-list-services/wait-list-service.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -81,6 +83,8 @@ export function registerModels() {
   defineResource(sequelize);
   defineServiceResource(sequelize);
   defineNotificationPrerences(sequelize);
+  defineWaitList(sequelize);
+  defineWaitListService(sequelize);
 
   /**
    * @deprecated

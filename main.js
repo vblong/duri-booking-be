@@ -42,6 +42,7 @@ import { registerEventListeners } from "./src/modules/events/event-bootstrap.js"
 import { initTranslation } from "./src/modules/translation/translate.service.js";
 import { getBookingTimeWithTimezone } from "./helper/mailSender.js";
 import { notificationPreferencesRoutes } from "./src/modules/notification-preferences/notification-preferences.routes.js";
+import { waitListRoutes } from "./src/modules/wait-list/wait-list.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -85,6 +86,7 @@ app.use(generalRoutes);
 app.use(resourceRoutes);
 app.use(serviceResourceRoutes);
 app.use(notificationPreferencesRoutes);
+app.use(waitListRoutes);
 
 console.log("Args:", process.argv);
 

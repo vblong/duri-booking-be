@@ -11,6 +11,8 @@ import { SubscriptionUserHistoryService } from "../../subscription-user-history/
 import { SubscriptionUserService } from "../../subscription-user/subscription-user.service.js";
 import { UserRoleService } from "../../user-role/user-role.service.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
+import { WaitListServiceService } from "../../wait-list-services/wait-list-service.service.js";
+import { WaitListService } from "../../wait-list/wait-list.service.js";
 
 type Constructor<T> = new (...args: any[]) => T;
 
@@ -37,6 +39,8 @@ export class DependencyManagerV2 {
     this.register(SERVICE_TOKEN.SERVICE_RESOURCE, ServiceResourceService);
     this.register(SERVICE_TOKEN.EVENT_BUS, EventBusService);
     this.register(SERVICE_TOKEN.NOTIFICATION_PREFERENCES, NotificationPreferencesService);
+    this.register(SERVICE_TOKEN.WAIT_LIST, WaitListService);
+    this.register(SERVICE_TOKEN.WAIT_LIST_SERVICE, WaitListServiceService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {

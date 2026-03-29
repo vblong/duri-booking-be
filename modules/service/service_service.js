@@ -289,6 +289,16 @@ export class ServiceService extends BaseService {
       throw new Error(err);
     }
   }
+
+  async isServiceInStudio(serviceId, studioId) {
+    try {
+      const studio = await this.getStudioOfService(serviceId);
+      if (!studio) return false;
+      return studio.id === studioId
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
 }
 
 // TODO DEPRECATED
