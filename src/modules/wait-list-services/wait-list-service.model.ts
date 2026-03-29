@@ -54,7 +54,7 @@ export function defineWaitListService(sequelize: Sequelize) {
                 onDelete: "CASCADE"
             },
             serviceExtraId: {
-                type: DataTypes.UUID,
+                type: DataTypes.CHAR(36),
                 allowNull: true,
                 references: {
                     model: "serviceExtra",
