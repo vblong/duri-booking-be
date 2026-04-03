@@ -14,15 +14,15 @@ export class StudioSettingsService {
           where: {
             studioId,
           },
+          raw: true
         });
       else
         settings = await StudioSetting.findAll({
           where: { studioId, isPrivate: false },
+          raw: true
         });
 
-      const parsed = settings.map(s => s.get({ plain: true }));
-
-      return parsed;
+      return settings;
     } catch (err: any) {
       throw new Error(err);
     }
