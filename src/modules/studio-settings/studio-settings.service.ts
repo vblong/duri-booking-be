@@ -20,7 +20,9 @@ export class StudioSettingsService {
           where: { studioId, isPrivate: false },
         });
 
-      return settings;
+      const parsed = settings.map(s => s.get({ plain: true }));
+
+      return parsed;
     } catch (err: any) {
       throw new Error(err);
     }
