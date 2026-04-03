@@ -43,28 +43,9 @@ export function defineStudioSetting(sequelize: Sequelize) {
         allowNull: false,
       },
       value: {
-        type: DataTypes.JSON,
+        type: DataTypes.TEXT,
         allowNull: false,
-        defaultValue: {},
-        set(value) {
-          if (typeof value === "string") {
-            this.setDataValue("value", value);
-          } else {
-            this.setDataValue("value", JSON.stringify(value));
-          }
-        },
-        get() {
-          const raw = this.getDataValue("value");
-          if (typeof raw === "string") {
-            try {
-              return JSON.parse(raw);
-            } catch {
-              return raw;
-            }
-          }
-
-          return raw;
-        },
+        defaultValue: "",
       },
       isPrivate: {
         type: DataTypes.BOOLEAN,

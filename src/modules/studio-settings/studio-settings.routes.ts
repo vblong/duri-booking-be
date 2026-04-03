@@ -62,7 +62,6 @@ router.post(
       const studioSettingService: StudioSettingsService = diManagerV2.get(
         SERVICE_TOKEN.STUDIO_SETTING
       );
-      const results = [];
       const result = await Promise.all(
         settings.map(
           (e: { key: string; isPrivate: boolean; value: string }) => {
