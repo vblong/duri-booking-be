@@ -18,8 +18,7 @@ export type StudioSettingCreationAttributes = Optional<
 
 export class StudioSetting
   extends Model<StudioSettingAttributes, StudioSettingCreationAttributes>
-  implements StudioSettingAttributes
-{
+  implements StudioSettingAttributes {
   declare id: string;
   declare studioId: string;
   declare key: string;
@@ -47,6 +46,13 @@ export function defineStudioSetting(sequelize: Sequelize) {
         type: DataTypes.JSON,
         allowNull: false,
         defaultValue: {},
+        set(value) {
+          if (typeof value === "string") {
+            this.setDataValue("value", value);
+          } else {
+            this.setDataValue("value", JSON.stringify(value));
+          }
+        },
         get() {
           const raw = this.getDataValue("value");
           if (typeof raw === "string") {
