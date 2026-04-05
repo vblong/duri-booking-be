@@ -38,10 +38,10 @@ export function date2DBString(date) {
 
   const result =
     `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(
-      date.getUTCDate()
+      date.getUTCDate(),
     )} ` +
     `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}:${pad(
-      date.getUTCSeconds()
+      date.getUTCSeconds(),
     )}`;
   return result;
 }
@@ -83,12 +83,12 @@ export function getISOWeekDate(dateString) {
   const yearStart = new Date(thursday.getFullYear(), 0, 1);
   const firstThursday = new Date(yearStart);
   firstThursday.setDate(
-    yearStart.getDate() + ((4 - (yearStart.getDay() || 7) + 7) % 7)
+    yearStart.getDate() + ((4 - (yearStart.getDay() || 7) + 7) % 7),
   );
 
   // Calculate ISO week number
   const weekNumber = Math.ceil(
-    ((thursday.getTime() - firstThursday.getTime()) / 86400000 + 1) / 7
+    ((thursday.getTime() - firstThursday.getTime()) / 86400000 + 1) / 7,
   );
 
   return {
@@ -176,13 +176,11 @@ export function splitIntoDailyRanges(startTime, endTime) {
   return result;
 }
 
-
 export function convertTZ(date, tzString) {
   return new Date(
-    (typeof date === "string" ? new Date(date) : date).toLocaleString(
-      "en-US",
-      { timeZone: tzString },
-    ),
+    (typeof date === "string" ? new Date(date) : date).toLocaleString("en-US", {
+      timeZone: tzString,
+    }),
   );
 }
 
@@ -203,5 +201,5 @@ export function getDateParts(date, utc = false) {
   const minutes = utc ? date.getUTCMinutes() : date.getMinutes();
   const seconds = utc ? date.getUTCSeconds() : date.getSeconds();
 
-  return { day, month, year, hours, minutes, seconds }
+  return { day, month, year, hours, minutes, seconds };
 }

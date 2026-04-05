@@ -29,8 +29,7 @@ import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
 import { getServiceExtrasTotalPriceAndDuration } from "../modules/service-extra/service_extra.service.js";
 import { EventTypes } from "../src/modules/events/event-types.js";
-import { dbString2TimezoneDate } from "../helper/mailSender.js";
-import { convertTZ, getISOWeekDate } from "../helper/date_helper.js";
+import { convertTZ } from "../helper/date_helper.js";
 
 export const router = express.Router();
 
@@ -106,8 +105,13 @@ router.post("/available-timeslots", async (req, res) => {
       /** END INPUT VALIDATION */
 
       // Get all required resources from the provided serviceIds
-      const serviceResourceService = diManagerV2.get(SERVICE_TOKEN.SERVICE_RESOURCE);
-      const requiredResources = await serviceResourceService.getRequiredResourceByServiceIds(serviceIds);
+      const serviceResourceService = diManagerV2.get(
+        SERVICE_TOKEN.SERVICE_RESOURCE,
+      );
+      const requiredResources =
+        await serviceResourceService.getRequiredResourceByServiceIds(
+          serviceIds,
+        );
 
       const totalDuration =
         services.reduce(
@@ -127,7 +131,7 @@ router.post("/available-timeslots", async (req, res) => {
         totalDuration,
         studioId,
         employeeId,
-        requiredResources
+        requiredResources,
       );
 
       results.push({
@@ -662,26 +666,40 @@ router.post("/booking-edit/:id", async (req, res) => {
     );
 
     // Validate booking time input format
-    const parts = bookingTime.split(' ');
+    const parts = bookingTime.split(" ");
     if (parts.length !== 2) return endpointBadRequest(res, "Bad booking time");
-    const dateParts = parts[0].split('-')
-    const timeParts = parts[1].split(':')
-    if (dateParts.length !== 3 || timeParts.length !== 2) return endpointBadRequest(res, "Bad booking time");
+    const dateParts = parts[0].split("-");
+    const timeParts = parts[1].split(":");
+    if (dateParts.length !== 3 || timeParts.length !== 2)
+      return endpointBadRequest(res, "Bad booking time");
 
     // Validate past time
     const now = new Date();
-    const studioTime = convertTZ(now, studio.timezone)
+    const studioTime = convertTZ(now, studio.timezone);
     const studioProposeTime = new Date(studioTime);
     studioProposeTime.setDate(Number.parseInt(dateParts[2]));
     studioProposeTime.setMonth(Number.parseInt(dateParts[1]) - 1);
     studioProposeTime.setFullYear(Number.parseInt(dateParts[0]));
-    studioProposeTime.setHours(Number.parseInt(timeParts[0]), Number.parseInt(timeParts[1]), 0);
-    if (studioProposeTime < studioTime) return endpointBadRequest(res, "Time is in the past");
+    studioProposeTime.setHours(
+      Number.parseInt(timeParts[0]),
+      Number.parseInt(timeParts[1]),
+      0,
+    );
+    if (studioProposeTime < studioTime)
+      return endpointBadRequest(res, "Time is in the past");
 
     // Validate outside business hours
-    const studioEmployeeWorkingTimeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME);
-    const outsideWorkingHours = await studioEmployeeWorkingTimeService.isTimeOutsideShift(studio.id, employeeId, studioProposeTime);
-    if (outsideWorkingHours) return endpointBadRequest(res, "Outside business hours");
+    const studioEmployeeWorkingTimeService = diManager.get(
+      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+    );
+    const outsideWorkingHours =
+      await studioEmployeeWorkingTimeService.isTimeOutsideShift(
+        studio.id,
+        employeeId,
+        studioProposeTime,
+      );
+    if (outsideWorkingHours)
+      return endpointBadRequest(res, "Outside business hours");
 
     const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
     const employeeBelongsToStudio =
@@ -789,7 +807,7 @@ router.post("/booking-edit/:id", async (req, res) => {
       oldTimeStr: booking.bookingTime,
       newTimeStr: bookingTime,
       oldEmployeeId: bookingEmployeeId,
-      newEmployeeId: employeeId
+      newEmployeeId: employeeId,
     });
     res.status(200).json({ message: "success", booking: id });
   } catch (err) {
