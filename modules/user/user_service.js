@@ -10,7 +10,7 @@ export class UserService extends BaseService {
       const user = await model.findByPk(userId);
       if (!user) throw new Error("User not found");
       await user.update(input, {
-        fields: ["name", "address", "phoneNumber", "description"],
+        fields: ["name", "address", "phoneNumber", "description", "language"],
       });
       return user;
     } catch (err) {
@@ -71,20 +71,19 @@ export class UserService extends BaseService {
 export async function getUserById(id) {
   try {
     const user = await User.findByPk(id, { raw: true });
-    if (!user) return Promise.reject(new Error("Can't find user"));
-    return Promise.resolve(user);
+    if (!user) throw new Error("Can't find user");
+    return user;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
 export async function isUserExisted(id) {
   try {
     const user = await getUserById(id);
-    if (user) return true;
-    Promise.resolve(false);
+    return !!user;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -94,7 +93,7 @@ export async function getUsers(filters, pageIndex = 1, pageSize = 10) {
     const limit = pageSize;
 
     const error = isNullError(filters, "filters");
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw new Error(error);
 
     const { name } = filters;
     const users = await User.findAll({
@@ -115,12 +114,12 @@ export async function getUsers(filters, pageIndex = 1, pageSize = 10) {
       limit,
       offset,
     });
-    return Promise.resolve({
+    return {
       users: users,
       pageIndex: pageIndex,
       pageSize: pageSize,
-    });
+    };
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }

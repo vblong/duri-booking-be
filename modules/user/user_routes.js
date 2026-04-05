@@ -26,7 +26,7 @@ router.post(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 router.post("/me", authenticateToken, async (req, res) => {
