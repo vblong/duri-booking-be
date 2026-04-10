@@ -37,8 +37,7 @@ export type SubscriptionUserCreationAttributes = Optional<
 
 export class SubscriptionUser
   extends Model<SubscriptionUserAttributes, SubscriptionUserCreationAttributes>
-  implements SubscriptionUserAttributes
-{
+  implements SubscriptionUserAttributes {
   declare id: number;
   declare userId: string;
   declare planId: number;
@@ -67,7 +66,6 @@ export function defineSubscriptionUser(sequelize: Sequelize) {
           model: "user",
           key: "id",
         },
-        unique: true,
       },
       planId: {
         type: DataTypes.BIGINT,

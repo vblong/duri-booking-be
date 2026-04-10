@@ -3,12 +3,16 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../../../helper/authentication.js";
-import { endpointError } from "../../../helper/endpoint_helper.js";
+import {
+  endpointBadRequest,
+  endpointError,
+} from "../../../helper/endpoint_helper.js";
 import { SubscriptionUser } from "./subscription-user.model.js";
 import { diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { SubscriptionUserService } from "./subscription-user.service.js";
 import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
+import { StripeService } from "../payments/stripe/stripe.js";
 
 export const router = express.Router();
 
@@ -122,6 +126,72 @@ router.put(
       );
       const userPlan = await suService.update(Number.parseInt(subId), input);
       return res.json(userPlan);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
+
+// create session link
+router.post(
+  "/subscription-user/payment-link",
+  authenticateToken,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const { priceId, userId } = req.body;
+      const stripeService: StripeService = diManagerV2.get(
+        SERVICE_TOKEN.STRIPE,
+      );
+      const stripe = stripeService.getStripe();
+      const customer = await stripe.customers.create({
+        metadata: { user_id: userId },
+      });
+
+      // Create session
+      const session = await stripe.checkout.sessions.create({
+        mode: "subscription",
+        customer: customer.id,
+        line_items: [{ price: priceId, quantity: 1 }],
+        subscription_data: {
+          metadata: { user_id: userId },
+        },
+        metadata: {
+          user_id: userId,
+          plan_id: priceId,
+        },
+        success_url: `${process.env.FRONTEND_URL}/user-profile/subscription/active-plan?result=success`,
+        cancel_url: `${process.env.FRONTEND_URL}/user-profile/subscription/choose-a-plan`,
+      });
+
+      return res.json({ url: session.url });
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
+
+router.post(
+  "/subscription-user/cancel",
+  authenticateToken,
+  async (req: any, res) => {
+    try {
+      const { subId } = req.body;
+      const actor = req.user;
+      const sub = await SubscriptionUser.findByPk(subId);
+      if (!sub) return endpointBadRequest(res, "Sub not found");
+      if (sub.userId !== actor.id) return endpointBadRequest(res, "Prohibited");
+
+      const stripeSubscriptionId = sub.providerSubId;
+      const stripeService: StripeService = diManagerV2.get(
+        SERVICE_TOKEN.STRIPE,
+      );
+      const stripe = stripeService.getStripe();
+      await stripe.subscriptions.update(stripeSubscriptionId, {
+        cancel_at_period_end: true,
+      });
+
+      return res.json(sub);
     } catch (err: any) {
       return endpointError(res, err);
     }

@@ -1,10 +1,14 @@
 import express from "express";
 import { authenticateToken } from "../../../helper/authentication.js";
-import { endpointError } from "../../../helper/endpoint_helper.js";
+import {
+  endpointBadRequest,
+  endpointError,
+} from "../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { SubscriptionUserService } from "../subscription-user/subscription-user.service.js";
 import { StripeService } from "./stripe/stripe.js";
+import { SubscriptionUser } from "../subscription-user/subscription-user.model.js";
 
 export const router = express.Router();
 
@@ -26,10 +30,13 @@ router.post("/billing/checkout", authenticateToken, async (req: any, res) => {
       subscription_data: {
         metadata: { user_id: actor.id },
       },
+      metadata: {
+        user_id: actor.id,
+        plan_id: priceId,
+      },
       success_url: `${process.env.FRONTEND_URL}/user-profile/subscription/active-plan?result=success`,
       cancel_url: `${process.env.FRONTEND_URL}/user-profile/subscription/choose-a-plan`,
     });
-
     return res.json({ url: session.url });
   } catch (err: any) {
     return endpointError(res, err);
@@ -64,7 +71,7 @@ router.post(
         console.log("====== TODO customer.created");
         break;
       case "checkout.session.completed":
-        console.log("====== TODO checkout completed");
+        subscriptionUserService.onCheckoutSessionCompleted(event.data.object);
         break;
 
       case "invoice.paid":
@@ -73,16 +80,23 @@ router.post(
 
       case "invoice.payment_failed":
         console.log("====== TODO invoice failed");
+
         break;
       case "customer.subscription.created":
-        subscriptionUserService.createExtendFromStripe(event.data.object);
+        subscriptionUserService.onCustomerSubscriptionCreated(
+          event.data.object,
+        );
         break;
       case "customer.subscription.updated":
-        console.log("====== TODO subscription updated");
+        subscriptionUserService.onCustomerSubscriptionUpdated(
+          event.data.object,
+        );
         break;
 
       case "customer.subscription.deleted":
-        console.log("====== TODO subscription deleted");
+        subscriptionUserService.onCustomerSubscriptionDeleted(
+          event.data.object,
+        );
         break;
     }
 

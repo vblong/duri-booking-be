@@ -13,19 +13,14 @@ import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { SubscriptionPlanService } from "./subscription-plan.service.js";
 export const router = express.Router();
 
-router.get(
-  "/subscription-plan",
-  authenticateToken,
-  authorizeRoles(["admin"]),
-  async (req, res) => {
-    try {
-      const plans = await SubscriptionPlan.findAll();
-      return res.json(plans);
-    } catch (err: any) {
-      return endpointError(res, err);
-    }
-  },
-);
+router.get("/subscription-plan", authenticateToken, async (req, res) => {
+  try {
+    const plans = await SubscriptionPlan.findAll();
+    return res.json(plans);
+  } catch (err: any) {
+    return endpointError(res, err);
+  }
+});
 
 // Create
 router.post(

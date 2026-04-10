@@ -1,14 +1,13 @@
-import { where } from "sequelize";
-import { Studio } from "../../../db/model_registry.js";
+import { stat } from "node:fs";
+import { diManager } from "../../../main.js";
+import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
 import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
 import {
   SubscriptionUser,
   SubscriptionUserProvider,
   SubscriptionUserStatus,
 } from "./subscription-user.model.js";
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
-import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
 
 export interface SubscriptionUserInput {
   userId: string;
@@ -90,9 +89,29 @@ export class SubscriptionUserService {
     }
   }
 
+  async getBestPlan(
+    userId: string,
+  ): Promise<SubscriptionPlan | null | undefined> {
+    try {
+      const subs = await SubscriptionUser.findAll({ where: { userId } });
+      let allPlans = await Promise.all(
+        subs.map((s) => SubscriptionPlan.findByPk(s.planId)),
+      );
+      const mostExpensivePlan = allPlans.reduce(
+        (max, current) =>
+          (current?.price ?? 0) > (max?.price ?? 0) ? current : max,
+        allPlans[0],
+      );
+      return mostExpensivePlan;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
   async isNumEmployeesMax(userId: string, studioId: string): Promise<boolean> {
     try {
-      const plan: SubscriptionPlan | null = await this.getCurrentPlan(userId);
+      const plan: SubscriptionPlan | null | undefined =
+        await this.getBestPlan(userId);
       if (!plan) return true;
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
@@ -106,49 +125,206 @@ export class SubscriptionUserService {
     }
   }
 
-  // Called from stripe webhook
-  async createExtendFromStripe(stripeEvent: any): Promise<void> {
+  async onCheckoutSessionCompleted(stripeEvent: any): Promise<void> {
     try {
       const userId = stripeEvent?.metadata?.user_id;
-      if (!userId) throw new Error("error extracting userId");
-      const su = await SubscriptionUser.findOne({ where: { userId } });
+      const planCode = stripeEvent?.metadata?.plan_id;
+      const freePlan = await SubscriptionPlan.findOne({
+        where: { code: "free" },
+      });
+      const subPlan: SubscriptionPlan | null = await SubscriptionPlan.findOne({
+        where: { code: planCode },
+      });
+      if (!subPlan) throw new Error("Error getting plan");
+      if (!freePlan) throw new Error("Error getting pending plan");
+      if (!userId) throw new Error("Error extracting user");
+      if (!planCode) throw new Error("Error extracting planCode");
+
+      let sub = await SubscriptionUser.findOne({
+        where: { userId: userId, planId: subPlan.id },
+      });
+      // Update it
+      if (sub) {
+        sub.provider = SubscriptionUserProvider.STRIPE;
+        sub.pendingPlanId = freePlan.id;
+        sub.providerCustomerId = stripeEvent?.customer;
+        sub.providerSubId = stripeEvent?.subscription;
+        await sub.save();
+      } else {
+        // Create it
+        sub = await this.create({
+          currentPeriodEnd: new Date(),
+          planId: subPlan.id,
+          pendingPlanId: freePlan.id,
+          provider: SubscriptionUserProvider.STRIPE,
+          providerCustomerId: stripeEvent?.customer,
+          providerSubId: stripeEvent?.subscription,
+          status: SubscriptionUserStatus.CANCELLED,
+          userId: userId,
+        });
+      }
+
+      // Todo create a history
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  // Called from stripe webhook
+  // customer.subscription.created
+  async onCustomerSubscriptionCreated(stripeEvent: any): Promise<void> {
+    try {
+      const userId = stripeEvent?.metadata?.user_id;
+      const freePlan = await SubscriptionPlan.findOne({
+        where: { code: "free" },
+      });
       const planCode = stripeEvent?.plan?.id;
+      const subPlan: SubscriptionPlan | null = await SubscriptionPlan.findOne({
+        where: { code: planCode },
+      });
+      if (!subPlan) throw new Error("Error getting plan");
+      if (!userId) throw new Error("error extracting userId");
+      if (!freePlan) throw new Error("Error getting pending plan");
+      if (!planCode) throw new Error("Error extracting planCode");
+
+      let sub = await SubscriptionUser.findOne({
+        where: { userId, planId: subPlan.id },
+      });
+
       const stripeCustomerId = stripeEvent?.customer;
       const subId = stripeEvent?.id;
       const periodEnd = new Date(
         stripeEvent?.items?.data?.[0]?.current_period_end * 1000,
       );
+      let status = stripeEvent?.status;
+      if (
+        !Object.values(SubscriptionUserStatus).includes(stripeEvent?.status)
+      ) {
+        status = SubscriptionUserStatus.CANCELLED;
+      }
 
       // Extend it
-      if (su) {
-        su.currentPeriodEnd = periodEnd;
-        su.status = SubscriptionUserStatus.ACTIVE;
-        su.provider = SubscriptionUserProvider.STRIPE;
-        su.providerCustomerId = stripeCustomerId;
-        su.providerSubId = subId;
-        su.pendingPlanId = 9;
-        await su.save();
+      if (sub) {
+        sub.currentPeriodEnd = periodEnd;
+        sub.status = status;
+        sub.provider = SubscriptionUserProvider.STRIPE;
+        sub.providerCustomerId = stripeCustomerId;
+        sub.providerSubId = subId;
+        sub.pendingPlanId = freePlan.id;
+        await sub.save();
       } else {
         // new
-        const subPlan: SubscriptionPlan | null = await SubscriptionPlan.findOne(
-          {
-            where: { code: planCode },
-          },
-        );
-        if (!subPlan) throw new Error("Error getting plan");
-        const newSub = await this.create({
+        sub = await this.create({
           currentPeriodEnd: periodEnd,
           planId: subPlan.id,
-          pendingPlanId: 9,
+          pendingPlanId: freePlan.id,
           provider: SubscriptionUserProvider.STRIPE,
           providerCustomerId: stripeCustomerId,
           providerSubId: subId,
-          status: SubscriptionUserStatus.ACTIVE,
+          status: status,
           userId: userId,
         });
       }
 
-      // create a history
+      // TODO create a history
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async onCustomerSubscriptionUpdated(stripeEvent: any): Promise<void> {
+    try {
+      const userId = stripeEvent?.metadata?.user_id;
+      const freePlan = await SubscriptionPlan.findOne({
+        where: { code: "free" },
+      });
+      const planCode = stripeEvent?.plan?.id;
+      const subPlan: SubscriptionPlan | null = await SubscriptionPlan.findOne({
+        where: { code: planCode },
+      });
+      if (!subPlan) throw new Error("Error getting plan");
+      if (!userId) throw new Error("error extracting userId");
+      if (!freePlan) throw new Error("Error getting pending plan");
+      if (!planCode) throw new Error("Error extracting planCode");
+
+      let sub = await SubscriptionUser.findOne({
+        where: { userId, planId: subPlan.id },
+      });
+
+      const stripeCustomerId = stripeEvent?.customer;
+      const subId = stripeEvent?.id;
+      const periodEnd = new Date(
+        stripeEvent?.items?.data?.[0]?.current_period_end * 1000,
+      );
+      let status = stripeEvent?.status;
+      if (
+        !Object.values(SubscriptionUserStatus).includes(stripeEvent?.status)
+      ) {
+        status = SubscriptionUserStatus.CANCELLED;
+      }
+
+      // Triggered by cancelling from user
+      // Tripe sends an update says sub is active but will be cancelled at the end of the period
+      // In our platform, we says it's cancelled
+      if (
+        stripeEvent?.status === "active" &&
+        stripeEvent?.cancel_at_period_end
+      ) {
+        status = SubscriptionUserStatus.CANCELLED;
+      }
+
+      // Extend it
+      if (sub) {
+        sub.currentPeriodEnd = periodEnd;
+        sub.status = status;
+        sub.provider = SubscriptionUserProvider.STRIPE;
+        sub.providerCustomerId = stripeCustomerId;
+        sub.providerSubId = subId;
+        sub.pendingPlanId = freePlan.id;
+        await sub.save();
+      } else {
+        // new
+        sub = await this.create({
+          currentPeriodEnd: periodEnd,
+          planId: subPlan.id,
+          pendingPlanId: freePlan.id,
+          provider: SubscriptionUserProvider.STRIPE,
+          providerCustomerId: stripeCustomerId,
+          providerSubId: subId,
+          status: status,
+          userId: userId,
+        });
+      }
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async onCustomerSubscriptionDeleted(stripeEvent: any): Promise<void> {
+    this.onCustomerSubscriptionUpdated(stripeEvent);
+  }
+
+  async cancelAllPlan(userId: string): Promise<void> {
+    try {
+      const plans = await SubscriptionPlan.findAll({ raw: true });
+      await Promise.all(plans.map((p) => this.cancelPlan(userId, p.id)));
+      return;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async cancelPlan(userId: string, planId: number): Promise<void> {
+    try {
+      const sub = await SubscriptionUser.findOne({ where: { userId, planId } });
+      if (sub) {
+        sub.status = SubscriptionUserStatus.CANCELLED;
+        await sub?.save();
+      }
+
       return;
     } catch (err: any) {
       throw new Error(err);

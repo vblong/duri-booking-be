@@ -63,4 +63,13 @@ export class SubscriptionPlanService {
       throw new Error(err);
     }
   }
+
+  async getFreePlan() {
+    try {
+      const plan = await SubscriptionPlan.findOne({ where: { code: "free" } });
+      return plan || null;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
 }
