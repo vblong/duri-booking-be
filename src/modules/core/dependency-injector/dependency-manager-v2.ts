@@ -1,5 +1,7 @@
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { CustomerProfileService } from "../../customers/customer-profile/customer-profile.service.js";
+import { CustomerService } from "../../customers/customer/customer.service.js";
 import { EventBusService } from "../../events/event-bus.service.js";
 import { NotificationPreferencesService } from "../../notification-preferences/notification-preferences.service.js";
 import { StripeService } from "../../payments/stripe/stripe.js";
@@ -38,9 +40,14 @@ export class DependencyManagerV2 {
     this.register(SERVICE_TOKEN.STRIPE, StripeService);
     this.register(SERVICE_TOKEN.SERVICE_RESOURCE, ServiceResourceService);
     this.register(SERVICE_TOKEN.EVENT_BUS, EventBusService);
-    this.register(SERVICE_TOKEN.NOTIFICATION_PREFERENCES, NotificationPreferencesService);
+    this.register(
+      SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
+      NotificationPreferencesService,
+    );
     this.register(SERVICE_TOKEN.WAIT_LIST, WaitListService);
     this.register(SERVICE_TOKEN.WAIT_LIST_SERVICE, WaitListServiceService);
+    this.register(SERVICE_TOKEN.CUSTOMER, CustomerService);
+    this.register(SERVICE_TOKEN.CUSTOMER_PROFILE, CustomerProfileService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {

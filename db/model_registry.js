@@ -29,6 +29,11 @@ import { defineServiceResource } from "../src/modules/service-resource/service-r
 import { defineNotificationPrerences } from "../src/modules/notification-preferences/notification-preferences.model.js";
 import { defineWaitList } from "../src/modules/wait-list/wait-list.model.js";
 import { defineWaitListService } from "../src/modules/wait-list-services/wait-list-service.model.js";
+import { defineCustomer } from "../src/modules/customers/customer/customer.model.js";
+import { defineCustomerProfile } from "../src/modules/customers/customer-profile/customer-profile.model.js";
+import { defineCustomerNote } from "../src/modules/customers/customer-note/customer-note.model.js";
+import { defineCustomerTag } from "../src/modules/customers/customer-tag/customer-tag.model.js";
+import { defineCustomerTagMap } from "../src/modules/customers/customer-tag/customer-tag-map.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -85,6 +90,11 @@ export function registerModels() {
   defineNotificationPrerences(sequelize);
   defineWaitList(sequelize);
   defineWaitListService(sequelize);
+  defineCustomer(sequelize);
+  defineCustomerProfile(sequelize);
+  defineCustomerNote(sequelize);
+  defineCustomerTag(sequelize);
+  defineCustomerTagMap(sequelize);
 
   /**
    * @deprecated

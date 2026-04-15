@@ -23,6 +23,7 @@
     "heic-convert": "^2.1.0",
     "ics": "^3.8.1",
     "jsonwebtoken": "^9.0.2",
+    "libphonenumber-js": "^1.12.41",
     "luxon": "^3.7.2",
     "multer": "^1.4.5-lts.1",
     "mysql2": "^3.14.1",

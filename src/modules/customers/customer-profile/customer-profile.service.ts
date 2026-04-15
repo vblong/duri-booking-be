@@ -1,0 +1,233 @@
+import { col, fn, Op } from "sequelize";
+import { diManager, diManagerV2 } from "../../../../main.js";
+import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { ErrorEnum, newError } from "../../errors/error.enum.js";
+import { Customer } from "../customer/customer.model.js";
+import { CustomerProfile } from "./customer-profile.model.js";
+import { Booking, BookingService } from "../../../../db/model_registry.js";
+import { EventBusService } from "../../events/event-bus.service.js";
+import { EventTypes } from "../../events/event-types.js";
+import { convertTZ } from "../../../../helper/date_helper.js";
+
+export class CustomerProfileService {
+    registerEventListeners() {
+        const eventBusService: EventBusService = diManagerV2.get(
+            SERVICE_TOKEN.EVENT_BUS,
+        );
+        eventBusService.on(EventTypes.Booking.Created, (data) => {
+            const id = data.generatedBookingId || data.id;
+            if (id) this.updateProfileWithBooking(id);
+        });
+
+        eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
+            const id = data.generatedBookingId || data.id;
+            if (id) this.updateProfileCancelCount(id, data);
+        });
+    }
+
+    async createFromNewCustomer(customer: Customer) {
+        try {
+            if (!customer) return;
+
+            let cp = await CustomerProfile.findOne({
+                where: { customerId: customer.id },
+            });
+            if (cp) return cp;
+
+            cp = await CustomerProfile.create({
+                customerId: customer.id,
+            });
+
+            return cp;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async addBookingToProfile(
+        customerId: number,
+        totalPrice: number,
+        bookingTime: Date,
+    ) {
+        try {
+            const cp = await CustomerProfile.findOne({ where: { customerId } });
+            if (!cp) throw new Error("Customer profile not found");
+
+            const newTotalSpent = cp.totalSpent + totalPrice;
+            const newTotalVisits = cp.totalVisits + 1;
+            const newAvgSpent = (cp.totalSpent + totalPrice) / (cp.totalVisits + 1);
+            const newLastVisit = bookingTime;
+            cp.totalSpent = newTotalSpent;
+            cp.totalVisits = newTotalVisits;
+            cp.avgSpent = newAvgSpent;
+            cp.lastVisitAt = newLastVisit;
+            await cp.save();
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async updateProfileWithBooking(bookingId: string) {
+        try {
+            const bookingService = diManager.get(SERVICE_TOKEN.BOOKING);
+            const booking = await bookingService.getById(bookingId);
+            if (!booking) throw newError(ErrorEnum.NotFound);
+
+            if (!booking.customerId)
+                throw new Error("Can't find customer from booking");
+            const profile = await CustomerProfile.findOne({
+                where: { customerId: booking.customerId },
+            });
+
+            if (!profile) throw newError(ErrorEnum.NotFound);
+
+            // Calculate employee id
+            const favEmployeeId = await (Booking as any)?.findAll({
+                where: {
+                    customerId: booking.customerId,
+                    dynamicEmployee: false,
+                },
+                attributes: [
+                    "employeeId",
+                    [fn("COUNT", col("employeeId")), "booking_count"],
+                ],
+                group: ["employeeId"],
+                order: [[fn("COUNT", col("employeeId")), "DESC"]],
+                limit: 1,
+                raw: true,
+            });
+            if (favEmployeeId.length)
+                profile.favEmployeeId = favEmployeeId[0]?.employeeId;
+
+            // Calculate favorite serviceId
+            const allBookings = await bookingService.getByCustomerId(
+                booking.customerId,
+            );
+            const allServices = await (BookingService as any).findAll({
+                where: {
+                    bookingId: { [Op.in]: allBookings.map((b: any) => b.id) },
+                },
+                raw: true,
+            });
+
+            let favServiceId = "";
+            let maxBookedServiceId = 0;
+            const serviceCounts: { [key: string]: number } = {};
+            for (const s of allServices) {
+                serviceCounts[s.serviceId] = (serviceCounts[s.serviceId] ?? 0) + 1;
+                if ((serviceCounts[s.serviceId] ?? 0) > maxBookedServiceId) {
+                    maxBookedServiceId = serviceCounts[s.serviceId] ?? 0;
+                    favServiceId = s.serviceId;
+                }
+            }
+            profile.favServiceId = favServiceId;
+            const newTotalVisits = allBookings.filter(
+                (b: any) => b.bookingTotalPrice > 0,
+            ).length;
+            const newTotalSpent = allBookings.reduce(
+                (a: number, c: any) => a + c.bookingTotalPrice,
+                0,
+            );
+            const newAvgSpent = newTotalSpent / newTotalVisits;
+
+            // Calculate primitive values
+            profile.totalSpent = newTotalSpent;
+            profile.avgSpent = newAvgSpent;
+            profile.totalVisits = newTotalVisits;
+            profile.lastVisitAt = new Date(booking.bookingTime);
+
+            await profile.save();
+            return profile;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async updateProfileCancelCount(bookingId: string, bookingEventObj: any) {
+        try {
+            const bookingService = diManager.get(SERVICE_TOKEN.BOOKING);
+            const booking = await bookingService.getById(bookingId);
+            if (!booking) throw newError(ErrorEnum.NotFound);
+
+            if (!booking.customerId)
+                throw new Error("Can't find customer from booking");
+            const profile = await CustomerProfile.findOne({
+                where: { customerId: booking.customerId },
+            });
+
+            if (!profile) throw newError(ErrorEnum.NotFound);
+
+            profile.cancelCount = profile.cancelCount + 1;
+
+            let tz = "Europe/Berlin";
+            if (bookingEventObj?.studio?.timezone?.length)
+                tz = bookingEventObj.studio.timezone;
+            const now = new Date();
+            const nowStudioTimezone = convertTZ(now, tz);
+
+            // Only update primitive if cancellation < the booking's time
+            if (nowStudioTimezone < new Date(booking.bookingTime)) {
+                const newTotalSpent = profile.totalSpent - booking.bookingTotalPrice;
+                const newTotalVisits = profile.totalVisits - 1;
+                const newAvgSpent = newTotalSpent / newTotalVisits;
+                profile.totalSpent = newTotalSpent;
+                profile.totalVisits = newTotalVisits;
+                profile.avgSpent = newAvgSpent;
+            }
+
+            await profile.save();
+
+            return profile;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async getByStudioId(
+        actorId: string,
+        studioId: string,
+        pageSize: number,
+        pageIndex: number,
+        searchTerm: string,
+        sortOrder: "asc" | "desc",
+        sortKey: string,
+    ) {
+        try {
+            const studioEmployeeService = diManager.get(
+                SERVICE_TOKEN.STUDIO_EMPLOYEE,
+            );
+            const canManage = await studioEmployeeService.canManageStudio(
+                actorId,
+                studioId,
+            );
+            if (!canManage) throw newError(ErrorEnum.Prohibited);
+
+            let customers: Partial<Customer>[] = await Customer.findAll({
+                where: {
+                    storeId: studioId,
+                    name: { [Op.like]: `%${searchTerm}%` },
+                    phone: { [Op.like]: `%${searchTerm}%` },
+                    email: { [Op.like]: `%${searchTerm}%` },
+                },
+                limit: pageSize,
+                offset: (pageIndex - 1) * pageSize,
+                order: [[sortKey, sortOrder]],
+                raw: true,
+            });
+            let customerProfiles = await Promise.all(
+                customers.map((c) =>
+                    CustomerProfile.findOne({ where: { customerId: c.id }, raw: true }),
+                ),
+            );
+
+            customers = customers.map((c) => ({
+                ...c,
+                profile: customerProfiles.find((cp) => cp?.customerId === c.id),
+            }));
+            return customers;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+}

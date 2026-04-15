@@ -4,4 +4,9 @@ import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 export function registerEventListeners() {
     const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
     mailSenderService.register();
+
+    const customerProfileService = diManagerV2.get(
+        SERVICE_TOKEN.CUSTOMER_PROFILE,
+    );
+    customerProfileService.registerEventListeners();
 }

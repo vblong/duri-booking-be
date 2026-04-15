@@ -6,13 +6,21 @@ export function defineBooking(sequelize) {
     "Booking",
     {
       id: { type: DataTypes.CHAR(36), primaryKey: true },
-      customerId: DataTypes.CHAR(36),
+      customerId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        references: {
+          model: "customer",
+          key: "id",
+        },
+        onDelete: "SET NULL",
+      },
       customerName: DataTypes.STRING,
       customerEmail: DataTypes.STRING,
       customerPhone: DataTypes.STRING,
       customerNotes: DataTypes.TEXT,
       bookingTime: {
-        type: DataTypes.DATE
+        type: DataTypes.DATE,
       },
       bookingEndTime: { type: DataTypes.DATE },
       bookingDurationInMinutes: DataTypes.INTEGER,
@@ -47,12 +55,12 @@ export function defineBooking(sequelize) {
         type: DataTypes.CHAR(5),
         allowNull: false,
         defaultValue: "de",
-      }
+      },
     },
     {
       tableName: "booking",
       timestamps: true,
       version: true,
-    }
+    },
   );
 }

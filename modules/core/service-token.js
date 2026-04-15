@@ -25,7 +25,9 @@ export const SERVICE_TOKEN = {
   EVENT_BUS: "EventBusService",
   NOTIFICATION_PREFERENCES: "NotificationPreferences",
   WAIT_LIST: "WaitListService",
-  WAIT_LIST_SERVICE: "WaitListServiceService"
+  WAIT_LIST_SERVICE: "WaitListServiceService",
+  CUSTOMER: "CustomerService",
+  CUSTOMER_PROFILE: "CustomerProfileService",
 };
 
 export const SERVICE_MODEL_TOKEN = {

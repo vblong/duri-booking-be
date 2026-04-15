@@ -38,8 +38,34 @@ import {
 } from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
 import { LANGUAGE } from "../../src/enums/language.enum.js";
+import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
 
 export class BookingManagementService extends BaseService {
+  async getById(id) {
+    try {
+      const model = this.getModel();
+      const booking = await model.findByPk(id, { raw: true });
+      return booking ?? null;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getByCustomerId(customerId) {
+    try {
+      const model = this.getModel();
+      const bookings = await model.findAll({
+        where: {
+          customerId,
+        },
+        raw: true,
+      });
+      return bookings;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   async changeEmployee(bookingId, employeeId, actor, sendNotification) {
     try {
       const model = this.getModel();
@@ -414,6 +440,30 @@ export async function createBooking(input) {
         throw new Error("Maximum resource exceeded");
     }
 
+    // Create/fetch customer
+    const customerService = diManagerV2.get(SERVICE_TOKEN.CUSTOMER);
+    const customerProfileService = diManagerV2.get(
+      SERVICE_TOKEN.CUSTOMER_PROFILE,
+    );
+    let cus;
+    if (!customerId) {
+      cus = await customerService.createByBooking(
+        phone,
+        studioId,
+        email,
+        name,
+        null, //todo change null to userid when customer can create their own account
+      );
+
+      await customerProfileService.createFromNewCustomer(cus);
+    }
+
+    customerProfileService.addBookingToProfile(
+      customerId || cus.get({ plain: true }).id,
+      totalPrice,
+      startTime,
+    );
+
     /////////////////////////////////
     //////// DONE VALIDATION ////////
     ////// START CREATE BOOKING /////
@@ -421,6 +471,7 @@ export async function createBooking(input) {
     const generatedBookingId = uuidv4();
     const booking = await Booking.create({
       id: generatedBookingId,
+      customerId: customerId || cus.id,
       customerName: name,
       customerEmail: email,
       customerPhone: phone,
@@ -429,7 +480,6 @@ export async function createBooking(input) {
       bookingEndTime: endTime,
       bookingDurationInMinutes: totalDuration,
       bookingTotalPrice: totalPrice,
-      customerId: customerId,
       paymentType: "Vor Ort",
       paymentStatus: "pending",
       employeeId: employeeId,
@@ -574,7 +624,7 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
 export async function cancelBooking(id, sendEmailNotification) {
   try {
     let booking = await Booking.findByPk(id);
-    if (!booking) throw new Error("Not found");
+    if (!booking) throw newError(ErrorEnum.NotFound);
 
     if (booking.status === "cancel") throw new Error("Already cancelled");
 
