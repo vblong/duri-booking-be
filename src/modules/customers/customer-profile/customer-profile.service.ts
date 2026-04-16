@@ -180,9 +180,9 @@ export class CustomerProfileService {
                 const newTotalSpent = profile.totalSpent - booking.bookingTotalPrice;
                 const newTotalVisits = profile.totalVisits - 1;
                 const newAvgSpent = newTotalSpent / newTotalVisits;
-                profile.totalSpent = newTotalSpent;
-                profile.totalVisits = newTotalVisits;
-                profile.avgSpent = newAvgSpent;
+                profile.totalSpent = Math.min(newTotalSpent, 0);
+                profile.totalVisits = Math.min(newTotalVisits, 0);
+                profile.avgSpent = Math.min(newAvgSpent, 0);
             }
 
             await profile.save();

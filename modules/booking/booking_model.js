@@ -56,6 +56,20 @@ export function defineBooking(sequelize) {
         allowNull: false,
         defaultValue: "de",
       },
+      cancellationReason: {
+        type: DataTypes.ENUM(
+          "price",
+          "schedule_conflict",
+          "found_alternative",
+          "no_longer_needed",
+          "other",
+        ),
+        allowNull: true,
+      },
+      cancellationNote: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
     },
     {
       tableName: "booking",
