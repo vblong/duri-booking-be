@@ -57,7 +57,7 @@ export function defineCustomer(sequelize: Sequelize) {
                 type: DataTypes.CHAR(36),
                 allowNull: true,
                 references: {
-                    model: "User",
+                    model: "user",
                     key: "id",
                 },
             },
@@ -65,7 +65,7 @@ export function defineCustomer(sequelize: Sequelize) {
                 type: DataTypes.CHAR(36),
                 allowNull: false,
                 references: {
-                    model: "Studio",
+                    model: "studio",
                     key: "id",
                 },
                 onDelete: "CASCADE",
