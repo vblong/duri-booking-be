@@ -81,6 +81,12 @@ export class CustomerProfileService {
             });
 
             if (!profile) throw newError(ErrorEnum.NotFound);
+            console.log(
+                "gonna update this profile customerId",
+                profile.customerId,
+                "from booking Id",
+                bookingId,
+            );
             // Calculate employee id
             const favEmployeeId = await (Booking as any)?.findAll({
                 where: {
@@ -116,11 +122,14 @@ export class CustomerProfileService {
             for (const s of allServices) {
                 serviceCounts[s.serviceId] = (serviceCounts[s.serviceId] ?? 0) + 1;
                 const currentServiceCounts = serviceCounts[s.serviceid] ?? 1;
+
                 if (currentServiceCounts >= maxBookedServiceId) {
                     maxBookedServiceId = serviceCounts[s.serviceId] ?? 0;
                     favServiceId = s.serviceId;
                 }
             }
+            console.log("===== new calculated favServiceId", favServiceId);
+
             if (favServiceId.length) profile.favServiceId = favServiceId;
             const newTotalVisits = allBookings.filter(
                 (b: any) => b.bookingTotalPrice > 0,
