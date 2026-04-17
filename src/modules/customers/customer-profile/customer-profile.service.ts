@@ -4,7 +4,11 @@ import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { Customer } from "../customer/customer.model.js";
 import { CustomerProfile } from "./customer-profile.model.js";
-import { Booking, BookingService } from "../../../../db/model_registry.js";
+import {
+    Booking,
+    BookingService,
+    Service,
+} from "../../../../db/model_registry.js";
 import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
 import { convertTZ } from "../../../../helper/date_helper.js";
@@ -81,12 +85,6 @@ export class CustomerProfileService {
             });
 
             if (!profile) throw newError(ErrorEnum.NotFound);
-            console.log(
-                "gonna update this profile customerId",
-                profile.customerId,
-                "from booking Id",
-                bookingId,
-            );
             // Calculate employee id
             const favEmployeeId = await (Booking as any)?.findAll({
                 where: {
@@ -109,13 +107,28 @@ export class CustomerProfileService {
             const allBookings = await bookingService.getByCustomerId(
                 booking.customerId,
             );
-            const allServices = await (BookingService as any).findAll({
+            // serviceId in booking-service table can be an entry in table service or serviceExtra
+            let allServices = await (BookingService as any).findAll({
                 where: {
                     bookingId: { [Op.in]: allBookings.map((b: any) => b.id) },
                 },
                 raw: true,
             });
 
+            const allServiceIds = allServices.map((s: any) => s.serviceId);
+            const realServices = await (Service as any).findAll({
+                where: {
+                    id: { [Op.in]: allServiceIds },
+                },
+                attributes: ["id"],
+                raw: true,
+            });
+            const realServiceIds = new Set(realServices.map((s: any) => s.id));
+            allServices = allServices.filter((s: any) =>
+                realServiceIds.has(s.serviceId),
+            );
+
+            // keep only entries that are in table service
             let favServiceId = "";
             let maxBookedServiceId = 0;
             const serviceCounts: { [key: string]: number } = {};
@@ -128,7 +141,6 @@ export class CustomerProfileService {
                     favServiceId = s.serviceId;
                 }
             }
-            console.log("===== new calculated favServiceId", favServiceId);
 
             if (favServiceId.length) profile.favServiceId = favServiceId;
             const newTotalVisits = allBookings.filter(
