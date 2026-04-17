@@ -1,9 +1,15 @@
 import { DataTypes, Model, Sequelize } from "sequelize";
 
+export enum CustomerTagType {
+    SYSTEM = "system",
+    CUSTOM = "custom",
+}
+
 export interface CustomerTagAttributes {
     id: number;
     storeId: string;
     name: string;
+    type: CustomerTagType;
 }
 
 export class CustomerTag
@@ -12,6 +18,7 @@ export class CustomerTag
     declare id: number;
     declare storeId: string;
     declare name: string;
+    declare type: CustomerTagType;
 }
 
 export function defineCustomerTag(sequelize: Sequelize) {
@@ -34,6 +41,11 @@ export function defineCustomerTag(sequelize: Sequelize) {
                     key: "id",
                 },
                 onDelete: "CASCADE",
+            },
+            type: {
+                type: DataTypes.ENUM(...Object.values(CustomerTagType)),
+                allowNull: false,
+                defaultValue: CustomerTagType.CUSTOM,
             },
         },
         {
