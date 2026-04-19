@@ -28,6 +28,8 @@ export const SERVICE_TOKEN = {
   WAIT_LIST_SERVICE: "WaitListServiceService",
   CUSTOMER: "CustomerService",
   CUSTOMER_PROFILE: "CustomerProfileService",
+  CUSTOMER_TAG: "CustomerTagService",
+  CUSTOMER_TAG_MAP: "CustomerTagMapService",
 };
 
 export const SERVICE_MODEL_TOKEN = {

@@ -4,6 +4,7 @@ import { diManager, diManagerV2, getRoutes } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
 import { uuid } from "../../helper/uuid_helper.js";
+import { EventTypes } from "../../src/modules/events/event-types.js";
 
 export class StudioService extends BaseService {
   async getMyStudios(employeeId) {
@@ -161,6 +162,10 @@ export class StudioService extends BaseService {
         "allowAnyoneBooking",
         true,
       );
+
+      const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+      eventBusService.emit(EventTypes.Store.Created, studio);
+
       return studio;
     } catch (err) {
       throw new Error(err);

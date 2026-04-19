@@ -1,8 +1,15 @@
-import { DataTypes, Model, Sequelize } from "sequelize";
+import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 
 export enum CustomerTagType {
     SYSTEM = "system",
     CUSTOM = "custom",
+}
+
+export enum CustomerSystemTag {
+    NEW = "NEW",
+    VIP = "VIP",
+    LOYAL = "LOYAL",
+    CHURN_RISK = "CHURN_RISK",
 }
 
 export interface CustomerTagAttributes {
@@ -12,8 +19,13 @@ export interface CustomerTagAttributes {
     type: CustomerTagType;
 }
 
+export type CustomerTagCreationAttributes = Optional<
+    CustomerTagAttributes,
+    "id"
+>;
+
 export class CustomerTag
-    extends Model<CustomerTagAttributes>
+    extends Model<CustomerTagAttributes, CustomerTagCreationAttributes>
     implements CustomerTagAttributes {
     declare id: number;
     declare storeId: string;

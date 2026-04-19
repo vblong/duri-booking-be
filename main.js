@@ -40,11 +40,10 @@ import { resourceRoutes } from "./src/modules/resource/resource.routes.js";
 import { serviceResourceRoutes } from "./src/modules/service-resource/service-resource.routes.js";
 import { registerEventListeners } from "./src/modules/events/event-bootstrap.js";
 import { initTranslation } from "./src/modules/translation/translate.service.js";
-import { getBookingTimeWithTimezone } from "./helper/mailSender.js";
 import { notificationPreferencesRoutes } from "./src/modules/notification-preferences/notification-preferences.routes.js";
 import { waitListRoutes } from "./src/modules/wait-list/wait-list.routes.js";
 import { customerProfileRoutes } from "./src/modules/customers/customer-profile/customer-profile.routes.js";
-import { SERVICE_TOKEN } from "./modules/core/service-token.js";
+import { customerTagRoutes } from "./src/modules/customers/customer-tag/customer-tag.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -90,6 +89,7 @@ app.use(serviceResourceRoutes);
 app.use(notificationPreferencesRoutes);
 app.use(waitListRoutes);
 app.use(customerProfileRoutes);
+app.use(customerTagRoutes);
 
 console.log("Args:", process.argv);
 

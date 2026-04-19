@@ -9,4 +9,7 @@ export function registerEventListeners() {
         SERVICE_TOKEN.CUSTOMER_PROFILE,
     );
     customerProfileService.registerEventListeners();
+
+    const customerTagService = diManagerV2.get(SERVICE_TOKEN.CUSTOMER_TAG);
+    customerTagService.registerEventListeners();
 }
