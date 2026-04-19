@@ -12,6 +12,7 @@ import {
 import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
 import { convertTZ } from "../../../../helper/date_helper.js";
+import { CustomerTagMap } from "../customer-tag/customer-tag-map.model.js";
 
 export class CustomerProfileService {
     registerEventListeners() {
@@ -236,15 +237,27 @@ export class CustomerProfileService {
                 order: [[sortKey, sortOrder]],
                 raw: true,
             });
-            let customerProfiles = await Promise.all(
+            const customerProfiles = await Promise.all(
                 customers.map((c) =>
                     CustomerProfile.findOne({ where: { customerId: c.id }, raw: true }),
                 ),
             );
 
+            const allCustomerTags = await CustomerTagMap.findAll({
+                where: {
+                    customerId: {
+                        [Op.in]: customers
+                            .map((c) => c.id)
+                            .filter((id) => id !== undefined),
+                    },
+                },
+                raw: true,
+            });
+
             customers = customers.map((c) => ({
                 ...c,
                 profile: customerProfiles.find((cp) => cp?.customerId === c.id),
+                tags: allCustomerTags.filter((ct) => ct.customerId === c.id),
             }));
             return customers;
         } catch (err: any) {
