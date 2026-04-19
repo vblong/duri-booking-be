@@ -229,7 +229,7 @@ export class CustomerTagService {
                     const now = new Date();
                     const diff = Math.abs(now.getTime() - lastVisit.getTime());
                     const diffDays = Math.ceil(diff / (1000 * 3600 * 24));
-                    if (diffDays >= churnRiskThreshold) {
+                    if (diffDays >= churnRiskThreshold && lastVisit <= now) {
                         await customerTagMapService.addTag(c.id, churnRiskTag.id);
                     } else {
                         await customerTagMapService.removeTag(c.id, churnRiskTag.id);
