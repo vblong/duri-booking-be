@@ -44,6 +44,7 @@ import { notificationPreferencesRoutes } from "./src/modules/notification-prefer
 import { waitListRoutes } from "./src/modules/wait-list/wait-list.routes.js";
 import { customerProfileRoutes } from "./src/modules/customers/customer-profile/customer-profile.routes.js";
 import { customerTagRoutes } from "./src/modules/customers/customer-tag/customer-tag.routes.js";
+import { customerTagMapRoutes } from "./src/modules/customers/customer-tag/customer-tag-map.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -90,6 +91,7 @@ app.use(notificationPreferencesRoutes);
 app.use(waitListRoutes);
 app.use(customerProfileRoutes);
 app.use(customerTagRoutes);
+app.use(customerTagMapRoutes);
 
 console.log("Args:", process.argv);
 

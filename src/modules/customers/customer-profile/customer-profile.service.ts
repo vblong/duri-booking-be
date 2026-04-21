@@ -105,9 +105,14 @@ export class CustomerProfileService {
                 profile.favEmployeeId = favEmployeeId[0]?.employeeId;
 
             // Calculate favorite serviceId
-            const allBookings = await bookingService.getByCustomerId(
-                booking.customerId,
-            );
+            const allBookings = await (Booking as any).findAll({
+                where: {
+                    customerId: booking.customerId,
+                },
+                limit: 100,
+                raw: true,
+            });
+
             // serviceId in booking-service table can be an entry in table service or serviceExtra
             let allServices = await (BookingService as any).findAll({
                 where: {
@@ -237,6 +242,9 @@ export class CustomerProfileService {
                 order: [[sortKey, sortOrder]],
                 raw: true,
             });
+            const customerIds = customers
+                .map((c) => c.id)
+                .filter((id) => id !== undefined);
             const customerProfiles = await Promise.all(
                 customers.map((c) =>
                     CustomerProfile.findOne({ where: { customerId: c.id }, raw: true }),
@@ -246,9 +254,7 @@ export class CustomerProfileService {
             const allCustomerTags = await CustomerTagMap.findAll({
                 where: {
                     customerId: {
-                        [Op.in]: customers
-                            .map((c) => c.id)
-                            .filter((id) => id !== undefined),
+                        [Op.in]: customerIds,
                     },
                 },
                 raw: true,

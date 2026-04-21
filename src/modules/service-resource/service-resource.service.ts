@@ -5,31 +5,34 @@ import { Resource } from "../resource/resource.model.js";
 import { ServiceResource } from "./service-resource.model.js";
 
 export class ServiceResourceService {
-    async getRequiredResourcesByServiceId(serviceId: string): Promise<{ [key: number]: { resource: Resource, required: number } }> {
+    async getRequiredResourcesByServiceId(
+        serviceId: string,
+    ): Promise<{ [key: number]: { resource: Resource; required: number } }> {
         try {
             const relationships = await ServiceResource.findAll({
                 where: {
-                    serviceId: serviceId
-                }
+                    serviceId: serviceId,
+                },
             });
-            const resourceIds = relationships.map(e => e.resourceId);
+            const resourceIds = relationships.map((e) => e.resourceId);
             const resources = await Resource.findAll({
                 where: {
                     id: {
-                        [Op.in]: resourceIds
-                    }
+                        [Op.in]: resourceIds,
+                    },
                 },
-                raw: true
+                raw: true,
             });
 
-            let results: { [key: number]: { resource: Resource, required: number } } = {}
+            let results: { [key: number]: { resource: Resource; required: number } } =
+                {};
             for (let res of resources) {
-                const rela = relationships.find(e => e.resourceId === res.id);
+                const rela = relationships.find((e) => e.resourceId === res.id);
                 if (rela)
                     results[res.id] = {
                         resource: res,
-                        required: rela.quantity
-                    }
+                        required: rela.quantity,
+                    };
             }
             return results;
         } catch (err: any) {
@@ -39,11 +42,13 @@ export class ServiceResourceService {
 
     async getRequiredResourceByServiceIds(serviceIds: string[]) {
         try {
-            let results: { [key: number]: { resource: Resource, required: number } } = {};
+            let results: { [key: number]: { resource: Resource; required: number } } =
+                {};
             for (let id of serviceIds) {
-                const localResult: { [key: number]: { resource: Resource, required: number } } = await this.getRequiredResourcesByServiceId(id);
+                const localResult: {
+                    [key: number]: { resource: Resource; required: number };
+                } = await this.getRequiredResourcesByServiceId(id);
                 for (let key of Object.keys(localResult)) {
-
                     let keyNum = Number.parseInt(key);
                     if (localResult[keyNum]) {
                         if (key in results === false) {
@@ -51,8 +56,11 @@ export class ServiceResourceService {
                         } else if (results[keyNum]) {
                             results[keyNum] = {
                                 ...results[keyNum],
-                                required: Math.max(results[keyNum].required, localResult[keyNum]?.required),
-                            }
+                                required: Math.max(
+                                    results[keyNum].required,
+                                    localResult[keyNum]?.required,
+                                ),
+                            };
                         }
                     }
                 }
@@ -65,26 +73,34 @@ export class ServiceResourceService {
 
     async getUsedResourcesByBooking(bookingId: string) {
         try {
-            const bookingServiceService = diManager.get(SERVICE_TOKEN.BOOKING_SERVICE_SERVICE);
-            const bookingServices = await bookingServiceService.getByBookingId(bookingId);
-            const results: { [key: number]: { resource: Resource, need: number } } = {};
+            const bookingServiceService = diManager.get(
+                SERVICE_TOKEN.BOOKING_SERVICE_SERVICE,
+            );
+            const bookingServices = await bookingServiceService.getByBookingId(
+                bookingId,
+                false,
+            );
+            const results: { [key: number]: { resource: Resource; need: number } } =
+                {};
             for (let bs of bookingServices) {
                 const relas = await ServiceResource.findAll({
                     where: {
-                        serviceId: bs.serviceId
+                        serviceId: bs.serviceId,
                     },
-                    raw: true
+                    raw: true,
                 });
                 for (let sr of relas) {
-                    const resource = await Resource.findByPk(sr.resourceId, { raw: true });
+                    const resource = await Resource.findByPk(sr.resourceId, {
+                        raw: true,
+                    });
                     if (!resource) continue;
                     if (sr.resourceId in results === false) {
-                        results[sr.resourceId] = { resource, need: sr.quantity }
+                        results[sr.resourceId] = { resource, need: sr.quantity };
                     } else {
                         results[sr.resourceId] = {
                             resource: resource,
-                            need: Math.max(results?.[sr.resourceId]?.need ?? 0, sr.quantity)
-                        }
+                            need: Math.max(results?.[sr.resourceId]?.need ?? 0, sr.quantity),
+                        };
                     }
                 }
             }

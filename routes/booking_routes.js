@@ -191,6 +191,31 @@ router.post("/make-booking", async (req, res) => {
   }
 });
 
+router.get(
+  "/booking/customer/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  async (req, res) => {
+    try {
+      const actor = req.user;
+      const { id } = req.params;
+      const { pageIndex, pageSize, deep, status } = req.query;
+      const bookingService = diManager.get(SERVICE_TOKEN.BOOKING);
+      const bookings = await bookingService.getByCustomerId(
+        actor.id,
+        id,
+        Number.parseInt(pageIndex),
+        Number.parseInt(pageSize),
+        status,
+        deep === "true" || false,
+      );
+      return res.json(bookings);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  },
+);
+
 router.post("/getBookingById", async (req, res) => {
   try {
     const { bookingId } = req.body;

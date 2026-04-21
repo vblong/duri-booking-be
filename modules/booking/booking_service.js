@@ -39,6 +39,7 @@ import {
 import { getUserById } from "../user/user_service.js";
 import { LANGUAGE } from "../../src/enums/language.enum.js";
 import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
+import { Customer } from "../../src/modules/customers/customer/customer.model.js";
 
 export class BookingManagementService extends BaseService {
   async getById(id) {
@@ -51,16 +52,95 @@ export class BookingManagementService extends BaseService {
     }
   }
 
-  async getByCustomerId(customerId) {
+  async getByCustomerId(
+    actorId,
+    customerId,
+    pageIndex,
+    pageSize,
+    status,
+    deep,
+  ) {
     try {
       const model = this.getModel();
-      const bookings = await model.findAll({
+      const cus = await Customer.findByPk(customerId, { raw: true });
+      if (!cus) throw newError(ErrorEnum.NotFound);
+
+      const studioEmployeeService = diManager.get(
+        SERVICE_TOKEN.STUDIO_EMPLOYEE,
+      );
+      const canManage = await studioEmployeeService.canManageStudio(
+        actorId,
+        cus.storeId,
+      );
+      if (!canManage) throw newError(ErrorEnum.Prohibited);
+      let { count, rows } = await model.findAndCountAll({
         where: {
           customerId,
+          status,
         },
+        limit: pageSize,
+        offset: (pageIndex - 1) * pageSize,
+        order: [["createdAt", "DESC"]],
         raw: true,
       });
-      return bookings;
+      const totalItems = count;
+      const totalPages = Math.ceil(totalItems / pageSize);
+
+      // deep
+      if (deep) {
+        const bookingServiceService = diManager.get(
+          SERVICE_TOKEN.BOOKING_SERVICE_SERVICE,
+        );
+        // get services
+        const serviceCatalogs = await Promise.all(
+          rows.map((b) => bookingServiceService.getByBookingId(b.id, deep)),
+        );
+
+        // get employees
+        const studioEmployeeService = diManager.get(
+          SERVICE_TOKEN.STUDIO_EMPLOYEE,
+        );
+        const employees = (
+          await Promise.all(
+            rows.map((b) =>
+              studioEmployeeService.getByStudioEmployee(
+                cus.storeId,
+                b.employeeId,
+              ),
+            ),
+          )
+        ).map((e) => e.get({ plain: true }));
+        let users = await Promise.all(
+          rows.map((b) => User.findByPk(b.employeeId, { raw: true })),
+        );
+        users = users.map((u) => ({
+          ...u,
+          relationship: employees.find((e) => e.employeeId === u.id),
+        }));
+
+        // get studio (TODO)
+
+        // aggregate data
+        rows = rows.map((r) => {
+          const scArr = serviceCatalogs.find((sca) =>
+            sca.some((a) => a.bookingId === r.id),
+          );
+          return {
+            ...r,
+            serviceCatalogs: scArr,
+            employee: users.find((u) => u.id === r.employeeId),
+          };
+        });
+      }
+      return {
+        data: rows,
+        meta: {
+          totalItems,
+          totalPages,
+          currentPage: pageIndex,
+          pageSize,
+        },
+      };
     } catch (err) {
       throw new Error(err);
     }
