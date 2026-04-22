@@ -26,8 +26,8 @@ customerProfileRoutes.get(
             const cps = await cpService.getByStudioId(
                 actor.id,
                 studioId,
-                Number.parseInt(pageSize) ?? 10,
-                Number.parseInt(pageIndex) ?? 1,
+                Number.parseInt(pageSize ?? "10") ?? 10,
+                Number.parseInt(pageIndex ?? "1") ?? 1,
                 searchTerm ?? "",
                 sortOrder ?? "asc",
                 sortKey ?? "name",

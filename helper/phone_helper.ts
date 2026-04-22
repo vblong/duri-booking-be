@@ -8,7 +8,6 @@ export function normalizePhone(
 
     try {
         const phoneNumber = parsePhoneNumberWithError(phone, defaultCountry);
-
         if (!phoneNumber.isValid()) {
             return null;
         }

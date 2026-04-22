@@ -1,4 +1,7 @@
 import { normalizePhone } from "../../../../helper/phone_helper.js";
+import { diManager } from "../../../../main.js";
+import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { Customer } from "./customer.model.js";
 
 export class CustomerService {
@@ -22,6 +25,56 @@ export class CustomerService {
             cus = await Customer.create(customerCreationObject);
 
             return cus;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async update(actorId: string, input: Partial<Customer>) {
+        try {
+            if (!input.id) throw newError(ErrorEnum.BadRequest);
+
+            const customer = await Customer.findByPk(input.id);
+            if (!customer) throw newError(ErrorEnum.NotFound);
+
+            const studioEmployeeService = diManager.get(
+                SERVICE_TOKEN.STUDIO_EMPLOYEE,
+            );
+            const canManage = await studioEmployeeService.canManageStudio(
+                actorId,
+                customer.storeId,
+            );
+            if (!canManage) throw newError(ErrorEnum.Prohibited);
+
+            if (input.birthday) customer.birthday = input.birthday;
+            if (input.gender) customer.gender = input.gender;
+            if (input.email && customer.email !== input.email) {
+                customer.email = input.email;
+                customer.emailVerified = true;
+            }
+            if (input.name && customer.name !== input.name) {
+                customer.name = input.name;
+                customer.nameVerified = true;
+            }
+            if (input.phone) {
+                const normalizedInputPhone = normalizePhone(input.phone);
+                if (normalizedInputPhone && normalizedInputPhone !== customer.phone) {
+                    const customerWithPhone = await Customer.findOne({
+                        where: {
+                            phone: normalizedInputPhone,
+                        },
+                        raw: true,
+                    });
+                    if (customerWithPhone) {
+                        throw new Error("A customer with this phone is already existed");
+                    }
+                    customer.phone = normalizedInputPhone;
+                } else {
+                    customer.phone = input.phone;
+                }
+            }
+            await customer.save();
+            return customer;
         } catch (err: any) {
             throw new Error(err);
         }

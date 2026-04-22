@@ -32,6 +32,8 @@ export const SERVICE_TOKEN = {
   CUSTOMER_TAG_MAP: "CustomerTagMapService",
 };
 
+export const DiToken = { ...SERVICE_TOKEN };
+
 export const SERVICE_MODEL_TOKEN = {
   USER: "User",
   BOOKING_TYPE: "BookingType",
