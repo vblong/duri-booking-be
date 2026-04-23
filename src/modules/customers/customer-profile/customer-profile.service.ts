@@ -214,12 +214,18 @@ export class CustomerProfileService {
     async getByStudioId(
         actorId: string,
         studioId: string,
-        pageSize: number,
-        pageIndex: number,
-        searchTerm: string,
-        sortOrder: "asc" | "desc",
-        sortKey: string,
+        paginable: {
+            pageSize: number;
+            pageIndex: number;
+            searchTerm: string;
+            sortOrder: "asc" | "desc";
+            sortKey: string;
+        },
+        filters: { tagIds: string[]; favEmployeeIds: string[] },
     ) {
+        const { pageSize, pageIndex, searchTerm, sortOrder, sortKey } = paginable;
+        const { tagIds, favEmployeeIds } = filters;
+        console.log("ahhehe", filters);
         try {
             const studioEmployeeService = diManager.get(
                 SERVICE_TOKEN.STUDIO_EMPLOYEE,
@@ -230,18 +236,47 @@ export class CustomerProfileService {
             );
             if (!canManage) throw newError(ErrorEnum.Prohibited);
 
-            let customers: Partial<Customer>[] = await Customer.findAll({
-                where: {
-                    storeId: studioId,
+            let query: any = {
+                storeId: studioId,
+                [Op.or]: {
                     name: { [Op.like]: `%${searchTerm}%` },
                     phone: { [Op.like]: `%${searchTerm}%` },
                     email: { [Op.like]: `%${searchTerm}%` },
                 },
+            };
+
+            let ids: number[] = [];
+            if (tagIds.length) {
+                const customerFiltersOnTag = (
+                    await CustomerTagMap.findAll({
+                        where: { tagId: { [Op.in]: tagIds } },
+                        raw: true,
+                    })
+                ).map((t) => t.customerId);
+                ids = [...customerFiltersOnTag, ...ids];
+            }
+
+            if (favEmployeeIds.length) {
+                const customerFiltersOnFavEmployee = (
+                    await CustomerProfile.findAll({
+                        where: {
+                            favEmployeeId: { [Op.in]: favEmployeeIds },
+                        },
+                        raw: true,
+                    })
+                ).map((cp) => cp.customerId);
+                ids = [...customerFiltersOnFavEmployee, ...ids];
+            }
+            if (ids.length) query = { ...query, id: { [Op.in]: ids } };
+
+            let { count, rows } = await Customer.findAndCountAll({
+                where: query,
                 limit: pageSize,
                 offset: (pageIndex - 1) * pageSize,
                 order: [[sortKey, sortOrder]],
                 raw: true,
             });
+            let customers: Partial<Customer>[] = rows;
             const customerIds = customers
                 .map((c) => c.id)
                 .filter((id) => id !== undefined);
@@ -265,7 +300,19 @@ export class CustomerProfileService {
                 profile: customerProfiles.find((cp) => cp?.customerId === c.id),
                 tags: allCustomerTags.filter((ct) => ct.customerId === c.id),
             }));
-            return customers;
+
+            const totalItems = count;
+            const totalPages = Math.ceil(totalItems / pageSize);
+
+            return {
+                data: customers,
+                meta: {
+                    totalItems,
+                    totalPages,
+                    pageIndex,
+                    pageSize,
+                },
+            };
         } catch (err: any) {
             throw new Error(err);
         }

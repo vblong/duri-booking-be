@@ -19,18 +19,34 @@ customerProfileRoutes.get(
         try {
             const actor = req.user;
             const { studioId } = req.params;
-            const { pageIndex, pageSize, searchTerm, sortOrder, sortKey } = req.query;
+            const {
+                pageIndex,
+                pageSize,
+                searchTerm,
+                sortOrder,
+                sortKey,
+                tagIds,
+                favEmployeeIds,
+            } = req.query;
             const cpService: CustomerProfileService = diManagerV2.get(
                 SERVICE_TOKEN.CUSTOMER_PROFILE,
             );
+            const paginable = {
+                pageSize: Number.parseInt(pageSize ?? "10") ?? 10,
+                pageIndex: Number.parseInt(pageIndex ?? "1") ?? 1,
+                searchTerm: searchTerm ?? "",
+                sortOrder: sortOrder ?? "asc",
+                sortKey: sortKey ?? "name",
+            };
+            const filters = {
+                tagIds: tagIds?.split(",") ?? [],
+                favEmployeeIds: favEmployeeIds?.split(",") ?? [],
+            };
             const cps = await cpService.getByStudioId(
                 actor.id,
                 studioId,
-                Number.parseInt(pageSize ?? "10") ?? 10,
-                Number.parseInt(pageIndex ?? "1") ?? 1,
-                searchTerm ?? "",
-                sortOrder ?? "asc",
-                sortKey ?? "name",
+                paginable,
+                filters,
             );
             return res.json(cps);
         } catch (err: any) {

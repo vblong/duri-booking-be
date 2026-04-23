@@ -32,9 +32,7 @@ export class CustomerService {
 
     async update(actorId: string, input: Partial<Customer>) {
         try {
-            if (!input.id) throw newError(ErrorEnum.BadRequest);
-
-            const customer = await Customer.findByPk(input.id);
+            const customer = await Customer.findByPk(input?.id);
             if (!customer) throw newError(ErrorEnum.NotFound);
 
             const studioEmployeeService = diManager.get(
