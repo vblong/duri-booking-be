@@ -267,7 +267,7 @@ export class CustomerProfileService {
                 ).map((cp) => cp.customerId);
                 ids = [...customerFiltersOnFavEmployee, ...ids];
             }
-            if ((tagIds.length || favEmployeeIds.length) && ids.length)
+            if (tagIds.length || favEmployeeIds.length)
                 query = { ...query, id: { [Op.in]: ids } };
 
             let { count, rows } = await Customer.findAndCountAll({
