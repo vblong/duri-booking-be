@@ -10,8 +10,27 @@ import { CustomerService } from "./customer.service.js";
 
 export const customerRoutes = express.Router();
 
-// update
+// create
 customerRoutes.post(
+    "/customer",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    async (req: any, res) => {
+        try {
+            const customerService: CustomerService = diManagerV2.get(
+                DiToken.CUSTOMER,
+            );
+            const actor = req.user;
+            const customer = await customerService.create(actor.id, req.body);
+            return res.json(customer);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// update
+customerRoutes.put(
     "/customer",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
