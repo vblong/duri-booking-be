@@ -54,3 +54,28 @@ customerProfileRoutes.get(
         }
     },
 );
+
+// get by bookingIds
+customerProfileRoutes.get(
+    "/customer-profile/studio/:studioId/bookings",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    async (req: any, res) => {
+        try {
+            const actor = req.user;
+            const { studioId } = req.params;
+            const { ids } = req.query;
+            const cpService: CustomerProfileService = diManagerV2.get(
+                SERVICE_TOKEN.CUSTOMER_PROFILE,
+            );
+            const cps = await cpService.getByBookingIds(
+                actor.id,
+                studioId,
+                ids?.split(",") ?? [],
+            );
+            return res.json(cps);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);

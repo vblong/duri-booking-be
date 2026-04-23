@@ -1,4 +1,4 @@
-import { col, fn, Op } from "sequelize";
+import { col, fn, Op, where } from "sequelize";
 import { diManager, diManagerV2 } from "../../../../main.js";
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
@@ -211,6 +211,65 @@ export class CustomerProfileService {
         }
     }
 
+    async getByBookingIds(
+        actorId: string,
+        studioId: string,
+        bookingIds: string[],
+    ) {
+        try {
+            const studioEmployeeService = diManager.get(
+                SERVICE_TOKEN.STUDIO_EMPLOYEE,
+            );
+            const canManage = await studioEmployeeService.canManageStudio(
+                actorId,
+                studioId,
+            );
+            if (!canManage) throw newError(ErrorEnum.Prohibited);
+            const bookings = await (Booking as any).findAll({
+                where: {
+                    id: {
+                        [Op.in]: bookingIds,
+                    },
+                    customerId: { [Op.ne]: null },
+                },
+                raw: true,
+            });
+            const customerIds = bookings
+                .filter((b: any) => b.customerId)
+                .map((b: any) => b.customerId);
+            let customers: Partial<Customer>[] = [];
+            let rows = await Customer.findAll({
+                where: { id: { [Op.in]: customerIds } },
+                raw: true,
+            });
+            const customerProfiles = await CustomerProfile.findAll({
+                where: {
+                    customerId: {
+                        [Op.in]: customerIds,
+                    },
+                },
+                raw: true,
+            });
+            const allCustomerTags = await CustomerTagMap.findAll({
+                where: {
+                    customerId: {
+                        [Op.in]: customerIds,
+                    },
+                },
+                raw: true,
+            });
+            customers = rows.map((c) => ({
+                ...c,
+                profile: customerProfiles.find((cp) => cp?.customerId === c.id),
+                tags: allCustomerTags.filter((ct) => ct.customerId === c.id),
+            }));
+
+            return customers;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
     async getByStudioId(
         actorId: string,
         studioId: string,
@@ -225,7 +284,6 @@ export class CustomerProfileService {
     ) {
         const { pageSize, pageIndex, searchTerm, sortOrder, sortKey } = paginable;
         const { tagIds, favEmployeeIds } = filters;
-        console.log("ahhehe", filters);
         try {
             const studioEmployeeService = diManager.get(
                 SERVICE_TOKEN.STUDIO_EMPLOYEE,

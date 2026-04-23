@@ -71,6 +71,9 @@ export class CustomerService {
                     customer.phone = input.phone;
                 }
             }
+            if (input.note && input.note !== customer.note)
+                customer.note = input.note;
+
             await customer.save();
             return customer;
         } catch (err: any) {
