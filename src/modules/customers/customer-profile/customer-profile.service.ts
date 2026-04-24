@@ -354,4 +354,31 @@ export class CustomerProfileService {
             throw new Error(err);
         }
     }
+
+    async tryUpdateName(customerId: number, newName: string) {
+        try {
+            if (!customerId || !newName?.length) return;
+            const cus = await Customer.findByPk(customerId);
+            if (!cus) return;
+            if (cus.nameVerified) return;
+
+            const scoreName = (name: string) => {
+                if (!name) return 0;
+                let score = 0;
+                score += name.length;
+                if (name.includes(" ")) score += 10;
+                score += name.split(" ").length * 5;
+                return score;
+            };
+
+            if (scoreName(newName) > scoreName(cus.name)) {
+                cus.name = newName;
+                await cus.save();
+            }
+
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
 }

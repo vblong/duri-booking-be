@@ -578,6 +578,12 @@ export async function createBooking(input) {
       startTime,
     );
 
+    // Update name if possible
+    await customerProfileService.tryUpdateName(
+      customerId || cus.get({ plain: true }).id,
+      name,
+    );
+
     /////////////////////////////////
     //////// DONE VALIDATION ////////
     ////// START CREATE BOOKING /////
