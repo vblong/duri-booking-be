@@ -211,20 +211,8 @@ export class CustomerProfileService {
         }
     }
 
-    async getByBookingIds(
-        actorId: string,
-        studioId: string,
-        bookingIds: string[],
-    ) {
+    async getByBookingIds(bookingIds: string[]) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
             const bookings = await (Booking as any).findAll({
                 where: {
                     id: {
@@ -271,7 +259,6 @@ export class CustomerProfileService {
     }
 
     async getByStudioId(
-        actorId: string,
         studioId: string,
         paginable: {
             pageSize: number;
@@ -285,15 +272,6 @@ export class CustomerProfileService {
         const { pageSize, pageIndex, searchTerm, sortOrder, sortKey } = paginable;
         const { tagIds, favEmployeeIds } = filters;
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
-
             let query: any = {
                 storeId: studioId,
                 [Op.or]: {

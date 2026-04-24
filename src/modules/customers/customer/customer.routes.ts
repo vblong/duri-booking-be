@@ -8,8 +8,6 @@ import { endpointError } from "../../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../../main.js";
 import { DiToken } from "../../../../modules/core/service-token.js";
 import { CustomerService } from "./customer.service.js";
-import { Customer } from "./customer.model.js";
-import { normalizePhone } from "../../../../helper/phone_helper.js";
 
 export const customerRoutes = express.Router();
 

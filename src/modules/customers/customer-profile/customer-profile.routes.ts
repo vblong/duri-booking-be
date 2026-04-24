@@ -17,7 +17,6 @@ customerProfileRoutes.get(
     authorizeRoles(["admin", "manager"]),
     async (req: any, res) => {
         try {
-            const actor = req.user;
             const { studioId } = req.params;
             const {
                 pageIndex,
@@ -42,12 +41,7 @@ customerProfileRoutes.get(
                 tagIds: tagIds?.split(",") ?? [],
                 favEmployeeIds: favEmployeeIds?.split(",") ?? [],
             };
-            const cps = await cpService.getByStudioId(
-                actor.id,
-                studioId,
-                paginable,
-                filters,
-            );
+            const cps = await cpService.getByStudioId(studioId, paginable, filters);
             return res.json(cps);
         } catch (err: any) {
             return endpointError(res, err);
@@ -62,17 +56,11 @@ customerProfileRoutes.get(
     authorizeRoles(["admin", "manager"]),
     async (req: any, res) => {
         try {
-            const actor = req.user;
-            const { studioId } = req.params;
             const { ids } = req.query;
             const cpService: CustomerProfileService = diManagerV2.get(
                 SERVICE_TOKEN.CUSTOMER_PROFILE,
             );
-            const cps = await cpService.getByBookingIds(
-                actor.id,
-                studioId,
-                ids?.split(",") ?? [],
-            );
+            const cps = await cpService.getByBookingIds(ids?.split(",") ?? []);
             return res.json(cps);
         } catch (err: any) {
             return endpointError(res, err);

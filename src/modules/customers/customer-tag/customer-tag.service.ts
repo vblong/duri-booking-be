@@ -34,14 +34,6 @@ export class CustomerTagService {
 
     async getMyStudios(actorId: string, studioId: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
             const tags = await CustomerTag.findAll({
                 where: { storeId: studioId },
                 raw: true,
