@@ -4,10 +4,14 @@ import {
     authenticateToken,
     authorizeRoles,
 } from "../../../../helper/authentication.js";
-import { endpointError } from "../../../../helper/endpoint_helper.js";
+import {
+    endpointBoolean,
+    endpointError,
+} from "../../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../../main.js";
 import { DiToken } from "../../../../modules/core/service-token.js";
 import { CustomerService } from "./customer.service.js";
+import { Customer } from "./customer.model.js";
 
 export const customerRoutes = express.Router();
 
@@ -63,6 +67,26 @@ customerRoutes.get(
             );
             const customer = await customerService.searchByPhone(phone);
             return res.json(customer);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// delete
+customerRoutes.delete(
+    "/customer/:storeId/:customerId",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    allowAction(["store", "manage"]),
+    async (req, res) => {
+        try {
+            const { customerId } = req.params;
+            const customerService: CustomerService = diManagerV2.get(
+                DiToken.CUSTOMER,
+            );
+            const result = await customerService.delete(Number.parseInt(customerId));
+            return endpointBoolean(res, result);
         } catch (err: any) {
             return endpointError(res, err);
         }

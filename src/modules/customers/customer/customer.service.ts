@@ -142,4 +142,15 @@ export class CustomerService {
             throw new Error(err);
         }
     }
+
+    async delete(id: number) {
+        try {
+            const cus = await Customer.findByPk(id);
+            if (!cus) throw newError(ErrorEnum.NotFound);
+            await cus.destroy();
+            return true;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
 }
