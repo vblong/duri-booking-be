@@ -27,7 +27,7 @@ import { EventTypes } from "../../src/modules/events/event-types.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
 import { getBookingTypeById } from "../booking-type/booking-type.service.js";
 import { BaseService } from "../core/base-service.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import {
   getServiceExtraListByIds,
   getServiceExtrasTotalPriceAndDuration,
@@ -238,7 +238,7 @@ export class BookingManagementService extends BaseService {
 // ADMIN
 export async function create(input) {
   try {
-    const {
+    let {
       name,
       email,
       phone,
@@ -337,6 +337,40 @@ export async function create(input) {
     const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
     const validStudio = await studioService.studioValid(studio.id);
     if (!validStudio) throw new Error("Studio error: Invalid subscription");
+
+    // Create/fetch customer
+    const customerService = diManagerV2.get(DiToken.CUSTOMER);
+    const customerProfileService = diManagerV2.get(DiToken.CUSTOMER_PROFILE);
+    let cus;
+    if (!customerId) {
+      // if phone is provided
+      if (phone) {
+        // search if customer with phone existed then use it
+        cus = await customerService.searchByPhone(phone);
+
+        // otherwise create a new customer
+        if (!cus) {
+          cus = await customerService.createByBooking(
+            phone,
+            studio.id,
+            email,
+            name,
+            null, //todo change null to userid when customer can create their own account
+          );
+          await customerProfileService.createFromNewCustomer(cus);
+        }
+
+        customerId = cus.id;
+      }
+    }
+
+    if (customerId) {
+      await customerProfileService.addBookingToProfile(
+        customerId,
+        totalPrice,
+        startTime,
+      );
+    }
 
     /*
      *  VALIDATION DONE

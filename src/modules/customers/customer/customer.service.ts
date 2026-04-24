@@ -1,10 +1,7 @@
 import { isStringError } from "../../../../helper/endpoint_validator.js";
 import { normalizePhone } from "../../../../helper/phone_helper.js";
-import { diManager, diManagerV2 } from "../../../../main.js";
-import {
-    DiToken,
-    SERVICE_TOKEN,
-} from "../../../../modules/core/service-token.js";
+import { diManagerV2 } from "../../../../main.js";
+import { DiToken } from "../../../../modules/core/service-token.js";
 import { Gender } from "../../../enums/gender.enum.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { CustomerProfileService } from "../customer-profile/customer-profile.service.js";
@@ -36,7 +33,7 @@ export class CustomerService {
         }
     }
 
-    async create(actorId: string, input: Partial<Customer>) {
+    async create(input: Partial<Customer>) {
         try {
             const error =
                 isStringError(input?.name, "name") ||
@@ -44,15 +41,6 @@ export class CustomerService {
                 isStringError(input?.storeId, "storeId");
             if (error) throw error;
             if (!input?.name || !input?.phone || !input?.storeId) return;
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                input.storeId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
-
             const correctPhone = normalizePhone(input.phone ?? "");
 
             const existedByPhone = await Customer.findOne({
@@ -90,19 +78,10 @@ export class CustomerService {
         }
     }
 
-    async update(actorId: string, input: Partial<Customer>) {
+    async update(input: Partial<Customer>) {
         try {
             const customer = await Customer.findByPk(input?.id);
             if (!customer) throw newError(ErrorEnum.NotFound);
-
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                customer.storeId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
 
             customer.birthday = input?.birthday ?? customer.birthday;
             customer.gender = input?.gender ?? customer.gender;
@@ -145,6 +124,19 @@ export class CustomerService {
             }
 
             await customer.save();
+            return customer;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async searchByPhone(phone: string) {
+        try {
+            const correctPhone = normalizePhone(phone);
+            const customer = await Customer.findOne({
+                where: { phone: correctPhone || phone },
+                raw: true,
+            });
             return customer;
         } catch (err: any) {
             throw new Error(err);

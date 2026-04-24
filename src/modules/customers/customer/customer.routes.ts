@@ -1,5 +1,6 @@
 import express from "express";
 import {
+    allowAction,
     authenticateToken,
     authorizeRoles,
 } from "../../../../helper/authentication.js";
@@ -7,6 +8,8 @@ import { endpointError } from "../../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../../main.js";
 import { DiToken } from "../../../../modules/core/service-token.js";
 import { CustomerService } from "./customer.service.js";
+import { Customer } from "./customer.model.js";
+import { normalizePhone } from "../../../../helper/phone_helper.js";
 
 export const customerRoutes = express.Router();
 
@@ -15,13 +18,13 @@ customerRoutes.post(
     "/customer",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view", "manage"]),
     async (req: any, res) => {
         try {
             const customerService: CustomerService = diManagerV2.get(
                 DiToken.CUSTOMER,
             );
-            const actor = req.user;
-            const customer = await customerService.create(actor.id, req.body);
+            const customer = await customerService.create(req.body);
             return res.json(customer);
         } catch (err: any) {
             return endpointError(res, err);
@@ -34,14 +37,33 @@ customerRoutes.put(
     "/customer",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view", "manage"]),
     async (req: any, res) => {
         try {
             const customerService: CustomerService = diManagerV2.get(
                 DiToken.CUSTOMER,
             );
+            const customer = await customerService.update(req.body);
+            return res.json(customer);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
 
-            const actor = req.user;
-            const customer = await customerService.update(actor.id, req.body);
+// search by phone
+customerRoutes.get(
+    "/customer/store/:storeId/phone/:phone",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view"]),
+    async (req, res) => {
+        try {
+            const { phone } = req.params;
+            const customerService: CustomerService = diManagerV2.get(
+                DiToken.CUSTOMER,
+            );
+            const customer = await customerService.searchByPhone(phone);
             return res.json(customer);
         } catch (err: any) {
             return endpointError(res, err);
