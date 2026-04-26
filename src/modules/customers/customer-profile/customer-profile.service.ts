@@ -1,6 +1,9 @@
 import { col, fn, Op, where } from "sequelize";
 import { diManager, diManagerV2 } from "../../../../main.js";
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import {
+    DiToken,
+    SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { Customer } from "../customer/customer.model.js";
 import { CustomerProfile } from "./customer-profile.model.js";
@@ -13,6 +16,12 @@ import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
 import { convertTZ } from "../../../../helper/date_helper.js";
 import { CustomerTagMap } from "../customer-tag/customer-tag-map.model.js";
+import { sequelize } from "../../../../db/sequelize.js";
+import {
+    CustomerSystemTag,
+    CustomerTag,
+} from "../customer-tag/customer-tag.model.js";
+import { Constants } from "../../../../consts.js";
 
 export class CustomerProfileService {
     registerEventListeners() {
@@ -281,7 +290,7 @@ export class CustomerProfileService {
                 },
             };
 
-            let ids: number[] = [];
+            let customerTagIds: number[] = [];
             if (tagIds.length) {
                 const customerFiltersOnTag = (
                     await CustomerTagMap.findAll({
@@ -289,9 +298,10 @@ export class CustomerProfileService {
                         raw: true,
                     })
                 ).map((t) => t.customerId);
-                ids = [...customerFiltersOnTag, ...ids];
+                customerTagIds = [...customerFiltersOnTag];
             }
 
+            let customerFavEmployeeIds: number[] = [];
             if (favEmployeeIds.length) {
                 const customerFiltersOnFavEmployee = (
                     await CustomerProfile.findAll({
@@ -301,10 +311,14 @@ export class CustomerProfileService {
                         raw: true,
                     })
                 ).map((cp) => cp.customerId);
-                ids = [...customerFiltersOnFavEmployee, ...ids];
+                customerFavEmployeeIds = [...customerFiltersOnFavEmployee];
             }
+            if (favEmployeeIds.length)
+                customerTagIds = customerTagIds.filter((x) =>
+                    customerFavEmployeeIds.includes(x),
+                );
             if (tagIds.length || favEmployeeIds.length)
-                query = { ...query, id: { [Op.in]: ids } };
+                query = { ...query, id: { [Op.in]: customerTagIds } };
 
             let { count, rows } = await Customer.findAndCountAll({
                 where: query,
@@ -377,6 +391,303 @@ export class CustomerProfileService {
             }
 
             return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async resyncProfiles() {
+        try {
+            const BATCH_SIZE = 100;
+            let offset = 0;
+
+            const vipCustomers = await this.getVipCustomers();
+
+            while (true) {
+                const customers = await Customer.findAll({
+                    attributes: ["id", "storeId"],
+                    limit: BATCH_SIZE,
+                    offset,
+                });
+
+                if (customers.length === 0) break;
+
+                const toBeDeleted: Customer[] = [];
+                for (const c of customers) {
+                    const profile = await CustomerProfile.findByPk(c.id);
+                    if (!profile) {
+                        toBeDeleted.push(c);
+                        continue;
+                    }
+
+                    this.resyncProfile(c, profile, vipCustomers);
+                }
+
+                for (const c of toBeDeleted) {
+                    c.destroy();
+                }
+
+                offset += BATCH_SIZE;
+            }
+
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    dayDiffFromNow(date: Date) {
+        const now = new Date();
+        const diff = Math.abs(now.getTime() - date.getTime());
+        const diffDays = Math.ceil(diff / (1000 * 3600 * 24));
+        return diffDays;
+    }
+
+    async updateNewTag(customer: Customer, profile: CustomerProfile, stats: any) {
+        try {
+            const newTag = await CustomerTag.findOne({
+                where: {
+                    name: CustomerSystemTag.NEW,
+                    storeId: customer.storeId,
+                },
+                raw: true,
+            });
+            if (!newTag) return;
+            const customerTagMapService = diManagerV2.get(DiToken.CUSTOMER_TAG_MAP);
+            const isNew = Number.parseInt(`${stats?.totalVisits}`) === 1;
+            if (isNew) {
+                customerTagMapService.addTag(profile.customerId, newTag.id);
+            } else {
+                customerTagMapService.removeTag(profile.customerId, newTag.id);
+            }
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async updateVIPTag(
+        customer: Customer,
+        profile: CustomerProfile,
+        stats: any,
+        vipCustomers: number[],
+    ) {
+        try {
+            const vipTag = await CustomerTag.findOne({
+                where: {
+                    name: CustomerSystemTag.VIP,
+                    storeId: customer.storeId,
+                },
+                raw: true,
+            });
+            if (!vipTag) return;
+            const customerTagMapService = diManagerV2.get(DiToken.CUSTOMER_TAG_MAP);
+            const isVip =
+                vipCustomers.includes(customer.id) &&
+                Number.parseInt(`${stats?.totalVisits}`) >=
+                Constants.CUSTOMER.VIP_REQUIRED_VISITS;
+            if (isVip) {
+                customerTagMapService.addTag(profile.customerId, vipTag.id);
+            } else {
+                customerTagMapService.removeTag(profile.customerId, vipTag.id);
+            }
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+    async updateLoyalTag(
+        customer: Customer,
+        profile: CustomerProfile,
+        stats: any,
+    ) {
+        try {
+            const loyalTag = await CustomerTag.findOne({
+                where: {
+                    name: CustomerSystemTag.LOYAL,
+                    storeId: customer.storeId,
+                },
+                raw: true,
+            });
+            if (!loyalTag) return;
+            const customerTagMapService = diManagerV2.get(DiToken.CUSTOMER_TAG_MAP);
+            const isLoyal =
+                Number.parseInt(`${stats?.totalVisits}`) >= 3 &&
+                this.dayDiffFromNow(new Date(stats.lastVisitAt)) <=
+                Constants.CUSTOMER.LOYAL_LAST_VISIT_WITHIN_DAYS;
+            if (isLoyal) {
+                customerTagMapService.addTag(profile.customerId, loyalTag.id);
+            } else {
+                customerTagMapService.removeTag(profile.customerId, loyalTag.id);
+            }
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+    async updateChurnRiskTag(
+        customer: Customer,
+        profile: CustomerProfile,
+        stats: any,
+    ) {
+        try {
+            const churnRiskTag = await CustomerTag.findOne({
+                where: {
+                    name: CustomerSystemTag.CHURN_RISK,
+                    storeId: customer.storeId,
+                },
+                raw: true,
+            });
+            if (!churnRiskTag || !stats.lastVisitAt) return;
+            const customerTagMapService = diManagerV2.get(DiToken.CUSTOMER_TAG_MAP);
+            const isChurnRisk =
+                this.dayDiffFromNow(new Date(stats.lastVisitAt)) >=
+                Constants.CUSTOMER.CHURN_RISK_LAST_VISIT_LARGER_THAN;
+            if (isChurnRisk) {
+                customerTagMapService.addTag(profile.customerId, churnRiskTag.id);
+            } else {
+                customerTagMapService.removeTag(profile.customerId, churnRiskTag.id);
+            }
+            return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async resyncProfile(
+        customer: Customer,
+        profile: CustomerProfile,
+        vipCustomers: number[],
+    ) {
+        try {
+            const stats = await this.getCustomerStats(profile.customerId);
+            console.log(stats);
+            console.log(vipCustomers);
+            // Save to db
+            profile.totalVisits = stats.stotalVisits;
+            profile.totalSpent = stats.totalSpent;
+            profile.avgSpent = stats.savgSpent;
+            profile.lastVisitAt = stats.lastVisitAt;
+            profile.favEmployeeId = stats.favoriteEmployeeId;
+            profile.favServiceId = stats.favoriteServiceId;
+            profile.save();
+
+            this.updateNewTag(customer, profile, stats);
+            this.updateVIPTag(customer, profile, stats, vipCustomers);
+            this.updateLoyalTag(customer, profile, stats);
+            this.updateChurnRiskTag(customer, profile, stats);
+            return profile;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async getCustomerStats(customerId: number) {
+        try {
+            const [stats] = await sequelize.query(
+                `
+                    SELECT
+                    COUNT(*) AS totalVisits,
+                    COALESCE(SUM(b.bookingTotalPrice), 0) AS totalSpent,
+                    COALESCE(AVG(b.bookingTotalPrice), 0) AS avgSpent,
+                    MAX(b.bookingTime) AS lastVisitAt
+                    FROM booking b
+                    WHERE 
+                    b.customerId = :customerId
+                    AND b.status = 'open'
+                    AND b.bookingTime < NOW()
+                `,
+                {
+                    replacements: { customerId },
+                    type: sequelize.QueryTypes.SELECT,
+                },
+            );
+
+            const [favEmployee] = await sequelize.query(
+                `
+                    SELECT b.employeeId
+                    FROM booking b
+                    WHERE 
+                    b.customerId = :customerId
+                    AND b.status = 'open'
+                    AND b.bookingTime < NOW()
+                    AND b.dynamic_employee = false
+                    AND b.employeeId IS NOT NULL
+                    GROUP BY b.employeeId
+                    ORDER BY COUNT(*) DESC
+                    LIMIT 1
+                `,
+                {
+                    replacements: { customerId },
+                    type: sequelize.QueryTypes.SELECT,
+                },
+            );
+
+            const [favService] = await sequelize.query(
+                `
+                    SELECT  bs.serviceId,
+                    COUNT(*) as count
+                    FROM booking b
+                    JOIN booking_service bs ON bs.bookingId = b.id
+                    JOIN service s ON s.id = bs.serviceId
+                    WHERE 
+                    b.customerId = :customerId
+                    AND b.status = 'open'
+                    AND b.bookingTime < NOW()
+                    GROUP BY bs.serviceId
+                    ORDER BY count DESC
+                    LIMIT 1;
+                `,
+                {
+                    replacements: { customerId },
+                    type: sequelize.QueryTypes.SELECT,
+                },
+            );
+
+            return {
+                ...stats,
+                favoriteEmployeeId: favEmployee?.employeeId || null,
+                favoriteServiceId: favService?.serviceId || null,
+            };
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async getVipCustomers() {
+        try {
+            let vipCustomers = await sequelize.query(
+                `
+                WITH customer_stats AS (
+                    SELECT 
+                    b.customerId,
+                    SUM(b.bookingTotalPrice) AS totalSpent
+                    FROM booking b
+                    WHERE 
+                    b.status = 'open'
+                    AND b.bookingTime < NOW()
+                    GROUP BY b.customerId
+                ),
+                ranked AS (
+                    SELECT 
+                    customerId,
+                    totalSpent,
+                    NTILE(10) OVER (ORDER BY totalSpent DESC) AS percentile
+                    FROM customer_stats
+                )
+                SELECT customerId
+                FROM ranked
+                WHERE percentile = 1
+                `,
+                {
+                    type: sequelize.QueryTypes.SELECT,
+                },
+            );
+            vipCustomers = vipCustomers
+                .filter((c: any) => c.customerId)
+                .map((c: any) => c.customerId);
+
+            return vipCustomers;
         } catch (err: any) {
             throw new Error(err);
         }

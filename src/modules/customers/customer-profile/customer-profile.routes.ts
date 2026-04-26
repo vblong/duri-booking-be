@@ -3,9 +3,15 @@ import {
     authenticateToken,
     authorizeRoles,
 } from "../../../../helper/authentication.js";
-import { endpointError } from "../../../../helper/endpoint_helper.js";
+import {
+    endpointBoolean,
+    endpointError,
+} from "../../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../../main.js";
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import {
+    DiToken,
+    SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
 import { CustomerProfileService } from "./customer-profile.service.js";
 
 export const customerProfileRoutes = express.Router();
@@ -62,6 +68,24 @@ customerProfileRoutes.get(
             );
             const cps = await cpService.getByBookingIds(ids?.split(",") ?? []);
             return res.json(cps);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// resync profiles
+customerProfileRoutes.post(
+    "/customer-profile/resync",
+    authenticateToken,
+    authorizeRoles(["admin"]),
+    async (req, res) => {
+        try {
+            const cpService: CustomerProfileService = diManagerV2.get(
+                DiToken.CUSTOMER_PROFILE,
+            );
+            await cpService.resyncProfiles();
+            return endpointBoolean(res, true);
         } catch (err: any) {
             return endpointError(res, err);
         }

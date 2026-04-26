@@ -46,6 +46,7 @@ import { customerProfileRoutes } from "./src/modules/customers/customer-profile/
 import { customerTagRoutes } from "./src/modules/customers/customer-tag/customer-tag.routes.js";
 import { customerTagMapRoutes } from "./src/modules/customers/customer-tag/customer-tag-map.routes.js";
 import { customerRoutes } from "./src/modules/customers/customer/customer.routes.js";
+import { initCrons } from "./src/modules/cron-job/resync-profile.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -136,6 +137,8 @@ try {
     registerEventListeners();
 
     initTranslation();
+
+    initCrons();
 
     console.log(`Server is running on http://127.0.0.1:${port}`);
   });
