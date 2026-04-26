@@ -22,6 +22,7 @@ import {
     CustomerTag,
 } from "../customer-tag/customer-tag.model.js";
 import { Constants } from "../../../../consts.js";
+import { normalizePhone } from "../../../../helper/phone_helper.js";
 
 export class CustomerProfileService {
     registerEventListeners() {
@@ -285,7 +286,7 @@ export class CustomerProfileService {
                 storeId: studioId,
                 [Op.or]: {
                     name: { [Op.like]: `%${searchTerm}%` },
-                    phone: { [Op.like]: `%${searchTerm}%` },
+                    phone: { [Op.like]: `%${normalizePhone(searchTerm) ?? searchTerm}%` },
                     email: { [Op.like]: `%${searchTerm}%` },
                 },
             };
