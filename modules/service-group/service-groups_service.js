@@ -36,15 +36,15 @@ export class ServiceGroupService extends BaseService {
 export async function getServiceGroupsByServiceCatalogId(serviceCatalogId) {
   try {
     const error = isStringError(serviceCatalogId, "serviceCatalogId");
-    if (error) return Promise.reject(error);
+    if (error) throw error;
 
     const [serviceGroups] = await pool.execute(
       "SELECT * FROM serviceGroup WHERE serviceCatalogId = ?",
-      [serviceCatalogId]
+      [serviceCatalogId],
     );
-    return Promise.resolve(serviceGroups);
+    return serviceGroups;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -52,27 +52,27 @@ export async function isServiceGroupExisted(id) {
   try {
     const [serviceGroups] = await pool.execute(
       "SELECT * FROM serviceGroup WHERE id = ?",
-      [id]
+      [id],
     );
-    return Promise.resolve(serviceGroups?.length > 0);
+    return serviceGroups?.length > 0;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
 export async function getServiceGroup(id) {
   try {
     const serviceGroup = await ServiceGroup.findByPk(id);
-    return Promise.resolve(serviceGroup);
+    return serviceGroup;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
 export async function changeServiceGroupImage(id, filename) {
   try {
     const serviceGroup = await ServiceGroup.findByPk(id);
-    if (!serviceGroup) return Promise.resolve(false);
+    if (!serviceGroup) return false;
 
     const oldFilename = serviceGroup.image;
     if (oldFilename) deleteFile(oldFilename);
@@ -80,9 +80,9 @@ export async function changeServiceGroupImage(id, filename) {
     serviceGroup.image = filename;
     await serviceGroup.save();
 
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -92,29 +92,28 @@ export async function createServicegroup(input) {
     let error;
     error =
       isStringError(name, "name") ||
-      isStringError(description, "description") ||
       isStringError(createdBy, "createdBy") ||
       isStringError(serviceCatalogId, "serviceCatalogId");
-    if (error) return Promise.reject(error);
+    if (error) throw new Error(err);
 
     if (!(await isServiceCatalogExisted(serviceCatalogId)))
-      return Promise.reject(new Error("Can't find service catalog"));
+      throw new Error("Can't find service catalog");
 
     // Get the count of existing rows in serviceGroup table for the specific serviceCatalogId
     const [countResult] = await pool.execute(
       "SELECT COUNT(*) as count FROM serviceGroup WHERE serviceCatalogId = ?",
-      [serviceCatalogId]
+      [serviceCatalogId],
     );
     const sortOrder = countResult[0].count;
 
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceGroup (id, name, description, image, sortOrder, createdBy, serviceCatalogId) VALUES(?, ?, ?, ?, ?, ?, ?)`,
-      [id, name, description, image, sortOrder, createdBy, serviceCatalogId]
+      [id, name, description, image, sortOrder, createdBy, serviceCatalogId],
     );
-    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
-    return Promise.resolve(false);
+
+    return insertedRow.affectedRows === 1;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
@@ -126,28 +125,26 @@ export async function updateServiceGroup(input) {
       isStringError(name, "name") ||
       isStringError(description, "description") ||
       isPositiveNumberError(sortOrder, "sortOrder");
-    if (error) return Promise.reject(error);
+    if (error) throw error;
 
     if (!(await isServiceGroupExisted(id)))
-      return Promise.reject(new Error("Can't find service group"));
+      throw new Error("Can't find service group");
 
     const [insertedRow] = await pool.execute(
       `UPDATE serviceGroup SET name = ?, description = ?, sortOrder = ? WHERE id = ?`,
-      [name, description, sortOrder, id]
+      [name, description, sortOrder, id],
     );
 
-    if (insertedRow.affectedRows === 1) return Promise.resolve(true);
-
-    return Promise.resolve(false);
+    return insertedRow.affectedRows === 1;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
 
 export async function deleteServiceGroup(id) {
   try {
     if (!(await isServiceGroupExisted(id)))
-      return Promise.reject(new Error("Can't find service group"));
+      throw new Error("Can't find service group");
 
     // Delete its services
     const services = await Service.findAll({
@@ -159,16 +156,16 @@ export async function deleteServiceGroup(id) {
       services.map((s) => {
         const sId = s.id;
         return deleteService(sId);
-      })
+      }),
     );
     const serviceGroup = await ServiceGroup.findByPk(id);
-    if (!serviceGroup) return Promise.resolve(false);
+    if (!serviceGroup) return false;
 
     if (serviceGroup.image?.length) deleteFile(serviceGroup.image);
     await serviceGroup.destroy();
 
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
-    return Promise.reject(new Error(err));
+    throw new Error(err);
   }
 }
