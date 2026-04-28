@@ -1,5 +1,9 @@
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import {
+  DiToken,
+  SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { AnalyticsService } from "../../analytics/analytics.service.js";
 import { CustomerProfileService } from "../../customers/customer-profile/customer-profile.service.js";
 import { CustomerTagMapService } from "../../customers/customer-tag/customer-tag-map.service.js";
 import { CustomerTagService } from "../../customers/customer-tag/customer-tag.service.js";
@@ -46,12 +50,13 @@ export class DependencyManagerV2 {
       SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
       NotificationPreferencesService,
     );
-    this.register(SERVICE_TOKEN.WAIT_LIST, WaitListService);
+    this.register(DiToken.WaitList, WaitListService);
     this.register(SERVICE_TOKEN.WAIT_LIST_SERVICE, WaitListServiceService);
     this.register(SERVICE_TOKEN.CUSTOMER, CustomerService);
     this.register(SERVICE_TOKEN.CUSTOMER_PROFILE, CustomerProfileService);
     this.register(SERVICE_TOKEN.CUSTOMER_TAG, CustomerTagService);
     this.register(SERVICE_TOKEN.CUSTOMER_TAG_MAP, CustomerTagMapService);
+    this.register(DiToken.Analytics, AnalyticsService);
   }
 
   register<T>(token: string, clazz: Constructor<T>) {

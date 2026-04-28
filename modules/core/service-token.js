@@ -24,12 +24,13 @@ export const SERVICE_TOKEN = {
   SERVICE_RESOURCE: "ServiceResourceService",
   EVENT_BUS: "EventBusService",
   NOTIFICATION_PREFERENCES: "NotificationPreferences",
-  WAIT_LIST: "WaitListService",
+  WaitList: "WaitListService",
   WAIT_LIST_SERVICE: "WaitListServiceService",
   CUSTOMER: "CustomerService",
   CUSTOMER_PROFILE: "CustomerProfileService",
   CUSTOMER_TAG: "CustomerTagService",
   CUSTOMER_TAG_MAP: "CustomerTagMapService",
+  Analytics: "Analytics",
 };
 
 export const DiToken = { ...SERVICE_TOKEN };

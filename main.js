@@ -47,6 +47,7 @@ import { customerTagRoutes } from "./src/modules/customers/customer-tag/customer
 import { customerTagMapRoutes } from "./src/modules/customers/customer-tag/customer-tag-map.routes.js";
 import { customerRoutes } from "./src/modules/customers/customer/customer.routes.js";
 import { initCrons } from "./src/modules/cron-job/resync-profile.js";
+import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -95,6 +96,7 @@ app.use(customerRoutes);
 app.use(customerProfileRoutes);
 app.use(customerTagRoutes);
 app.use(customerTagMapRoutes);
+app.use(analyticsRoutes);
 
 console.log("Args:", process.argv);
 
