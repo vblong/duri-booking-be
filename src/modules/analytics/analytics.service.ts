@@ -20,6 +20,8 @@ export class AnalyticsService {
                 raw: true,
             });
             if (!defaultBookingType) throw newError(ErrorEnum.NotFound);
+            from.setHours(0, 0, 0, 0);
+            to.setHours(23, 59, 59, 0);
             const where = {
                 createdAt: {
                     [Op.between]: [from, to],
