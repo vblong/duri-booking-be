@@ -2,9 +2,11 @@ import cron from "node-cron";
 import { CustomerProfileService } from "../customers/customer-profile/customer-profile.service.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
+import { deleteOldWaitListEntriesCron } from "./delete-old-waitlist.js";
 
 export function initCrons() {
     refreshProfilesCron();
+    deleteOldWaitListEntriesCron();
 }
 
 let isRunning = false;
