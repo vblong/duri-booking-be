@@ -48,6 +48,7 @@ import { customerTagMapRoutes } from "./src/modules/customers/customer-tag/custo
 import { customerRoutes } from "./src/modules/customers/customer/customer.routes.js";
 import { initCrons } from "./src/modules/cron-job/resync-profile.js";
 import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
+import { initRoles } from "./src/modules/core/app-initializatiers/role-initializer.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -129,11 +130,14 @@ app.get("/users", async (req, res) => {
   }
 });
 
+// const ADDR = "0.0.0.0";
+const ADDR = "127.0.0.1";
+
 try {
   await runMigrations();
 
   // Sync Database and Start Server
-  app.listen(port, "127.0.0.1", async () => {
+  app.listen(port, ADDR, async () => {
     await initializeDatabase(); // todo deprecated this
 
     registerEventListeners();
@@ -142,7 +146,9 @@ try {
 
     initCrons();
 
-    console.log(`Server is running on http://127.0.0.1:${port}`);
+    initRoles();
+
+    console.log(`Server is running on http://${ADDR}:${port}`);
   });
 } catch (err) {
   console.error(`Failed to start Duri Booking`, err);
