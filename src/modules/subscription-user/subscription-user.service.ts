@@ -1,4 +1,3 @@
-import { stat } from "node:fs";
 import { diManager } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
@@ -304,7 +303,11 @@ export class SubscriptionUserService {
   }
 
   async onCustomerSubscriptionDeleted(stripeEvent: any): Promise<void> {
-    this.onCustomerSubscriptionUpdated(stripeEvent);
+    try {
+      await this.onCustomerSubscriptionUpdated(stripeEvent);
+    } catch (err: any) {
+      throw new Error(err);
+    }
   }
 
   async cancelAllPlan(userId: string): Promise<void> {

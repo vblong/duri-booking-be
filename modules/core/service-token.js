@@ -20,6 +20,7 @@ export const SERVICE_TOKEN = {
   SUBSCRIPTION_PLAN: "SubscriptionPlanService",
   SUBSCRIPTION_USER: "SubscriptionUserService",
   SUBSCRIPTION_USER_HISTORY: "SubscriptionUserHistoryService",
+  SubscriptionUserInvoice: "SubscriptionUserInvoiceService",
   STRIPE: "StripeService",
   SERVICE_RESOURCE: "ServiceResourceService",
   EVENT_BUS: "EventBusService",

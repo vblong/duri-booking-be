@@ -49,6 +49,7 @@ import { customerRoutes } from "./src/modules/customers/customer/customer.routes
 import { initCrons } from "./src/modules/cron-job/resync-profile.js";
 import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
 import { initRoles } from "./src/modules/core/app-initializatiers/role-initializer.js";
+import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-invoice/subscription-user-invoice.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -87,6 +88,7 @@ app.use(userRoleRoutes);
 app.use(subscriptionPlanRoutes);
 app.use(subscriptionUserRoutes);
 app.use(subscriptionUserHistoryRoutes);
+app.use(subscriptionUserInvoiceRoutes);
 app.use(billingRoutes);
 app.use(generalRoutes);
 app.use(resourceRoutes);

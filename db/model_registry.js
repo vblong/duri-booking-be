@@ -34,6 +34,7 @@ import { defineCustomerProfile } from "../src/modules/customers/customer-profile
 import { defineCustomerNote } from "../src/modules/customers/customer-note/customer-note.model.js";
 import { defineCustomerTag } from "../src/modules/customers/customer-tag/customer-tag.model.js";
 import { defineCustomerTagMap } from "../src/modules/customers/customer-tag/customer-tag-map.model.js";
+import { defineSubscriptionUserInvoice } from "../src/modules/subscription-user-invoice/subscription-user-invoice.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -95,6 +96,7 @@ export function registerModels() {
   defineCustomerNote(sequelize);
   defineCustomerTag(sequelize);
   defineCustomerTagMap(sequelize);
+  defineSubscriptionUserInvoice(sequelize);
 
   /**
    * @deprecated
