@@ -123,7 +123,6 @@ export async function updateServiceGroup(input) {
     const error =
       isStringError(id, "id") ||
       isStringError(name, "name") ||
-      isStringError(description, "description") ||
       isPositiveNumberError(sortOrder, "sortOrder");
     if (error) throw error;
 
