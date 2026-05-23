@@ -55,15 +55,9 @@ router.post("/available-timeslots", async (req, res) => {
     const serviceObjs = await Service.findAll({
       where: { id: { [Op.in]: serviceIds } },
     });
-    if (serviceObjs.some((s) => s.internal)) {
-      return endpointBadRequest(res, "A service is internal");
-    }
     const serviceExtraObjs = await ServiceExtra.findAll({
       where: { id: { [Op.in]: serviceIds } },
     });
-    if (serviceExtraObjs.some((s) => s.internal)) {
-      return endpointBadRequest(res, "A service extra is internal");
-    }
     const services = serviceObjs.map((e) => e.get({ plain: true }));
     const serviceExtras = serviceExtraObjs.map((e) => e.get({ plain: true }));
     if (services.length + serviceExtras.length === 0) {
@@ -164,26 +158,6 @@ router.post(
 router.post("/make-booking", async (req, res) => {
   try {
     const input = { ...req.body };
-    // Check for internal services or service extras
-    const serviceIds = input.serviceIds || [];
-    if (serviceIds.length > 0) {
-      // Check Service
-      const services = await Service.findAll({
-        where: { id: { [Op.in]: serviceIds } },
-        attributes: ["id", "internal"],
-      });
-      if (services.some((s) => s.internal)) {
-        return endpointBadRequest(res, "Bad service id");
-      }
-      // Check ServiceExtra
-      const serviceExtras = await ServiceExtra.findAll({
-        where: { id: { [Op.in]: serviceIds } },
-        attributes: ["id", "internal"],
-      });
-      if (serviceExtras.some((s) => s.internal)) {
-        return endpointBadRequest(res, "Bad service id");
-      }
-    }
     const result = await createBooking(input);
     return res.json(result);
   } catch (error) {

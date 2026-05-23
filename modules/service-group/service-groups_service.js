@@ -8,6 +8,7 @@ import { deleteFile } from "../../helper/fileUpload.js";
 import { BaseService } from "../core/base-service.js";
 import { isServiceCatalogExisted } from "../service-catalog/service_catalog_service.js";
 import { deleteService } from "../service/service_service.js";
+import { v4 as uuidv4 } from "uuid";
 
 export class ServiceGroupService extends BaseService {
   async getByServiceCatalogId(serviceCatalogId) {
@@ -87,7 +88,7 @@ export async function changeServiceGroupImage(id, filename) {
 }
 
 export async function createServicegroup(input) {
-  const { id, name, description, image, createdBy, serviceCatalogId } = input;
+  let { id, name, description, image, createdBy, serviceCatalogId } = input;
   try {
     let error;
     error =
@@ -106,12 +107,21 @@ export async function createServicegroup(input) {
     );
     const sortOrder = countResult[0].count;
 
+    // Precheck for existing id
+    while (true) {
+      const existed = await ServiceGroup.findByPk(id);
+      if (!existed) break;
+
+      id = uuidv4();
+    }
+
     const [insertedRow] = await pool.execute(
       `INSERT INTO serviceGroup (id, name, description, image, sortOrder, createdBy, serviceCatalogId) VALUES(?, ?, ?, ?, ?, ?, ?)`,
       [id, name, description, image, sortOrder, createdBy, serviceCatalogId],
     );
 
-    return insertedRow.affectedRows === 1;
+    const sg = await ServiceGroup.findByPk(id);
+    return sg ?? insertedRow.affectedRows === 1;
   } catch (err) {
     throw new Error(err);
   }

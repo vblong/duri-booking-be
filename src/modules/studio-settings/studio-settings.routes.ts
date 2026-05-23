@@ -23,17 +23,17 @@ router.get(
       const { studioId } = req.params;
       const actor = req.user;
       const studioSettingService: StudioSettingsService = diManagerV2.get(
-        SERVICE_TOKEN.STUDIO_SETTING
+        SERVICE_TOKEN.STUDIO_SETTING,
       );
       const settings = await studioSettingService.getByStudioId(
         actor.id,
-        studioId
+        studioId,
       );
       return res.json(settings);
     } catch (err: any) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // get all
@@ -41,7 +41,7 @@ router.get("/studio-settings/:studioId/public", async (req: any, res) => {
   try {
     const { studioId } = req.params;
     const studioSettingService: StudioSettingsService = diManagerV2.get(
-      SERVICE_TOKEN.STUDIO_SETTING
+      SERVICE_TOKEN.STUDIO_SETTING,
     );
     const settings = await studioSettingService.getByStudioId("", studioId);
     return res.json(settings);
@@ -60,7 +60,7 @@ router.post(
       const { studioId, settings } = req.body;
       const actor = req.user;
       const studioSettingService: StudioSettingsService = diManagerV2.get(
-        SERVICE_TOKEN.STUDIO_SETTING
+        SERVICE_TOKEN.STUDIO_SETTING,
       );
       const result = await Promise.all(
         settings.map(
@@ -71,16 +71,16 @@ router.post(
               studioId,
               isPrivate ?? false,
               key,
-              value
+              value,
             );
-          }
-        )
+          },
+        ),
       );
       return res.json(result);
     } catch (err: any) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // Delete
@@ -93,12 +93,12 @@ router.delete(
       const { studioId, key } = req.body;
       const actor = req.user;
       const studioSettingService: StudioSettingsService = diManagerV2.get(
-        SERVICE_TOKEN.STUDIO_SETTING
+        SERVICE_TOKEN.STUDIO_SETTING,
       );
       await studioSettingService.delete(actor.id, studioId, key);
       return endpointSuccess(res);
     } catch (err: any) {
       return endpointError(res, err);
     }
-  }
+  },
 );

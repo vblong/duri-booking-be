@@ -29,16 +29,15 @@ router.get(
   async (req, res) => {
     try {
       const { serviceCatalogId } = req.query;
-      const serviceGroups = await getServiceGroupsByServiceCatalogId(
-        serviceCatalogId
-      );
+      const serviceGroups =
+        await getServiceGroupsByServiceCatalogId(serviceCatalogId);
       if (!serviceGroups)
         return res.status(403).json({ error: "Can't find service group" });
       return res.json(serviceGroups);
     } catch (err) {
       return res.status(500).json(err.message);
     }
-  }
+  },
 );
 
 // get by id
@@ -54,7 +53,7 @@ router.get(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // create
@@ -72,11 +71,11 @@ router.post(
     };
     try {
       const result = await createServicegroup(input);
-      return endpointBoolean(res, result);
+      return res.json(result);
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // update/
@@ -93,7 +92,7 @@ router.put(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // update image
@@ -114,7 +113,7 @@ router.post(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // delete
@@ -130,5 +129,5 @@ router.delete(
     } catch (err) {
       return endpointError(res, err);
     }
-  }
+  },
 );
