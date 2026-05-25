@@ -93,8 +93,18 @@ export class StudioService extends BaseService {
       const model = this.getModel();
       const canCreate = await suService.canCreateStudio(actor?.id);
       if (!canCreate) throw new Error("Lack subscription plan");
-      let { name, description, street, postalCode, email, phone, image, slug } =
-        input;
+      let {
+        name,
+        description,
+        street,
+        streetNumber,
+        postalCode,
+        city,
+        email,
+        phone,
+        image,
+        slug,
+      } = input;
 
       // Check handle/slug
       if (slug) {
@@ -128,11 +138,13 @@ export class StudioService extends BaseService {
       const studio = await model.create({
         id,
         name,
-        description,
-        street,
-        postalCode,
-        email,
-        phone,
+        description: description ?? "",
+        street: street ?? "",
+        streetNumber: streetNumber ?? "",
+        postalCode: postalCode ?? "",
+        city: city ?? "",
+        email: email ?? "",
+        phone: phone ?? "",
         image,
         handle: slug,
         createdBy: actor.id,
