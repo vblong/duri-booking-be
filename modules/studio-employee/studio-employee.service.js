@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, where } from "sequelize";
 import { models, StudioEmployee } from "../../db/model_registry.js";
 import { isStringError } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
@@ -9,6 +9,45 @@ import { TokenType } from "../../src/modules/user-token/user-token.model.js";
 import bcrypt from "bcrypt";
 
 export class StudioEmployeeService extends BaseService {
+  async getOwnerOfStore(studioId) {
+    try {
+      const model = this.getModel();
+      const ownerRelationship = await model.findOne({
+        where: {
+          studioId,
+          role: "owner",
+        },
+        raw: true,
+      });
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const ownerUser = await userService.getUserById(
+        ownerRelationship.employeeId,
+      );
+
+      return {
+        ...ownerUser,
+        relationship: ownerRelationship,
+      };
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async getOwnerEmail(studioId) {
+    try {
+      const owner = await this.getOwnerOfStore(studioId);
+      if (owner) {
+        const userService = diManager.get(SERVICE_TOKEN.USER);
+        const ownerUser = await userService.getUserById(owner.employeeId);
+        if (ownerUser?.emailVerified) return ownerUser?.email;
+      }
+      return null;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
   async getById(id) {
     try {
       const model = this.getModel();
@@ -570,14 +609,14 @@ export class StudioEmployeeService extends BaseService {
           inviterUser?.name ?? "",
           user?.name,
           studio?.name,
-          'invitor'
+          "invitor",
         );
         await mailSenderService.sendStudioMemberInvitationAcceptanceEmail(
           [user.email],
           inviterUser?.name ?? "",
           user?.name,
           studio?.name,
-          'invitee'
+          "invitee",
         );
       }
 

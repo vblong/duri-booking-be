@@ -25,7 +25,7 @@ import {
   NotificationEventType,
 } from "../../src/modules/notification-preferences/notification-preferences.model.js";
 import { t } from "../../src/modules/translation/translate.service.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -44,11 +44,13 @@ export class MailSenderService {
     eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
       this.sendBookingCancellationEmail(data);
       this.sendBookingCancellationEmail(data, true);
+      this.sendBookingCancellationEmailOwner(data);
     });
 
     eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
       this.sendBookingRescheduleEmail(data);
       this.sendBookingRescheduleEmail(data, true);
+      this.sendBookingRescheduleEmailOwner(data);
     });
 
     eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) => {
@@ -143,9 +145,12 @@ export class MailSenderService {
   }
 
   async sendBookingConfirmationEmailAdmin(booking: any) {
+    const recipients = [];
     const userService = diManager.get(SERVICE_TOKEN.USER);
     const employee = await userService.getUserById(booking?.employeeId);
-    if (!employee?.emailVerified) return; // email is not yet verified or user not found
+    if (employee?.emailVerified) {
+      recipients.push(employee.email);
+    }
 
     // Check if noti pref is enabled
     const notificationPreferencesService = diManagerV2.get(
@@ -211,9 +216,15 @@ export class MailSenderService {
       "email.bookingConfirmationAdminSubject",
     );
 
+    // Also send to the store's owner
+    const ownerEmail = await this.getStoreOwnerEmail(booking?.studio?.id);
+    if (ownerEmail?.length) recipients.push(ownerEmail);
+
+    if (recipients.length === 0) return;
+
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
-      to: employee.email,
+      to: recipients,
       subject: subject,
       html: content,
     };
@@ -280,6 +291,7 @@ export class MailSenderService {
       {
         customerName: booking?.customerName,
         bookingTime: emailTime,
+        receiverName: employeeName,
         employeeName: employeeName,
         bookingLink: `${process.env.CLIENT_URL}/booking/${booking.id}`,
         studio: booking?.studio,
@@ -333,10 +345,173 @@ export class MailSenderService {
     });
   }
 
-  async sendBookingRescheduleEmail(data: any, admin: boolean = false) {
-    let { booking, studio, oldTimeStr, oldEmployeeId, newEmployeeId } = data;
-    if (!booking?.customerEmail?.length && !admin) return; // No email to send to
+  async sendBookingCancellationEmailOwner(booking: any) {
+    const studio = booking?.studio;
+    const owner = await this.getStoreOwner(studio?.id);
+    if (owner?.email?.length === 0 || owner?.emailVerified === false) return;
 
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const employee = await userService.getUserById(booking?.employeeId);
+
+    // TODO Check if noti pref is enabled when sending to owner
+
+    // Employee name
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+    // Time
+    const timezonedTime = await getBookingTimeWithTimezone(
+      booking.id,
+      booking.studio.timezone,
+    );
+    let emailTime = dayjs(timezonedTime.startTime)
+      .tz(booking.studio.timezone)
+      .format(this.DAYJS_DE);
+
+    // Content
+    const content = this.renderTemplate(
+      "booking-cancelled-admin",
+      owner?.language || LANGUAGE.GERMAN,
+      {
+        customerName: booking?.customerName,
+        bookingTime: emailTime,
+        receiverName: owner?.name ?? "Unknown",
+        employeeName: employeeName,
+        bookingLink: `${process.env.CLIENT_URL}/booking/${booking.id}`,
+        studio: booking?.studio,
+        paymentType: "Vor ort",
+        bookingId: booking.id,
+      },
+    );
+
+    // Recipient
+    const recipient = [owner?.email];
+
+    // Subject
+    const subjectKey = "email.bookingCancellationAdminSubject";
+    const subject = await t(owner?.language || LANGUAGE.GERMAN, subjectKey);
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: subject,
+      html: content,
+    };
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingRescheduleEmailOwner(data: any) {
+    let { booking, oldTimeStr, oldEmployeeId, newEmployeeId } = data;
+    const studio = booking?.studio;
+    const owner = await this.getStoreOwner(studio?.id);
+    if (owner?.email?.length === 0 || owner?.emailVerified === false) return;
+
+    const userService = diManager.get(SERVICE_TOKEN.USER);
+    const oldEmployee = await userService.getUserById(oldEmployeeId);
+    const employeeChanged = oldEmployeeId !== newEmployeeId;
+
+    // TODO Check if noti pref is enabled when sending to admin(s)
+
+    // Subject
+    const subjectKey = "email.bookingRescheduledAdminSubject";
+    const subject = await t(owner?.language || LANGUAGE.GERMAN, subjectKey);
+
+    // Recipient
+    const recipient = [owner?.email];
+
+    // Old booking time
+    let oldBookingTime = null;
+    if (oldTimeStr) {
+      const timezonedOldBookingTime = timeString2TimezoneDate(
+        oldTimeStr,
+        studio?.timezone,
+      );
+      oldBookingTime = dayjs(timezonedOldBookingTime)
+        .tz(booking.studio.timezone)
+        .format(this.DAYJS_DE);
+    }
+
+    // Time
+    const timezonedTime = await getBookingTimeWithTimezone(
+      booking.id,
+      booking.studio.timezone,
+    );
+    let emailTime = dayjs(timezonedTime.startTime)
+      .tz(booking.studio.timezone)
+      .format(this.DAYJS_DE);
+
+    // Old employee name
+    let oldEmployeeName = null;
+    if (employeeChanged) {
+      oldEmployeeName = await getEmployeeNameAlias(
+        booking?.studio?.id,
+        oldEmployeeId,
+      );
+      if (!oldEmployeeName?.length) oldEmployeeName = oldEmployee?.name;
+      if (!oldEmployeeName?.length) oldEmployeeName = "Unknown";
+    }
+
+    // Employee name
+    let employeeName = await getEmployeeNameAlias(
+      booking?.studio?.id,
+      booking?.employee?.id,
+    );
+    if (!employeeName?.length) employeeName = booking?.employee?.name;
+    if (!employeeName?.length) employeeName = "Unknown";
+
+    // Booking price
+    const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
+
+    // Content
+    const content = this.renderTemplate(
+      "booking-rescheduled-admin",
+      owner?.language || LANGUAGE.GERMAN,
+      {
+        customerName: booking?.customerName,
+        oldBookingTime: oldBookingTime,
+        bookingTime: emailTime,
+        bookingDuration: formatMinutes(booking.bookingDurationInMinutes),
+        bookingPrice: bookingPrice,
+        oldEmployeeName: oldEmployeeName,
+        employeeName: employeeName,
+        bookingLink: `${process.env.CLIENT_URL}/booking/${booking.id}`,
+        studio: booking?.studio,
+        paymentType: "Vor ort",
+        bookingId: booking?.id,
+      },
+    );
+
+    const mailOptions = {
+      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+      to: recipient,
+      subject: subject,
+      html: content,
+    };
+
+    transporter.sendMail(mailOptions, (error: any, info: any) => {
+      if (error) {
+        console.log("Error:", error);
+      } else {
+        console.log(`Email sent to ${booking.email}:`, info.response);
+      }
+    });
+  }
+
+  async sendBookingRescheduleEmail(data: any, admin: boolean = false) {
+    let { booking, oldTimeStr, oldEmployeeId, newEmployeeId } = data;
+    if (!booking?.customerEmail?.length && !admin) return; // No email to send to
+    const studio = booking?.studio;
     const userService = diManager.get(SERVICE_TOKEN.USER);
     const oldEmployee = await userService.getUserById(oldEmployeeId);
     const employee = await userService.getUserById(newEmployeeId);
@@ -854,5 +1029,23 @@ export class MailSenderService {
         console.log("Email sent:", info.response);
       }
     });
+  }
+
+  async getStoreOwner(storeId: string) {
+    try {
+      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      return await studioEmployeeService.getOwnerOfStore(storeId);
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async getStoreOwnerEmail(storeId: string) {
+    try {
+      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      return await studioEmployeeService.getOwnerEmail(storeId);
+    } catch (err: any) {
+      throw new Error(err);
+    }
   }
 }

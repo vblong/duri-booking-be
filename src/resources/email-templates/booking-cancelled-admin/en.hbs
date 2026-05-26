@@ -1,22 +1,22 @@
-<p>Dear {{employeeName}},</p>
+<p>Dear {{receiverName}},</p>
 <p>&nbsp;</p>
 <p>The following booking has been cancelled:</p>
 <ul>
-    <li>Customer: <strong>{{customerName}}</strong></li>
-    <li>Date time: <strong>{{bookingTime}}</strong></li>
-    <li>Payment: {{paymentType}}</li>
-    <li>By: <strong>{{employeeName}}</strong></li>
-    <li>Booking id: <strong>{{bookingId}}</strong></li>
+  <li>Customer: <strong>{{customerName}}</strong></li>
+  <li>Date time: <strong>{{bookingTime}}</strong></li>
+  <li>Payment: {{paymentType}}</li>
+  <li>By: <strong>{{employeeName}}</strong></li>
+  <li>Booking id: <strong>{{bookingId}}</strong></li>
 </ul>
 <p>&nbsp;</p>
 <p>{{studio.name}}</p>
 <p>{{studio.street}} {{studio.streetNumber}}</p>
 <p>{{studio.postalCode}} {{studio.city}}</p>
 {{#if studio.phone}}
-<p>Tel: {{studio.phone}}</p>
+  <p>Tel: {{studio.phone}}</p>
 {{/if}}
 {{#if studio.email}}
-<p>Email: {{studio.email}}</p>
+  <p>Email: {{studio.email}}</p>
 {{/if}}
 <p>_________________________</p>
 <p>Powered by Duri Booking</p>
