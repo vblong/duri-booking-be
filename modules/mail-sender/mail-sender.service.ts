@@ -145,97 +145,103 @@ export class MailSenderService {
   }
 
   async sendBookingConfirmationEmailAdmin(booking: any) {
-    const recipients = [];
-    const userService = diManager.get(SERVICE_TOKEN.USER);
-    const employee = await userService.getUserById(booking?.employeeId);
-    if (employee?.emailVerified) {
-      recipients.push(employee.email);
-    }
-
-    // Check if noti pref is enabled
-    const notificationPreferencesService = diManagerV2.get(
-      SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
-    );
-    const selfNotiEnabled = await notificationPreferencesService.isNotiEnabled(
-      booking.employee?.id,
-      null,
-      NotificationEventType.BOOKING_NEW,
-      NotificationChannel.EMAIL,
-    );
-    const studioNotiEnabled =
-      await notificationPreferencesService.isNotiEnabled(
-        booking.employee?.id,
-        booking?.studio?.id,
-        NotificationEventType.BOOKING_NEW,
-        NotificationChannel.EMAIL,
-      );
-    if (!selfNotiEnabled || !studioNotiEnabled) return;
-
-    // Employee name
-    let employeeName = await getEmployeeNameAlias(
-      booking?.studio?.id,
-      booking?.employee?.id,
-    );
-    if (!employeeName?.length) employeeName = booking?.employee?.name;
-    if (!employeeName?.length) employeeName = "Unknown";
-
-    // Time
-    let emailTime = dayjs(booking.startTime).format(this.DAYJS_DE);
-    if (booking.startTimeParse) {
-      emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
-        this.DAYJS_DE,
-      );
-    }
-
-    // Booking duration
-    const bookingDuration = formatMinutes(booking.totalDuration);
-
-    // Booking price
-    const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
-
-    // Content
-    const content = this.renderTemplate(
-      "new-booking-admin",
-      booking.language || LANGUAGE.GERMAN,
-      {
-        customerName: booking.name,
-        bookingTime: emailTime,
-        bookingDuration: bookingDuration,
-        employeeName: employeeName,
-        bookingPrice: bookingPrice,
-        services: booking?.services ?? [],
-        bookingLink: `${process.env.CLIENT_URL}/booking/${booking.generatedBookingId}`,
-        studio: booking?.studio,
-        paymentType: "Vor ort",
-      },
-    );
-
-    // Subject
-    const subject = await t(
-      booking.language || LANGUAGE.GERMAN,
-      "email.bookingConfirmationAdminSubject",
-    );
-
-    // Also send to the store's owner
-    const ownerEmail = await this.getStoreOwnerEmail(booking?.studio?.id);
-    if (ownerEmail?.length) recipients.push(ownerEmail);
-
-    if (recipients.length === 0) return;
-
-    const mailOptions = {
-      from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
-      to: recipients,
-      subject: subject,
-      html: content,
-    };
-
-    transporter.sendMail(mailOptions, (error: any, info: any) => {
-      if (error) {
-        console.log("Error:", error);
-      } else {
-        console.log(`Email sent to ${booking.email}:`, info.response);
+    try {
+      const recipients = [];
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const employee = await userService.getUserById(booking?.employeeId);
+      if (employee?.emailVerified) {
+        recipients.push(employee.email);
       }
-    });
+
+      // Check if noti pref is enabled
+      const notificationPreferencesService = diManagerV2.get(
+        SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
+      );
+      const selfNotiEnabled =
+        await notificationPreferencesService.isNotiEnabled(
+          booking.employee?.id,
+          null,
+          NotificationEventType.BOOKING_NEW,
+          NotificationChannel.EMAIL,
+        );
+      const studioNotiEnabled =
+        await notificationPreferencesService.isNotiEnabled(
+          booking.employee?.id,
+          booking?.studio?.id,
+          NotificationEventType.BOOKING_NEW,
+          NotificationChannel.EMAIL,
+        );
+      if (!selfNotiEnabled || !studioNotiEnabled) return;
+
+      // Employee name
+      let employeeName = await getEmployeeNameAlias(
+        booking?.studio?.id,
+        booking?.employee?.id,
+      );
+      if (!employeeName?.length) employeeName = booking?.employee?.name;
+      if (!employeeName?.length) employeeName = "Unknown";
+
+      // Time
+      let emailTime = dayjs(booking.startTime).format(this.DAYJS_DE);
+      if (booking.startTimeParse) {
+        emailTime = dayjs(booking.startTime, booking.startTimeParse).format(
+          this.DAYJS_DE,
+        );
+      }
+
+      // Booking duration
+      const bookingDuration = formatMinutes(booking.totalDuration);
+
+      // Booking price
+      const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
+
+      // Content
+      const content = this.renderTemplate(
+        "new-booking-admin",
+        employee?.language || LANGUAGE.GERMAN,
+        {
+          customerName: booking.name,
+          bookingTime: emailTime,
+          bookingDuration: bookingDuration,
+          employeeName: employeeName,
+          bookingPrice: bookingPrice,
+          services: booking?.services ?? [],
+          bookingLink: `${process.env.CLIENT_URL}/booking/${booking.generatedBookingId}`,
+          studio: booking?.studio,
+          paymentType: "Vor ort",
+        },
+      );
+
+      // Subject
+      const subject = await t(
+        employee?.language || LANGUAGE.GERMAN,
+        "email.bookingConfirmationAdminSubject",
+      );
+
+      // Also send to the store's owner
+      const owner = await this.getStoreOwner(booking?.studio?.id);
+      if (owner?.email?.length && owner?.emailVerified)
+        recipients.push(owner?.email);
+
+      if (recipients.length === 0) return;
+
+      const mailOptions = {
+        from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
+        to: recipients,
+        subject: subject,
+        html: content,
+      };
+
+      transporter.sendMail(mailOptions, (error: any, info: any) => {
+        if (error) {
+          console.log("Error:", error);
+        } else {
+          console.log(`Email sent to ${booking.email}:`, info.response);
+        }
+      });
+    } catch (err: any) {
+      console.error("Error during sending email to admin", err);
+    }
   }
 
   async sendBookingCancellationEmail(booking: any, admin: boolean = false) {
