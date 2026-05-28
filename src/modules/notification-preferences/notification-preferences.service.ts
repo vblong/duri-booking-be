@@ -1,6 +1,10 @@
 import { diManager } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
-import { NotificationChannel, NotificationEventType, NotificationPreferences } from "./notification-preferences.model.js";
+import {
+    NotificationChannel,
+    NotificationEventType,
+    NotificationPreferences,
+} from "./notification-preferences.model.js";
 
 export class NotificationPreferencesService {
     async getMy(userId: string) {
@@ -8,9 +12,9 @@ export class NotificationPreferencesService {
             const noti = await NotificationPreferences.findAll({
                 where: {
                     userId,
-                    studioId: null
+                    studioId: null,
                 },
-                raw: true
+                raw: true,
             });
             return noti;
         } catch (err: any) {
@@ -20,12 +24,17 @@ export class NotificationPreferencesService {
 
     async getMyStudioNotis(actorId: string, studioId: string) {
         try {
-            const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-            const canManage = await studioEmployeeService.canManageStudio(actorId, studioId);
+            const studioEmployeeService = diManager.get(
+                SERVICE_TOKEN.STUDIO_EMPLOYEE,
+            );
+            const canManage = await studioEmployeeService.canManageStudio(
+                actorId,
+                studioId,
+            );
             if (!canManage) throw new Error("Prohibited");
 
             const noti = await NotificationPreferences.findAll({
-                where: { studioId }
+                where: { studioId },
             });
 
             return noti;
@@ -34,11 +43,19 @@ export class NotificationPreferencesService {
         }
     }
 
-    async toggleOwn(userId: string, event: NotificationEventType, channel: NotificationChannel, enabled: boolean) {
+    async toggleOwn(
+        userId: string,
+        event: NotificationEventType,
+        channel: NotificationChannel,
+        enabled: boolean,
+    ) {
         try {
             let noti = await NotificationPreferences.findOne({
                 where: {
-                    userId, studioId: null, event, channel
+                    userId,
+                    studioId: null,
+                    event,
+                    channel,
                 },
             });
             if (noti) {
@@ -46,9 +63,12 @@ export class NotificationPreferencesService {
                 await noti.save();
             } else {
                 noti = await NotificationPreferences.create({
-                    userId, studioId: null, channel, event, enabled
-                })
-
+                    userId,
+                    studioId: null,
+                    channel,
+                    event,
+                    enabled,
+                });
             }
             return noti;
         } catch (err: any) {
@@ -56,23 +76,36 @@ export class NotificationPreferencesService {
         }
     }
 
-    async toggleStudio(actorId: string, userId: string, studioId: string, event: NotificationEventType, channel: NotificationChannel, enabled: boolean) {
+    async toggleStudio(
+        actorId: string,
+        userId: string,
+        studioId: string,
+        event: NotificationEventType,
+        channel: NotificationChannel,
+        enabled: boolean,
+    ) {
         try {
             if (!studioId?.length) throw new Error("Cannot edit others property");
-
-            const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-            const canManage = await studioEmployeeService.canManageStudio(actorId, studioId);
+            const studioEmployeeService = diManager.get(
+                SERVICE_TOKEN.STUDIO_EMPLOYEE,
+            );
+            const canManage = await studioEmployeeService.canManageStudio(
+                actorId,
+                studioId,
+            );
             if (!canManage) throw new Error("Prohibited");
-
             const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
                 userId,
-                studioId
+                studioId,
             );
             if (!employeeInStudio)
                 throw new Error("Employee not belong to the studio");
             let noti = await NotificationPreferences.findOne({
                 where: {
-                    userId, studioId, event, channel
+                    userId,
+                    studioId,
+                    event,
+                    channel,
                 },
             });
             if (noti) {
@@ -80,9 +113,12 @@ export class NotificationPreferencesService {
                 await noti.save();
             } else {
                 noti = await NotificationPreferences.create({
-                    userId, studioId, channel, event, enabled
-                })
-
+                    userId,
+                    studioId,
+                    channel,
+                    event,
+                    enabled,
+                });
             }
             return noti;
         } catch (err: any) {
@@ -90,13 +126,21 @@ export class NotificationPreferencesService {
         }
     }
 
-    async isNotiEnabled(userId: string, studioId: string | null, event: NotificationEventType, channel: NotificationChannel) {
+    async isNotiEnabled(
+        userId: string,
+        studioId: string | null,
+        event: NotificationEventType,
+        channel: NotificationChannel,
+    ) {
         try {
             // If noti is not yet existed => default to true
             const noti = await NotificationPreferences.findOne({
                 where: {
-                    userId, studioId, event, channel
-                }
+                    userId,
+                    studioId,
+                    event,
+                    channel,
+                },
             });
             if (!noti) return true;
 
