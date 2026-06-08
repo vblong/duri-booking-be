@@ -1,12 +1,20 @@
 {
     "email": {
-        "bookingConfirmationSubject": "Xác nhận đặt chỗ tại {{studioName}}",
-        "bookingConfirmationAdminSubject": "Có lịch hẹn mới",
-        "bookingCancellationSubject": "Lịch hẹn bị hủy",
         "bookingCancellationAdminSubject": "Lịch hẹn bị hủy",
-        "bookingRescheduledSubject": "Lịch hẹn thay đổi",
-        "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi",
+        "bookingCancellationSubject": "Lịch hẹn bị hủy",
+        "bookingConfirmationAdminSubject": "Có lịch hẹn mới",
+        "bookingConfirmationSubject": "Xác nhận đặt chỗ tại {{studioName}}",
+        "bookingEmployeeChangedAdminSubject": "Lịch hẹn thay đổi",
         "bookingEmployeeChangedSubject": "Lịch hẹn thay đổi",
-        "bookingEmployeeChangedAdminSubject": "Lịch hẹn thay đổi"
+        "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi",
+        "bookingRescheduledSubject": "Lịch hẹn thay đổi"
+    },
+    "Report": {
+        "Amount": "Số lượng (€)",
+        "Customer": "Khách hàng",
+        "Date": "Ngày",
+        "TimeSpan": "Từ {{from}} đến {{to}}",
+        "Title": "Báo cáo doanh thu",
+        "Total": "Tổng doanh thu"
     }
 }

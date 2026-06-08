@@ -214,7 +214,7 @@ export class MailSenderService {
 
       // Subject
       const subject = await t(
-        employee?.language || LANGUAGE.GERMAN,
+        owner?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
 

@@ -1,12 +1,20 @@
 {
     "email": {
-        "bookingConfirmationSubject": "Vielen Dank für Ihre Buchung bei {{studioName}}",
-        "bookingConfirmationAdminSubject": "Es gibt einen neuen Termin",
-        "bookingCancellationSubject": "Buchung storniert",
         "bookingCancellationAdminSubject": "Buchung storniert",
-        "bookingRescheduledSubject": "Buchung verschoben",
-        "bookingRescheduledAdminSubject": "Buchung verschoben",
+        "bookingCancellationSubject": "Buchung storniert",
+        "bookingConfirmationAdminSubject": "Es gibt einen neuen Termin",
+        "bookingConfirmationSubject": "Vielen Dank für Ihre Buchung bei {{studioName}}",
+        "bookingEmployeeChangedAdminSubject": "Buchung geändert",
         "bookingEmployeeChangedSubject": "Buchung geändert",
-        "bookingEmployeeChangedAdminSubject": "Buchung geändert"
+        "bookingRescheduledAdminSubject": "Buchung verschoben",
+        "bookingRescheduledSubject": "Buchung verschoben"
+    },
+    "Report": {
+        "Amount": "Betrag (€)",
+        "Customer": "Kunde",
+        "Date": "Datum",
+        "TimeSpan": "Von {{from}} bis {{to}}",
+        "Title": "Umsatzbericht",
+        "Total": "Gesamtumsatz"
     }
 }

@@ -35,3 +35,72 @@ analyticsRoutes.get(
         }
     },
 );
+
+// download csv
+analyticsRoutes.get(
+    "/analytics/store/:storeId/csv",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view"]),
+    async (req: any, res) => {
+        try {
+            const { from, to, language } = req.query;
+            const { storeId } = req.params;
+            const analyticsService: AnalyticsService = diManagerV2.get(
+                DiToken.Analytics,
+            );
+            const csv = await analyticsService.export(
+                storeId,
+                new Date(from),
+                new Date(to),
+                "csv",
+                language ?? "de",
+            );
+
+            res.setHeader("Content-Type", "text/csv; charset=utf-8");
+            res.setHeader(
+                "Content-Disposition",
+                'attachment; filename="revenue-export.csv"',
+            );
+
+            return res.send(csv);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// download pdf
+analyticsRoutes.get(
+    "/analytics/store/:storeId/pdf",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view"]),
+    async (req: any, res) => {
+        try {
+            const { from, to, language } = req.query;
+            const { storeId } = req.params;
+            const analyticsService: AnalyticsService = diManagerV2.get(
+                DiToken.Analytics,
+            );
+            const pdf = await analyticsService.export(
+                storeId,
+                new Date(from),
+                new Date(to),
+                "pdf",
+                language ?? "de",
+            );
+
+            res.setHeader("Content-Type", "application/pdf");
+
+            res.setHeader(
+                "Content-Disposition",
+                'attachment; filename="umsatzbericht.pdf"',
+            );
+
+            return res.send(pdf);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);

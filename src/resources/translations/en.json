@@ -1,12 +1,20 @@
 {
     "email": {
-        "bookingConfirmationSubject": "Your booking at {{studioName}} is confirmed",
-        "bookingConfirmationAdminSubject": "There is a new appointment",
-        "bookingCancellationSubject": "Booking cancelled",
         "bookingCancellationAdminSubject": "Booking cancelled",
-        "bookingRescheduledSubject": "Booking rescheduled",
-        "bookingRescheduledAdminSubject": "Booking rescheduled",
+        "bookingCancellationSubject": "Booking cancelled",
+        "bookingConfirmationAdminSubject": "There is a new appointment",
+        "bookingConfirmationSubject": "Your booking at {{studioName}} is confirmed",
+        "bookingEmployeeChangedAdminSubject": "Booking changed",
         "bookingEmployeeChangedSubject": "Booking changed",
-        "bookingEmployeeChangedAdminSubject": "Booking changed"
+        "bookingRescheduledAdminSubject": "Booking rescheduled",
+        "bookingRescheduledSubject": "Booking rescheduled"
+    },
+    "Report": {
+        "Amount": "Amount (€)",
+        "Customer": "Customer",
+        "Date": "Date",
+        "TimeSpan": "From {{from}} to {{to}}",
+        "Title": "Revenue report",
+        "Total": "Total revenue"
     }
 }
