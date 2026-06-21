@@ -7,7 +7,11 @@ import {
   ServiceExtra,
   Studio,
 } from "../db/model_registry.js";
-import { authenticateToken, authorizeRoles } from "../helper/authentication.js";
+import {
+  authenticateToken,
+  authorizeRoles,
+  tryExtractUser,
+} from "../helper/authentication.js";
 import {
   endpointBadRequest,
   endpointBoolean,
@@ -155,9 +159,15 @@ router.post(
   },
 );
 
-router.post("/make-booking", async (req, res) => {
+router.post("/make-booking", tryExtractUser, async (req, res) => {
   try {
-    const input = { ...req.body };
+    let input = { ...req.body };
+    if (req.user) {
+      input = {
+        ...input,
+        createdBy: req?.user?.id,
+      };
+    }
     const result = await createBooking(input);
     return res.json(result);
   } catch (error) {

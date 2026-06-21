@@ -447,6 +447,7 @@ export async function createBooking(input) {
       bookingTypeId,
       dynamicEmployee,
       language,
+      createdBy,
     } = input;
     let error =
       isStringError(name, "name") ||
@@ -606,6 +607,7 @@ export async function createBooking(input) {
       bookingTypeId: bookingTypeId,
       dynamicEmployee: dynamicEmployee ?? false,
       language: language ?? LANGUAGE.GERMAN,
+      createdBy: createdBy ?? null,
     });
 
     await Promise.all(
@@ -649,6 +651,12 @@ export async function createBooking(input) {
     // Send emails
     const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
     eventBusService.emit(EventTypes.Booking.Created, emailBookingObj);
+
+    // Save phone number to the user account if not existed
+    if (createdBy) {
+      const userService = diManager.get(DiToken.USER);
+      await userService.updatePhoneNumber(createdBy, phone, false);
+    }
     return booking;
   } catch (err) {
     throw new Error(err);

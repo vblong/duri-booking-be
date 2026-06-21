@@ -5,6 +5,26 @@ import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
 export const SECRET_KEY = "your_secret_key";
 
+export const tryExtractUser = (req, res, next) => {
+  let token = req.headers["authorization"];
+  if (!token) {
+    next();
+    return;
+  }
+
+  // Check if token starts with 'Bearer ' and remove the prefix if it does
+  if (token.startsWith("Bearer ")) {
+    token = token.slice(7).trim(); // Remove the 'Bearer ' prefix
+    const parts = token.split(" ");
+    token = parts[0];
+  }
+
+  jwt.verify(token, SECRET_KEY, (err, user) => {
+    req.user = user;
+    next();
+  });
+};
+
 export const authenticateToken = (req, res, next) => {
   let token = req.headers["authorization"];
   if (!token) {

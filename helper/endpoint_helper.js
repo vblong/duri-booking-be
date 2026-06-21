@@ -12,8 +12,8 @@ export function endpointBadRequest(res, message = "bad request") {
 
 export function endpointError(
   res,
-  error = null,
-  message = "An error has occured"
+  error = null | Error,
+  message = "An error has occured",
 ) {
   if (error) return res.status(500).json({ message: error.message });
   return res.status(500 > json({ message: message }));

@@ -4,6 +4,7 @@ import {
 } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import { AnalyticsService } from "../../analytics/analytics.service.js";
+import { AuthService } from "../../auth/auth.service.js";
 import { CustomerProfileService } from "../../customers/customer-profile/customer-profile.service.js";
 import { CustomerTagMapService } from "../../customers/customer-tag/customer-tag-map.service.js";
 import { CustomerTagService } from "../../customers/customer-tag/customer-tag.service.js";
@@ -33,6 +34,7 @@ export class DependencyManagerV2 {
   }
 
   private initialRegister() {
+    this.register(DiToken.Auth, AuthService);
     this.register(SERVICE_TOKEN.ROLE, RoleService);
     this.register(SERVICE_TOKEN.USER_TOKEN, UserTokenService);
     this.register(SERVICE_TOKEN.USER_ROLE, UserRoleService);

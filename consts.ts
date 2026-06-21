@@ -12,4 +12,5 @@ export const Constants = {
     CHURN_RISK_LAST_VISIT_LARGER_THAN: 60,
     LOYAL_LAST_VISIT_WITHIN_DAYS: 30,
   },
+  PASSWORD_LENGTH: 6,
 };
