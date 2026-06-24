@@ -28,7 +28,7 @@ export const tryExtractUser = (req, res, next) => {
 export const authenticateToken = (req, res, next) => {
   let token = req.headers["authorization"];
   if (!token) {
-    return res.status(401).json({ message: "Access token required" });
+    return res.status(401).json({ message: "Login required" });
   }
 
   // Check if token starts with 'Bearer ' and remove the prefix if it does
@@ -40,7 +40,9 @@ export const authenticateToken = (req, res, next) => {
 
   jwt.verify(token, SECRET_KEY, (err, user) => {
     if (err) {
-      return res.status(401).json({ message: "Invalid token", error: err });
+      return res
+        .status(401)
+        .json({ message: "Authentication failed", error: err });
     }
     req.user = user;
     next();

@@ -27,6 +27,7 @@ import {
   create,
   createBooking,
   getAvailableTimeslots,
+  getMyBookings,
 } from "../modules/booking/booking_service.js";
 import { diManager, diManagerV2 } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
@@ -36,6 +37,23 @@ import { EventTypes } from "../src/modules/events/event-types.js";
 import { convertTZ } from "../helper/date_helper.js";
 
 export const router = express.Router();
+
+router.get("/booking/my", authenticateToken, async (req, res) => {
+  try {
+    const { pageSize, pageIndex, sortBy, sortOder } = req.params;
+    const bookings = await getMyBookings(
+      req?.user?.id,
+      pageSize ?? 10,
+      pageIndex ?? 1,
+      sortBy ?? "createdAt",
+      sortOder ?? "DESC",
+    );
+
+    return res.json(bookings);
+  } catch (err) {
+    return endpointError(res, err);
+  }
+});
 
 router.post("/available-timeslots", async (req, res) => {
   try {

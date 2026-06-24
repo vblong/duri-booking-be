@@ -1,4 +1,4 @@
-import { Op } from "sequelize";
+import { Op, where } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import { pool } from "../../db/db.js";
 import {
@@ -1215,6 +1215,66 @@ export async function getAllBookingByStudioDate(
       bookingTime: new Date(e.bookingTime?.replace(" ", "T") + ".000Z"),
       bookingEndTime: new Date(e.bookingEndTime?.replace(" ", "T") + ".000Z"),
     }));
+    return bookings;
+  } catch (err) {
+    throw new Error(err);
+  }
+}
+
+export async function getMyBookings(
+  userId,
+  pageSize,
+  pageIndex,
+  sortBy,
+  sortOrder,
+) {
+  try {
+    // let assignedStudios = await Studio.findAll({});
+
+    let bookings = await Booking.findAll({
+      where: {
+        createdBy: userId,
+        customerId: {
+          [Op.not]: null,
+        },
+      },
+      limit: pageSize,
+      offset: (pageIndex - 1) * pageSize,
+      order: [[sortBy, sortOrder]],
+      raw: true,
+    });
+
+    const bookingTypeIds = bookings.map((e) => e.bookingTypeId);
+
+    const bookingTypes = await BookingType.findAll({
+      where: {
+        id: {
+          [Op.in]: bookingTypeIds,
+        },
+        default: true,
+      },
+      raw: true,
+    });
+    const studioIds = bookingTypes.map((e) => e.studioId);
+    const studios = await Studio.findAll({
+      where: {
+        id: {
+          [Op.in]: studioIds,
+        },
+      },
+      raw: true,
+    });
+
+    // aggregate
+    bookings = bookings.map((e) => {
+      const bookingType = bookingTypes.find((f) => f.id === e.bookingTypeId);
+      const studio = studios.find((f) => f.id === bookingType.studioId);
+      return {
+        ...e,
+        bookingType: bookingType,
+        studio: studio,
+      };
+    });
     return bookings;
   } catch (err) {
     throw new Error(err);
