@@ -30,14 +30,12 @@ export const authenticateToken = (req, res, next) => {
   if (!token) {
     return res.status(401).json({ message: "Login required" });
   }
-
   // Check if token starts with 'Bearer ' and remove the prefix if it does
   if (token.startsWith("Bearer ")) {
     token = token.slice(7).trim(); // Remove the 'Bearer ' prefix
     const parts = token.split(" ");
     token = parts[0];
   }
-
   jwt.verify(token, SECRET_KEY, (err, user) => {
     if (err) {
       return res
@@ -90,6 +88,7 @@ export const authorizeRoles = (allowedRoles) => {
 };
 
 // Middleware to check persmission on resource
+// Sample usage: allowAction(["store"], ["view"]),
 export const allowAction = (resources, actions) => {
   return async (req, res, next) => {
     try {

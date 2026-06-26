@@ -1,9 +1,13 @@
 import express from "express";
 import {
+    allowAction,
     authenticateToken,
     authorizeRoles,
 } from "../../../helper/authentication.js";
-import { endpointError } from "../../../helper/endpoint_helper.js";
+import {
+    endpointBoolean,
+    endpointError,
+} from "../../../helper/endpoint_helper.js";
 import { WaitListService } from "./wait-list.service.js";
 import { diManager, diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
@@ -81,6 +85,7 @@ waitListRoutes.post(
     },
 );
 
+// update
 waitListRoutes.put(
     "/wait-list/:id",
     authenticateToken,
@@ -101,6 +106,26 @@ waitListRoutes.put(
                 notes,
             );
             return res.json(entry);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// delete
+waitListRoutes.delete(
+    "/store/:storeId/wait-list/:id",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    allowAction(["store"], ["view"]),
+    async (req: any, res) => {
+        try {
+            const waitListService: WaitListService = diManagerV2.get(
+                DiToken.WaitList,
+            );
+            const { id } = req.params;
+            const result = await waitListService.deleteById(id);
+            return endpointBoolean(res, result);
         } catch (err: any) {
             return endpointError(res, err);
         }

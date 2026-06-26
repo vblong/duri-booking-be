@@ -3,6 +3,7 @@ import { diManager, diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { WaitList, WaitListStatus } from "./wait-list.model.js";
 import { WaitListServiceService } from "../wait-list-services/wait-list-service.service.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
 
 export class WaitListService {
     // create (client)
@@ -104,6 +105,17 @@ export class WaitListService {
                 },
             });
             return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async deleteById(id: number) {
+        try {
+            const entry = await WaitList.findByPk(id);
+            if (!entry) throw newError(ErrorEnum.NotFound);
+            await entry.destroy();
+            return true;
         } catch (err: any) {
             throw new Error(err);
         }
