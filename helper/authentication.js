@@ -3,6 +3,7 @@ import { Role } from "../src/modules/role/role.model.js";
 import { UserRole } from "../src/modules/user-role/user-role.model.js";
 import { diManager } from "../main.js";
 import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { User } from "../db/model_registry.js";
 export const SECRET_KEY = "your_secret_key";
 
 export const tryExtractUser = (req, res, next) => {
@@ -25,7 +26,7 @@ export const tryExtractUser = (req, res, next) => {
   });
 };
 
-export const authenticateToken = (req, res, next) => {
+export const authenticateToken = async (req, res, next) => {
   let token = req.headers["authorization"];
   if (!token) {
     return res.status(401).json({ message: "Login required" });
@@ -36,15 +37,31 @@ export const authenticateToken = (req, res, next) => {
     const parts = token.split(" ");
     token = parts[0];
   }
-  jwt.verify(token, SECRET_KEY, (err, user) => {
-    if (err) {
-      return res
-        .status(401)
-        .json({ message: "Authentication failed", error: err });
+
+  try {
+    const payload = jwt.verify(token, SECRET_KEY);
+
+    const user = await User?.findByPk(payload.id);
+    if (!user) {
+      return res.status(401).json({
+        code: "ACCOUNT_NOT_FOUND",
+      });
     }
-    req.user = user;
+
+    if (user.deleted_at) {
+      return res.status(401).json({
+        code: "ACCOUNT_DELETED",
+      });
+    }
+
+    req.user = payload;
+    req.dbUser = user;
     next();
-  });
+  } catch {
+    return res.json(401).json({
+      code: "INVALID_TOKEN",
+    });
+  }
 };
 
 // Middleware to check for roles

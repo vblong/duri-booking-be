@@ -35,7 +35,15 @@ export function defineUser(sequelize) {
         type: DataTypes.CHAR(5),
         allowNull: false,
         defaultValue: "de",
-      }
+      },
+      deleted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+      deletion_reason: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
     },
     {
       tableName: "user",
@@ -53,7 +61,7 @@ export function defineUser(sequelize) {
           attributes: { exclude: ["password", "createdAt", "updatedAt"] },
         },
       },
-    }
+    },
   );
 }
 
