@@ -3,7 +3,9 @@
 <p>Lịch hẹn của bạn đã đổi giờ:</p>
 <ul>
     <li>Ngày giờ mới: <strong>{{bookingTime}}</strong></li>
+    {{#if bookingDuration}}
     <li>Thời gian thực hiện: <strong>{{bookingDuration}}</strong>
+    {{/if}}
     <li>Giá: <strong>{{bookingPrice}}</strong></li>
     <li>Thực hiện bởi: <strong>{{employeeName}}</strong></li>
 </ul>

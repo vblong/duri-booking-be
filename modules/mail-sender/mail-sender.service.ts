@@ -27,6 +27,8 @@ import {
 import { t } from "../../src/modules/translation/translate.service.js";
 import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import { NotificationPreferencesService } from "../../src/modules/notification-preferences/notification-preferences.service.js";
+import { StudioSettingsService } from "../../src/modules/studio-settings/studio-settings.service.js";
+import { StudioSetting } from "../../src/modules/studio-settings/studio-settings.model.js";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -88,7 +90,19 @@ export class MailSenderService {
     }
 
     // Booking duration
-    const bookingDuration = formatMinutes(booking.totalDuration);
+    let bookingDuration: string | null = formatMinutes(booking.totalDuration);
+    const studioSettingService: StudioSettingsService = diManagerV2.get(
+      DiToken.STUDIO_SETTING,
+    );
+    const studioSetting: StudioSetting | null =
+      await studioSettingService.getStudioSetting(
+        booking?.studio?.id,
+        "hideServiceDuration",
+      );
+    if (studioSetting) {
+      const val = JSON.parse(studioSetting.value);
+      if (val) bookingDuration = null;
+    }
 
     // Booking price
     const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
@@ -789,6 +803,23 @@ export class MailSenderService {
     // Booking price
     const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
 
+    // Booking duration
+    let bookingDuration: string | null = formatMinutes(
+      booking.bookingDurationInMinutes,
+    );
+    const studioSettingService: StudioSettingsService = diManagerV2.get(
+      DiToken.STUDIO_SETTING,
+    );
+    const studioSetting: StudioSetting | null =
+      await studioSettingService.getStudioSetting(
+        booking?.studio?.id,
+        "hideServiceDuration",
+      );
+    if (studioSetting) {
+      const val = JSON.parse(studioSetting.value);
+      if (val) bookingDuration = null;
+    }
+
     // Create .ics file
     let attachments = [];
     if (!admin) {
@@ -815,7 +846,7 @@ export class MailSenderService {
         customerName: booking?.customerName,
         oldBookingTime: oldBookingTime,
         bookingTime: emailTime,
-        bookingDuration: formatMinutes(booking.bookingDurationInMinutes),
+        bookingDuration: bookingDuration,
         bookingPrice: bookingPrice,
         oldEmployeeName: oldEmployeeName,
         employeeName: employeeName,

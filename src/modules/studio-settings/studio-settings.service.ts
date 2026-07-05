@@ -14,12 +14,12 @@ export class StudioSettingsService {
           where: {
             studioId,
           },
-          raw: true
+          raw: true,
         });
       else
         settings = await StudioSetting.findAll({
           where: { studioId, isPrivate: false },
-          raw: true
+          raw: true,
         });
 
       return settings;
@@ -87,6 +87,20 @@ export class StudioSettingsService {
       return await studioEmployeeService.canManageStudio(actorId, studioId);
     } catch (err: any) {
       throw new Error(err);
+    }
+  }
+
+  async getStudioSetting(studioId: string, key: string) {
+    try {
+      const setting = await StudioSetting.findOne({
+        where: {
+          studioId,
+          key,
+        },
+      });
+      return setting;
+    } catch {
+      return null;
     }
   }
 }

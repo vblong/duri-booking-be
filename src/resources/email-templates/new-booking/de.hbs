@@ -1,36 +1,41 @@
 <p>Liebe {{customerName}},</p>
 <p>deine Buchung wurde bestätigt.</p>
 <ul>
-    <li>Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+  <li>Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+  {{#if bookingDuration}}
     <li>Dauer: <strong>{{bookingDuration}}</strong></li>
-    <li>Von: <strong>{{employeeName}}</strong></li>
-    <li>Preis: <strong>{{bookingPrice}}</strong></li>
-    <li>Zahlung: {{paymentType}}</li>
-    <li>Leistungen:
+  {{/if}}
+  <li>Von: <strong>{{employeeName}}</strong></li>
+  <li>Preis: <strong>{{bookingPrice}}</strong></li>
+  <li>Zahlung: {{paymentType}}</li>
+  <li>Leistungen:
+    <ul>
+      {{#each services}}
+        <li>{{name}}</li>
         <ul>
-            {{#each services}}
+          {{#each serviceExtras}}
             <li>{{name}}</li>
-            <ul>
-                {{#each serviceExtras}}
-                <li>{{name}}</li>
-                {{/each}}
-            </ul>
-            {{/each}}
+          {{/each}}
         </ul>
-    </li>
+      {{/each}}
+    </ul>
+  </li>
 </ul>
 <p>&nbsp;</p>
-<p>Klicken Sie <a href="{{bookingLink}}" target="_blank">hier</a>, um Ihre Buchung zu ändern oder zu stornieren.</p>
-<p>Bitte beachten Sie, dass eine Stornierung bis 6 Stunden vor Ihrer Terminzeit möglich ist.</p>
+<p>Klicken Sie
+  <a href="{{bookingLink}}" target="_blank">hier</a>, um Ihre Buchung zu ändern
+  oder zu stornieren.</p>
+<p>Bitte beachten Sie, dass eine Stornierung bis 6 Stunden vor Ihrer Terminzeit
+  möglich ist.</p>
 <p>&nbsp;</p>
 <p>{{studio.name}}</p>
 <p>{{studio.street}} {{studio.streetNumber}}</p>
 <p>{{studio.postalCode}} {{studio.city}}</p>
 {{#if studio.phone}}
-<p>Tel: {{studio.phone}}</p>
+  <p>Tel: {{studio.phone}}</p>
 {{/if}}
 {{#if studio.email}}
-<p>Email: {{studio.email}}</p>
+  <p>Email: {{studio.email}}</p>
 {{/if}}
 <p>_________________________</p>
 <p>Powered by Duri Booking</p>

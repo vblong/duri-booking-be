@@ -3,7 +3,9 @@
 <p>deine Buchung wurde verschoben:</p>
 <ul>
     <li>Neues Datum/Uhrzeit: <strong>{{bookingTime}}</strong></li>
+    {{#if bookingDuration}}
     <li>Dauer: <strong>{{bookingDuration}}</strong>
+    {{/if}}
     <li>Preis: <strong>{{bookingPrice}}</strong></li>
     <li>Von: <strong>{{employeeName}}</strong></li>
 </ul>

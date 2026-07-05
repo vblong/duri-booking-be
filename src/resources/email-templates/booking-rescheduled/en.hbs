@@ -3,7 +3,9 @@
 <p>Your booking is rescheduled:</p>
 <ul>
     <li>New time: <strong>{{bookingTime}}</strong></li>
+    {{#if bookingDuration}}
     <li>Duration: <strong>{{bookingDuration}}</strong>
+    {{/if}}
     <li>Price: <strong>{{bookingPrice}}</strong></li>
     <li>By: <strong>{{employeeName}}</strong></li>
 </ul>
