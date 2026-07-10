@@ -3,6 +3,11 @@ import { User } from "../../db/model_registry.js";
 import { isNullError } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
 import { normalizePhone } from "../../helper/phone_helper.js";
+import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
+import { UserRole } from "../../src/modules/user-role/user-role.model.js";
+import { Role } from "../../src/modules/role/role.model.js";
+import { Constants } from "../../consts.js";
+import { SubscriptionUser } from "../../src/modules/subscription-user/subscription-user.model.js";
 
 export class UserService extends BaseService {
   async updateUser(userId, input) {
@@ -79,6 +84,54 @@ export class UserService extends BaseService {
       if (normalizedPhoneResult) {
         user.phoneNumber = normalizedPhoneResult;
       } else user.phoneNumber = phoneNumber;
+      await user.save();
+      return user.get({ plain: true });
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async delete(userId) {
+    try {
+      const model = this.getModel();
+      const user = await model.findByPk(userId);
+      if (!user) throw newError(ErrorEnum.NotFound);
+
+      // Check for high level roles
+      const uRoles = await UserRole.findAll({
+        where: {
+          userId,
+        },
+        raw: true,
+      });
+      const roleIds = uRoles.map((r) => r.roleId);
+      const roles = await Role.findAll({
+        where: {
+          id: {
+            [Op.in]: roleIds,
+          },
+        },
+      });
+      const containHighRoles = roles.some(
+        (r) =>
+          r.level === Constants.ROLE_ADMIN_LEVEL ||
+          r.level === Constants.ROLE_MANAGER_LEVEL,
+      );
+      if (containHighRoles)
+        throw new Error("Common.Error.AccountHasAdminOrManagerRole");
+
+      // Check for existing subscriptions
+      const uSubs = await SubscriptionUser.findAll({
+        where: {
+          userId,
+          status: "active",
+        },
+        raw: true,
+      });
+      if (uSubs.length) throw new Error("Common.Error.AccountHasActivePlan");
+      user.deleted_at = new Date();
+      user.email = null;
+
       await user.save();
       return user.get({ plain: true });
     } catch (err) {

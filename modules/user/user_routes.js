@@ -9,7 +9,7 @@ import {
 } from "../../helper/endpoint_helper.js";
 import { getUsers } from "./user_service.js";
 import { diManager } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -40,3 +40,20 @@ router.post("/me", authenticateToken, async (req, res) => {
     return endpointError(res, err);
   }
 });
+
+// delete - anonymize user
+router.delete(
+  "/user/:id",
+  authenticateToken,
+  authorizeRoles(["admin"]),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userService = diManager.get(DiToken.USER);
+      const deletedUser = await userService.delete(id);
+      return res.json(deletedUser);
+    } catch (err) {
+      return endpointError(res, err);
+    }
+  },
+);

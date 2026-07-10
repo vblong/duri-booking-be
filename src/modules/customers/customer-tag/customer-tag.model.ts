@@ -10,6 +10,7 @@ export enum CustomerSystemTag {
     VIP = "VIP",
     LOYAL = "LOYAL",
     CHURN_RISK = "CHURN_RISK",
+    BLACK_LIST = "BLACK_LIST",
 }
 
 export interface CustomerTagAttributes {
