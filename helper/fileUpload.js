@@ -1,10 +1,9 @@
 import multer from "multer";
-import path from "path";
+import path from "node:path";
 import { v4 as uuidv4 } from "uuid";
-import { promises as fs } from "fs";
+import { promises as fs } from "node:fs";
 import heicConvert from "heic-convert";
 import sharp from "sharp";
-import { uploadsFolder } from "../environment.js";
 
 // Configure Multer Storage
 export const storage = multer.diskStorage({

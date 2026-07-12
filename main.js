@@ -50,6 +50,7 @@ import { initCrons } from "./src/modules/cron-job/resync-profile.js";
 import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
 import { initRoles } from "./src/modules/core/app-initializatiers/role-initializer.js";
 import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-invoice/subscription-user-invoice.routes.js";
+import { studioEmployeeImageRoutes } from "./src/modules/studio-employee-image/studio-employee-image.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -76,6 +77,7 @@ app.use(studioRoutes);
 app.use(studioSettingsRoutes);
 app.use(studioEmployeeRoutes);
 app.use(studioEmployeeWorkingTime);
+app.use(studioEmployeeImageRoutes);
 app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);
