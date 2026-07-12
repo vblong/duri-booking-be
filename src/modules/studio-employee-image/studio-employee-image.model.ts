@@ -40,7 +40,7 @@ export function defineStudioEmployeeImage(s: Sequelize) {
                 autoIncrement: true,
             },
             studioEmployeeId: {
-                type: DataTypes.UUID,
+                type: DataTypes.CHAR(36),
                 allowNull: false,
                 references: {
                     model: "studio_employee",
