@@ -20,9 +20,6 @@ export const studioEmployeeImageRoutes = express.Router();
 // get by employeeid
 studioEmployeeImageRoutes.get(
     `/store/:storeId/employee/:studioEmployeeId/images`,
-    authenticateToken,
-    authorizeRoles(["admin", "manager"]),
-    allowAction(["store"], ["view"]),
     async (req, res) => {
         try {
             const { storeId, studioEmployeeId } = req.params;
