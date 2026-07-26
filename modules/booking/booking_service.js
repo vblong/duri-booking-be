@@ -40,6 +40,10 @@ import { getUserById } from "../user/user_service.js";
 import { LANGUAGE } from "../../src/enums/language.enum.js";
 import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
 import { Customer } from "../../src/modules/customers/customer/customer.model.js";
+import {
+  CustomerSystemTag,
+  CustomerTagType,
+} from "../../src/modules/customers/customer-tag/customer-tag.model.js";
 
 export class BookingManagementService extends BaseService {
   async getById(id) {
@@ -572,6 +576,16 @@ export async function createBooking(input) {
 
       await customerProfileService.createFromNewCustomer(cus);
     }
+
+    // Validate customer black list
+    const ctMapService = diManagerV2.get(DiToken.CUSTOMER_TAG_MAP);
+    const isBlackListed = await ctMapService.customerHasTag(
+      customerId || cus.get({ plain: true }).id,
+      studioId,
+      CustomerSystemTag.BLACK_LIST,
+      CustomerTagType.SYSTEM,
+    );
+    if (isBlackListed) throw new Error("Common.Error.General");
 
     customerProfileService.addBookingToProfile(
       customerId || cus.get({ plain: true }).id,

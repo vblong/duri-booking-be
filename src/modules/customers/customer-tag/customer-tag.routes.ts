@@ -8,7 +8,10 @@ import {
     endpointError,
 } from "../../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../../main.js";
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import {
+    DiToken,
+    SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
 import { CustomerTagService } from "./customer-tag.service.js";
 import { Studio } from "../../../../db/model_registry.js";
 
@@ -110,6 +113,24 @@ customerTagRoutes.delete(
             );
             await ctService.delete(actor.id, tagId);
             return endpointBoolean(res, true);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// Migration purpose only: browse through all studios and findout if they don't have any system tag then create it
+customerTagRoutes.post(
+    "/customer-tag/migrate/missing",
+    authenticateToken,
+    authorizeRoles(["admin"]),
+    async (req: any, res) => {
+        try {
+            const ctService: CustomerTagService = diManagerV2.get(
+                DiToken.CUSTOMER_TAG,
+            );
+            const result = await ctService.createAllStudiosSystemTag();
+            return endpointBoolean(res, result);
         } catch (err: any) {
             return endpointError(res, err);
         }

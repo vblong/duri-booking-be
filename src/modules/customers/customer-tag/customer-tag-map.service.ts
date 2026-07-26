@@ -1,9 +1,13 @@
-import { diManager } from "../../../../main.js";
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { diManager, diManagerV2 } from "../../../../main.js";
+import {
+    DiToken,
+    SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { Customer } from "../customer/customer.model.js";
 import { CustomerTagMap } from "./customer-tag-map.model.js";
 import { CustomerTag } from "./customer-tag.model.js";
+import { CustomerTagService } from "./customer-tag.service.js";
 
 export class CustomerTagMapService {
     async addTagController(actorId: string, customerId: number, tagId: number) {
@@ -94,6 +98,35 @@ export class CustomerTagMapService {
             if (tagMap) await tagMap.destroy();
 
             return true;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async customerHasTag(
+        customerId: number,
+        storeId: string,
+        name: string,
+        tagType: string,
+    ) {
+        try {
+            const customerTagService: CustomerTagService = diManagerV2.get(
+                DiToken.CUSTOMER_TAG,
+            );
+            const customerTag = await customerTagService.getTag(
+                storeId,
+                name,
+                tagType,
+            );
+            if (!customerTag) return false;
+
+            const customerTagMap = await CustomerTagMap.findOne({
+                where: {
+                    customerId,
+                    tagId: customerTag.id,
+                },
+            });
+            return !!customerTagMap;
         } catch (err: any) {
             throw new Error(err);
         }

@@ -113,6 +113,19 @@ export class CustomerTagService {
         }
     }
 
+    // Migration purpose only: browse through all studios and findout if they don't have any system tag then create it
+    async createAllStudiosSystemTag() {
+        try {
+            const allStudios = await (Studio as any).findAll({ raw: true });
+            for (const s of allStudios) {
+                this.createStudioSystemTag({ id: s.id });
+            }
+            return true;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
     async createStudioSystemTag(studioEvent: any) {
         try {
             const id = studioEvent.id;
@@ -236,6 +249,23 @@ export class CustomerTagService {
             });
 
             return;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    async getTag(storeId: string, name: string, type: string) {
+        try {
+            const tag = await CustomerTag.findOne({
+                where: {
+                    storeId,
+                    name,
+                    type,
+                },
+                raw: true,
+            });
+            if (!tag) return null;
+            return tag;
         } catch (err: any) {
             throw new Error(err);
         }
