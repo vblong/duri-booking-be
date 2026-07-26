@@ -8,9 +8,15 @@ import { UserRoleService } from "../user-role/user-role.service.js";
 import { UserTokenService } from "../user-token/user-token.service.js";
 import { TokenType } from "../user-token/user-token.model.js";
 import { MailSenderService } from "../../../modules/mail-sender/mail-sender.service.js";
+import { LANGUAGE } from "../../enums/language.enum.js";
 
 export class AuthService {
-    async register(name: string, email: string, password: string) {
+    async register(
+        name: string,
+        email: string,
+        password: string,
+        language: string = LANGUAGE.GERMAN,
+    ) {
         try {
             // const AVAILABLE_ROLES = ["admin", "customer", "employee", "manager"];// deprecated (user-role table is used instead)
             await this.validateEmail(email);
@@ -18,8 +24,8 @@ export class AuthService {
 
             const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
             await pool.execute(
-                "INSERT INTO user (id, name, email, password, role, createdAt, updatedAt) VALUES (UUID(), ?, ?, ?, ?, NOW(), NOW())",
-                [name, email, hashedPassword, "customer"],
+                "INSERT INTO user (id, name, email, password, role, createdAt, updatedAt, language) VALUES (UUID(), ?, ?, ?, ?, NOW(), NOW(), ?)",
+                [name, email, hashedPassword, "customer", language],
             );
 
             //  Check if it success
@@ -55,6 +61,7 @@ export class AuthService {
                 [user.email],
                 emailVerificationUrl,
                 name,
+                language,
             );
 
             return user;

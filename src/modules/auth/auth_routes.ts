@@ -57,9 +57,9 @@ async function generateToken(user: any) {
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password, language } = req.body;
     const authService: AuthService = diManagerV2.get(DiToken.Auth);
-    const user = await authService.register(name, email, password);
+    const user = await authService.register(name, email, password, language);
     return res.json(user);
   } catch (error: any) {
     return endpointError(res, error);
@@ -260,7 +260,11 @@ router.post("/user/forget-pwd", async (req, res) => {
       )}&email=${encodeURIComponent(user.email)}`;
 
     const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
-    mailSenderService.sendResetPasswordEmail([user.email], resetUrl);
+    mailSenderService.sendResetPasswordEmail(
+      [user.email],
+      resetUrl,
+      user.language,
+    );
     return endpointSuccess(res);
   } catch (err: any) {
     return endpointError(res, err);

@@ -1126,20 +1126,28 @@ export class MailSenderService {
     });
   }
 
-  sendResetRandomPasswordEmail(recipient: string[], password: string) {
-    const content = `
-        <p>Hello,</p>
-        <p>&nbsp;</p>        
-        <p>Your account's password has been resetted to: <strong>${password}</strong></p>
-        <p>It is strongly advised to manually <a href="${process.env.CLIENT_URL}/user-profile/change-password" _target="blank">change your password</a> to a new one.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Duri Booking</p>
-        `;
+  async sendResetRandomPasswordEmail(
+    recipient: string[],
+    password: string,
+    language: string = LANGUAGE.GERMAN,
+  ) {
+    const content = this.renderTemplate(
+      "reset-random-password",
+      language || LANGUAGE.GERMAN,
+      {
+        url: `${process.env.CLIENT_URL}/user-profile/change-password`,
+        password,
+      },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.ResetRandomPassword",
+    );
+
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: "Password reset",
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1151,23 +1159,26 @@ export class MailSenderService {
     });
   }
 
-  sendResetPasswordEmail(recipient: string[], resetUrl: string) {
-    const content = `
-        <p>Hello,</p>
-        <p>&nbsp;</p>        
-        <p>You or someone has requested a password reset using your email address.</p>
-        <p>Use this link to set new password: </p>
-        <p><a href="${resetUrl}" target="_blank">${resetUrl}</a></p>
-        <p>The link is valid for 1 hour.</p>
-        <p>If you didn't request this, ignore this message.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Duri Booking</p>
-        `;
+  async sendResetPasswordEmail(
+    recipient: string[],
+    url: string,
+    language: string = LANGUAGE.GERMAN,
+  ) {
+    const content = this.renderTemplate(
+      "forget-password",
+      language || LANGUAGE.GERMAN,
+      {
+        url,
+      },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.ForgetPasswordSubject",
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: "Password reset",
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1180,29 +1191,25 @@ export class MailSenderService {
   }
 
   // email verification
-  sendEmailVerificationEmail(recipient: string[], url: string, name: string) {
-    const content = `
-        <p>Hi ${name},</p>
-        <p>&nbsp;</p>
-        <p>Thanks for joining Duri Booking!</p>
-        <p>To secure your account and receive important updates, please verify your email address.</p>
-        <p>&nbsp;</p>
-        <p>Click below to confirm your email:</p>
-        <p>&nbsp;</p>
-        <p><a href="${url}" target="_blank">${url}</a></p>
-        <p>&nbsp;</p>
-        <p>The link is valid for 7 days.</p>
-        <p>&nbsp;</p>
-        <p>If you didn’t create an account, please ignore this message.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Thank you,</p>
-        <p>Duri Booking</p>
-        `;
+  async sendEmailVerificationEmail(
+    recipient: string[],
+    url: string,
+    name: string,
+    language: string = LANGUAGE.GERMAN,
+  ) {
+    const content = this.renderTemplate(
+      "verify-email",
+      language || LANGUAGE.GERMAN,
+      { url, name },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.VerifyEmailSubject",
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: "Please verify your email",
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1214,22 +1221,25 @@ export class MailSenderService {
     });
   }
 
-  sendEmailVerifiedEmail(recipient: string[], name: string) {
-    const content = `
-      <p>Hi ${name},</p>
-        <p>&nbsp;</p>
-        <p>Your email address has been successfully verified.</p>
-        <p>&nbsp;</p>
-        <p>If you did not request this, please contact our support team.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Thank you,</p>
-        <p>Duri Booking</p>
-        `;
+  async sendEmailVerifiedEmail(
+    recipient: string[],
+    name: string,
+    language: string = LANGUAGE.GERMAN,
+  ) {
+    const content = this.renderTemplate(
+      "email-verified",
+      language || LANGUAGE.GERMAN,
+      { name: name ?? "" },
+    );
+
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.EmailVerifiedSubject",
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: "Email verified",
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1242,28 +1252,31 @@ export class MailSenderService {
   }
 
   // Invite to be a studio member
-  sendStudioMemberInvitationEmail(
+  async sendStudioMemberInvitationEmail(
     recipient: string[],
     inviter: string,
     studioName: string,
     inviteUrl: string,
+    language: string = LANGUAGE.GERMAN,
   ) {
-    const content = `
-        <p>Hello,</p>
-        <p>&nbsp;</p>
-        <p><strong>${inviter}</strong> has invited you to be a member of <strong>${studioName}</strong>.</p>
-        <p>Use this link to accept the invitation.</p>
-        <p><a href="${inviteUrl}" target="_blank">${inviteUrl}</a></p>
-        <p>The link is valid for 7 days.</p>
-        <p>If you believe this is a mistake, please ignore this message.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Duri Booking</p>
-        `;
+    const content = this.renderTemplate(
+      "store-invitation",
+      language || LANGUAGE.GERMAN,
+      {
+        inviter,
+        storeName: studioName,
+        inviteUrl,
+      },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.storeInvitationSubject",
+      { studioName },
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: `Welcome to ${studioName}`,
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1276,27 +1289,40 @@ export class MailSenderService {
   }
 
   // Notification of studio member invitation accepted
-  sendStudioMemberInvitationAcceptanceEmail(
+  async sendStudioMemberInvitationAcceptanceEmail(
     recipient: string[],
     inviterName: string,
     inviteeName: string,
     studioName: string,
     sendTo: "invitor" | "invitee" = "invitor",
+    language: string = LANGUAGE.GERMAN,
   ) {
     const templateName =
       sendTo === "invitor"
         ? "member-accepted-invitor"
         : "member-accepted-invitee";
 
-    const content = this.renderTemplate(templateName, LANGUAGE.ENGLISH, {
-      invitor: inviterName,
-      invitee: inviteeName,
-      studioName: studioName,
-    });
+    const content = this.renderTemplate(
+      templateName,
+      language || LANGUAGE.GERMAN,
+      {
+        invitor: inviterName,
+        invitee: inviteeName,
+        studioName: studioName,
+      },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.memberAcceptedSubject",
+      {
+        inviteeName,
+        studioName,
+      },
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: `${inviteeName} is now a member of ${studioName}`,
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {
@@ -1309,24 +1335,34 @@ export class MailSenderService {
   }
 
   // Notification of studio member invitation declined
-  sendStudioMemberInvitationDeclineEmail(
+  async sendStudioMemberInvitationDeclineEmail(
     recipient: string[],
     inviterName: string,
     inviteeName: string,
     studioName: string,
+    language: string = LANGUAGE.GERMAN,
   ) {
-    const content = `
-        <p>Hi ${inviterName},</p>
-        <p>&nbsp;</p>
-        <p><strong>${inviteeName}</strong> has <i>declined</i> to become a member of <strong>${studioName}</strong>.</p>
-        <p>&nbsp;</p>
-        <p>_________________________</p>
-        <p>Duri Booking</p>
-        `;
+    const content = this.renderTemplate(
+      "member-declined",
+      language || LANGUAGE.GERMAN,
+      {
+        inviterName,
+        inviteeName,
+        studioName,
+      },
+    );
+    const subject = await t(
+      language || LANGUAGE.GERMAN,
+      "email.memberDeclinedSubject",
+      {
+        inviteeName,
+        studioName,
+      },
+    );
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
-      subject: `${inviteeName} has declined membership of ${studioName}`,
+      subject: subject,
       html: content,
     };
     transporter.sendMail(mailOptions, (err: any, info: any) => {

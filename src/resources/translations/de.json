@@ -7,7 +7,14 @@
         "bookingEmployeeChangedAdminSubject": "Buchung geändert",
         "bookingEmployeeChangedSubject": "Buchung geändert",
         "bookingRescheduledAdminSubject": "Buchung verschoben",
-        "bookingRescheduledSubject": "Buchung verschoben"
+        "bookingRescheduledSubject": "Buchung verschoben",
+        "EmailVerifiedSubject": "Email wurde verifiziert",
+        "ForgetPasswordSubject": "Passwort wiederherstellen",
+        "memberAcceptedSubject": "{{inviteeName}} ist jetzt Mitglied von {{studioName}}",
+        "memberDeclinedSubject": "{{inviteeName}} hat die Mitgliedschaft bei {{studioName}} abgelehnt",
+        "ResetRandomPassword": "Passwort zurückgesetzt",
+        "storeInvitationSubject": "Willkommen bei {{studioName}}",
+        "VerifyEmailSubject": "Bitte bestätigen Sie Ihre E-Mail-Adresse"
     },
     "Report": {
         "Amount": "Betrag (€)",

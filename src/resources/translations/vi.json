@@ -7,7 +7,14 @@
         "bookingEmployeeChangedAdminSubject": "Lịch hẹn thay đổi",
         "bookingEmployeeChangedSubject": "Lịch hẹn thay đổi",
         "bookingRescheduledAdminSubject": "Lịch hẹn thay đổi",
-        "bookingRescheduledSubject": "Lịch hẹn thay đổi"
+        "bookingRescheduledSubject": "Lịch hẹn thay đổi",
+        "EmailVerifiedSubject": "Email đã được xác nhận",
+        "ForgetPasswordSubject": "Khôi phục mật khẩu",
+        "memberAcceptedSubject": "{{inviteeName}} hiện đã là thành viên của {{studioName}}",
+        "memberDeclinedSubject": "{{inviteeName}} đã từ chối tham gia {{studioName}}",
+        "ResetRandomPassword": "Thiết lập lại mật khẩu",
+        "storeInvitationSubject": "Chào mừng bạn đến với {{studioName}}",
+        "VerifyEmailSubject": "Vui lòng xác thực email của bạn"
     },
     "Report": {
         "Amount": "Số lượng (€)",

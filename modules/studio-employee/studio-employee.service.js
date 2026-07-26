@@ -247,6 +247,7 @@ export class StudioEmployeeService extends BaseService {
           actorFull.name,
           studio.name,
           inviteUrl,
+          actorFull.language,
         );
       }
 
@@ -610,6 +611,7 @@ export class StudioEmployeeService extends BaseService {
           user?.name,
           studio?.name,
           "invitor",
+          inviterUser.language,
         );
         await mailSenderService.sendStudioMemberInvitationAcceptanceEmail(
           [user.email],
@@ -617,6 +619,7 @@ export class StudioEmployeeService extends BaseService {
           user?.name,
           studio?.name,
           "invitee",
+          user.language,
         );
       }
 
@@ -670,6 +673,7 @@ export class StudioEmployeeService extends BaseService {
           inviterUser?.name ?? "",
           user?.name ?? "Unknown user",
           studio?.name ?? "Unknown studio",
+          inviter.language,
         );
       }
     } catch (err) {
@@ -782,6 +786,7 @@ export class StudioEmployeeService extends BaseService {
         actorFull.name,
         studio.name,
         inviteUrl,
+        user.language,
       );
       return true;
     } catch (err) {
