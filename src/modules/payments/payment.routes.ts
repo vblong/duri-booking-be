@@ -1,11 +1,16 @@
 import express from "express";
 import { authenticateToken } from "../../../helper/authentication.js";
-import { endpointError } from "../../../helper/endpoint_helper.js";
+import {
+  endpointBoolean,
+  endpointError,
+} from "../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { SubscriptionUserInvoiceService } from "../subscription-user-invoice/subscription-user-invoice.service.js";
 import { SubscriptionUserService } from "../subscription-user/subscription-user.service.js";
 import { StripeService } from "./stripe/stripe.js";
+import { UserRoleService } from "../user-role/user-role.service.js";
+import { Constants } from "../../../consts.js";
 
 export const router = express.Router();
 
@@ -18,6 +23,25 @@ router.post("/billing/checkout", authenticateToken, async (req: any, res) => {
     const customer = await stripe.customers.create({
       metadata: { user_id: actor.id },
     });
+
+    const suService: SubscriptionUserService = diManagerV2.get(
+      DiToken.SUBSCRIPTION_USER,
+    );
+    if (priceId === "free") {
+      // Assign free plan
+      const result = await suService.assignFreePlan(actor.id);
+
+      // Assign role if not assigned
+      const userRoleService: UserRoleService = diManagerV2.get(
+        DiToken.USER_ROLE,
+      );
+      await userRoleService.assignByLevel(
+        actor.id,
+        Constants.ROLE_MANAGER_LEVEL,
+        actor.id,
+      );
+      return res.json(result);
+    }
 
     // 2️⃣ Create Checkout Session
     const session = await stripe.checkout.sessions.create({

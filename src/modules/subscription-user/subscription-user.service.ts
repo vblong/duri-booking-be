@@ -1,5 +1,7 @@
+import { User } from "../../../db/model_registry.js";
 import { diManager } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
 import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
 import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
 import {
@@ -151,7 +153,7 @@ export class SubscriptionUserService {
         await sub.save();
       } else {
         // Create it
-        sub = await this.create({
+        await this.create({
           currentPeriodEnd: new Date(),
           planId: subPlan.id,
           pendingPlanId: freePlan.id,
@@ -214,7 +216,7 @@ export class SubscriptionUserService {
         await sub.save();
       } else {
         // new
-        sub = await this.create({
+        await this.create({
           currentPeriodEnd: periodEnd,
           planId: subPlan.id,
           pendingPlanId: freePlan.id,
@@ -285,7 +287,7 @@ export class SubscriptionUserService {
         await sub.save();
       } else {
         // new
-        sub = await this.create({
+        await this.create({
           currentPeriodEnd: periodEnd,
           planId: subPlan.id,
           pendingPlanId: freePlan.id,
@@ -345,6 +347,35 @@ export class SubscriptionUserService {
       )
         valid = false;
       return valid;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async assignFreePlan(userId: string): Promise<SubscriptionUser> {
+    try {
+      const user = await (User as any)?.findByPk(userId);
+      if (!user) throw newError(ErrorEnum.NotFound);
+
+      const freePlan = await SubscriptionPlan.findOne({
+        where: {
+          price: "free",
+        },
+      });
+
+      if (!freePlan) throw newError(ErrorEnum.NotFound);
+
+      const sub = await this.create({
+        userId,
+        planId: freePlan.id,
+        status: SubscriptionUserStatus.ACTIVE,
+        provider: SubscriptionUserProvider.MANUAL,
+        providerCustomerId: "USER_TRIGGER",
+        providerSubId: "USER_TRIGGER",
+        currentPeriodEnd: new Date("2100-12-31 00:00:00"),
+        pendingPlanId: freePlan.id,
+      });
+      return sub;
     } catch (err: any) {
       throw new Error(err);
     }
