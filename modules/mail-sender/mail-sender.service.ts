@@ -5,7 +5,7 @@ import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
 import { Constants } from "../../consts.js";
-import { Booking } from "../../db/model_registry.js";
+import { Booking, Studio } from "../../db/model_registry.js";
 import {
   formatMinutes,
   timeString2TimezoneDate,
@@ -107,6 +107,11 @@ export class MailSenderService {
     // Booking price
     const bookingPrice = `${booking.totalPrice} ${Constants.EURO_SYMBOL}`;
 
+    // Booking edit deadline
+    const editDeadline = await this.getStoreBookingEditDeadline(
+      booking?.studio?.id,
+    );
+
     // Content
     const content = this.renderTemplate(
       "new-booking",
@@ -121,6 +126,7 @@ export class MailSenderService {
         bookingLink: `${process.env.CLIENT_URL}/booking/${booking.generatedBookingId}`,
         studio: booking?.studio,
         paymentType: "Vor ort",
+        editDeadline: editDeadline,
       },
     );
 
@@ -838,6 +844,12 @@ export class MailSenderService {
         contentType: "text/calendar",
       });
     }
+
+    // Booking edit deadline
+    const editDeadline = await this.getStoreBookingEditDeadline(
+      booking?.studio?.id,
+    );
+
     // Content
     const content = this.renderTemplate(
       admin ? "booking-rescheduled-admin" : "booking-rescheduled",
@@ -854,6 +866,7 @@ export class MailSenderService {
         studio: booking?.studio,
         paymentType: "Vor ort",
         bookingId: booking?.id,
+        editDeadline: editDeadline,
       },
     );
 
@@ -1095,6 +1108,11 @@ export class MailSenderService {
       : "email.bookingEmployeeChangedSubject";
     const subject = await t(data.language || LANGUAGE.GERMAN, subjectKey);
 
+    // Booking edit deadline
+    const editDeadline = await this.getStoreBookingEditDeadline(
+      data?.studio?.id,
+    );
+
     // Content
     const content = this.renderTemplate(
       admin ? "booking-employee-changed-admin" : "booking-employee-changed",
@@ -1107,6 +1125,7 @@ export class MailSenderService {
         studio,
         bookingTime: emailTime,
         bookingId: data?.id,
+        editDeadline,
       },
     );
 
@@ -1453,6 +1472,29 @@ export class MailSenderService {
       };
     } catch (err: any) {
       throw new Error(err);
+    }
+  }
+
+  private async getStoreBookingEditDeadline(storeId: string) {
+    try {
+      const settings = await StudioSetting.findAll({
+        where: {
+          studioId: storeId,
+        },
+        raw: true,
+      });
+
+      let cancellationBefore = 6 * 60; // 6 hours
+      const cancellationBeforePolicy = settings.find(
+        (s) => s.key === "cancellationBefore",
+      );
+      if (cancellationBeforePolicy) {
+        cancellationBefore = Number.parseInt(cancellationBeforePolicy.value);
+      }
+
+      return formatMinutes(cancellationBefore);
+    } catch {
+      return null;
     }
   }
 }

@@ -25,8 +25,11 @@
 <p>Nhấp vào
   <a href="{{bookingLink}}" target="_blank">liên kết này</a>
   nếu bạn muốn đổi giờ hoặc hủy lịch.</p>
-<p>Lưu ý rằng việc hủy lịch chỉ có thể được thực hiện trước 6 giờ trước lịch
-  hẹn.</p>
+{{#if editDeadline}}
+  <p>Lưu ý rằng việc hủy lịch chỉ có thể được thực hiện trước
+    {{editDeadline}}
+    trước lịch hẹn.</p>
+{{/if}}
 <p>&nbsp;</p>
 <p>{{studio.name}}</p>
 <p>{{studio.street}} {{studio.streetNumber}}</p>

@@ -11,7 +11,9 @@
 </ul>
 <p>&nbsp;</p>
 <p>Click <a href="{{bookingLink}}" target="_blank">here</a> if you want to reschedule or cancel.</p>
-<p>Please note that canceling is possible until 6 hours before your appointment.</p>
+{{#if editDeadline}}
+<p>Please note that canceling is possible until {{editDeadline}} before your appointment.</p>
+{{/if}}
 <p>&nbsp;</p>
 <p>{{studio.name}}</p>
 <p>{{studio.street}} {{studio.streetNumber}}</p>

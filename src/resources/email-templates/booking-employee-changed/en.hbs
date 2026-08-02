@@ -2,20 +2,26 @@
 <p>&nbsp;</p>
 <p>Your booking is changed:</p>
 <ul>
-    <li>Your new assigned team member: <strong>{{newTeamMemberName}}</strong></li>
+  <li>Your new assigned team member: <strong>{{newTeamMemberName}}</strong></li>
 </ul>
 <p>&nbsp;</p>
-<p>Click <a href="{{bookingLink}}" target="_blank">here</a> if you want to reschedule or cancel.</p>
-<p>Please note that canceling is possible until 6 hours before your appointment.</p>
+<p>Click
+  <a href="{{bookingLink}}" target="_blank">here</a>
+  if you want to reschedule or cancel.</p>
+{{#if editDeadline}}
+  <p>Please note that canceling is possible until
+    {{editDeadline}}
+    before your appointment.</p>
+{{/if}}
 <p>&nbsp;</p>
 <p>{{studio.name}}</p>
 <p>{{studio.street}} {{studio.streetNumber}}</p>
 <p>{{studio.postalCode}} {{studio.city}}</p>
 {{#if studio.phone}}
-<p>Tel: {{studio.phone}}</p>
+  <p>Tel: {{studio.phone}}</p>
 {{/if}}
 {{#if studio.email}}
-<p>Email: {{studio.email}}</p>
+  <p>Email: {{studio.email}}</p>
 {{/if}}
 <p>_________________________</p>
 <p>Powered by Duri Booking</p>
