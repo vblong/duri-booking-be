@@ -70,6 +70,11 @@ export function defineBooking(sequelize) {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+      agree_newsletter: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
     },
     {
       tableName: "booking",

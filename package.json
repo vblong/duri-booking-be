@@ -1,6 +1,7 @@
 {
   "author": "",
   "dependencies": {
+    "@js-temporal/polyfill": "^0.5.1",
     "@paypal/checkout-server-sdk": "^1.0.3",
     "bcrypt": "^5.1.1",
     "body-parser": "^1.20.3",
@@ -44,6 +45,7 @@
   "scripts": {
     "build": "tsc",
     "dev": "nodemon",
+    "socket-scan": "socket scan create .",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "type": "module",

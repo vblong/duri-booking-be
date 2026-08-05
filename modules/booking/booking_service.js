@@ -44,6 +44,7 @@ import {
   CustomerSystemTag,
   CustomerTagType,
 } from "../../src/modules/customers/customer-tag/customer-tag.model.js";
+import { Temporal } from "@js-temporal/polyfill";
 
 export class BookingManagementService extends BaseService {
   async getById(id) {
@@ -452,6 +453,7 @@ export async function createBooking(input) {
       dynamicEmployee,
       language,
       createdBy,
+      agree_newsletter,
     } = input;
     let error =
       isStringError(name, "name") ||
@@ -622,6 +624,7 @@ export async function createBooking(input) {
       dynamicEmployee: dynamicEmployee ?? false,
       language: language ?? LANGUAGE.GERMAN,
       createdBy: createdBy ?? null,
+      agree_newsletter: agree_newsletter ?? false,
     });
 
     await Promise.all(
@@ -898,6 +901,9 @@ export async function getAvailableTimeslots(
     const dayEnd = new Date(dateStr);
     dayEnd.setUTCHours(23, 59, 59, 0);
 
+    // Get studio
+    const studio = await Studio.findByPk(studioId, { raw: true });
+
     // Application booking types
     const bookingTypes = (
       await BookingType.findAll({ where: { studioId } })
@@ -978,8 +984,8 @@ export async function getAvailableTimeslots(
 
     // Set start time to opening time
     const now = new Date();
-    const nowBerlin = convertTZ(now, "Europe/Berlin");
-
+    const timezone = studio?.timezone ?? "Europe/Berlin";
+    const nowBerlin = convertTZ(now, timezone);
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
     startTime.setUTCHours(Number.parseInt(openingParts[0]));
