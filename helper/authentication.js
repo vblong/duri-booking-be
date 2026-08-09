@@ -58,7 +58,7 @@ export const authenticateToken = async (req, res, next) => {
     req.dbUser = user;
     next();
   } catch {
-    return res.json(401).json({
+    return res.status(401).json({
       code: "INVALID_TOKEN",
     });
   }

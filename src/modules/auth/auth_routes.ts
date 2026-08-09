@@ -22,7 +22,6 @@ import { Role } from "../role/role.model.js";
 import { UserRoleService } from "../user-role/user-role.service.js";
 import { TokenType } from "../user-token/user-token.model.js";
 import { UserTokenService } from "../user-token/user-token.service.js";
-import { User } from "../../../db/model_registry.js";
 import { AuthService } from "./auth.service.js";
 
 export const router = express.Router();
@@ -132,6 +131,15 @@ router.post("/login", async (req, res) => {
       JSON.stringify({}),
     );
 
+    const isProd = process.argv?.[2] === "production";
+    res.cookie("refreshToken", refreshToken, {
+      httpOnly: true,
+      secure: isProd || true,
+      sameSite: isProd ? "lax" : "none",
+      maxAge: Constants.REFRESH_TOKEN_TTL,
+      path: "/user/auth/refresh",
+    });
+
     return res.json({ token: accessToken, refreshToken });
   } catch (error: any) {
     return endpointError(res, error);
@@ -141,12 +149,14 @@ router.post("/login", async (req, res) => {
 // Get user details
 router.get("/me", authenticateToken, async (req: any, res) => {
   try {
-    if (!req?.user?.id)
+    if (!req?.user?.id) {
       return endpointError(res, new Error("Fail to extract user") as any);
+    }
     const userService = diManager.get(SERVICE_TOKEN.USER);
     const user = await userService.getUserById(req.user.id);
-    if (!user) return endpointBadRequest(res, "User not found");
-
+    if (!user) {
+      return endpointBadRequest(res, "User not found");
+    }
     const userRoleService: UserRoleService = diManagerV2.get(
       SERVICE_TOKEN.USER_ROLE,
     );
@@ -306,7 +316,15 @@ router.post("/user/forget-pwd/verify", async (req, res) => {
 // Refresh access token & refresh token
 router.post("/user/auth/refresh", async (req, res) => {
   try {
-    const { refreshToken, user } = req.body;
+    const { user } = req.body;
+
+    let refreshToken = req.cookies?.refreshToken;
+    if (!refreshToken) {
+      // TODO remove this soon after 30.10.2026 because refreshToken is sent in cookies, not in body for security
+      // Legacy code to keep existing logged in user logged in
+      console.log("refresh token not found in cookies, find it in body");
+      refreshToken = req.body?.refreshToken;
+    }
     if (!refreshToken || !user)
       return endpointBadRequest(res, "Refresh token or user missing");
 
@@ -334,6 +352,15 @@ router.post("/user/auth/refresh", async (req, res) => {
       Constants.REFRESH_TOKEN_TTL,
       JSON.stringify({}),
     );
+
+    const isProd = process.argv?.[2] === "production";
+    res.cookie("refreshToken", newRefreshToken, {
+      httpOnly: true,
+      secure: isProd || true,
+      sameSite: isProd ? "lax" : "none",
+      maxAge: Constants.REFRESH_TOKEN_TTL,
+      path: "/user/auth/refresh",
+    });
 
     return res.json({ token: accessToken, refreshToken: newRefreshToken });
   } catch (err: any) {

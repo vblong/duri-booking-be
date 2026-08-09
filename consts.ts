@@ -1,6 +1,7 @@
 export const Constants = {
   EURO_SYMBOL: "€",
   ACCESS_TOKEN_TTL: 604_800_000, // 7 days
+  // ACCESS_TOKEN_TTL: 15, // 15 secs for testing
   REFRESH_TOKEN_TTL: 2_592_000_000, // 30 days
   STUDIO_MEMBER_TOKEN_TTL: 604_800_000, // 7 days,
   ROLE_MANAGER_LEVEL: 25,

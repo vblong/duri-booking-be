@@ -1,7 +1,4 @@
-import {
-  DiToken,
-  SERVICE_TOKEN,
-} from "../../../../modules/core/service-token.js";
+import { DiToken } from "../../../../modules/core/service-token.js";
 import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import { AnalyticsService } from "../../analytics/analytics.service.js";
 import { AuthService } from "../../auth/auth.service.js";

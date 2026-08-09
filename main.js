@@ -51,6 +51,7 @@ import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
 import { initRoles } from "./src/modules/core/app-initializatiers/role-initializer.js";
 import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-invoice/subscription-user-invoice.routes.js";
 import { studioEmployeeImageRoutes } from "./src/modules/studio-employee-image/studio-employee-image.routes.js";
+import cookieParser from "cookie-parser";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -60,8 +61,15 @@ const port = process.env.PORT || DEFAULT_PORT;
 app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
 
 // Middleware
+app.use(cookieParser());
 app.use(bodyParser.json());
-app.use(cors());
+
+app.use(
+  cors({
+    origin: process.env.CLIENT_URL,
+    credentials: true,
+  }),
+);
 app.use("/uploads", express.static("uploads"));
 
 // Routes
