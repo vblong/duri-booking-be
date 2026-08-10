@@ -114,7 +114,9 @@ export class BookingManagementService extends BaseService {
               ),
             ),
           )
-        ).map((e) => e.get({ plain: true }));
+        )
+          .filter((e) => e !== null)
+          .map((e) => e?.get({ plain: true }));
         let users = await Promise.all(
           rows.map((b) => User.findByPk(b.employeeId, { raw: true })),
         );
