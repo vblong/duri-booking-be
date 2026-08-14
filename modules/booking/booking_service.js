@@ -987,7 +987,9 @@ export async function getAvailableTimeslots(
     // Set start time to opening time
     const now = new Date();
     const timezone = studio?.timezone ?? "Europe/Berlin";
-    const nowBerlin = convertTZ(now, timezone);
+    const zdt = Temporal.Now.zonedDateTimeISO(timezone);
+    const nowBerlin = new Date(zdt.epochMilliseconds);
+
     let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
     let bookingIdx = 0;
     startTime.setUTCHours(Number.parseInt(openingParts[0]));
@@ -1072,6 +1074,9 @@ export async function getAvailableTimeslots(
       bookingTypeIds,
     );
 
+    // Fix time, the slots represent salon's time but it's save in UTC, this makes
+    foundSlots = fixAvailableSlotTime(foundSlots, timezone, nowBerlin);
+
     // Remove slots that can't be served due to lack of resources
     if (Object.keys(requiredResources).length) {
       const slotsUnqualifiedForMaximumResources =
@@ -1109,6 +1114,26 @@ export async function getAvailableTimeslots(
   } catch (err) {
     throw new Error(err);
   }
+}
+
+function fixAvailableSlotTime(foundSlots, timezone, localTime) {
+  const fixedSlots = foundSlots.filter((slot) => {
+    const parts = slot.split("T");
+    const date = parts[0];
+    const time = parts[1];
+    const timeParts = time.split(":");
+
+    const dateFromDateStr = Temporal.PlainDate.from(date);
+    const zdt = dateFromDateStr.toZonedDateTime({
+      timeZone: timezone,
+    });
+    const correctSlotTime = new Date(zdt.epochMilliseconds);
+    correctSlotTime.setHours(Number.parseInt(timeParts[0]));
+    correctSlotTime.setMinutes(Number.parseInt(timeParts[1]));
+
+    return correctSlotTime > localTime;
+  });
+  return fixedSlots;
 }
 
 export async function filterTimeslotsByAvailableResources(
