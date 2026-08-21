@@ -1074,9 +1074,10 @@ export async function getAvailableTimeslots(
       bookingTypeIds,
     );
 
+    console.log("=== FOUND SLOTS BEFORE", foundSlots);
     // Fix time, the slots represent salon's time but it's save in UTC, this makes
     foundSlots = fixAvailableSlotTime(foundSlots, timezone, nowBerlin);
-
+    console.log("=== FOUND SLOTS BEFORE 1", foundSlots);
     // Remove slots that can't be served due to lack of resources
     if (Object.keys(requiredResources).length) {
       const slotsUnqualifiedForMaximumResources =
@@ -1093,7 +1094,7 @@ export async function getAvailableTimeslots(
         (slot) => slotsUnqualifiedForMaximumResources.has(slot) === false,
       );
     }
-
+    console.log("=== FOUND SLOTS BEFORE 2", foundSlots);
     // Final check if any found slots conflicts with existing bookings
     const allBookingsByEmployee = allBookings.filter(
       (e) => e.employeeId === employeeId,
