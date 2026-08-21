@@ -1074,10 +1074,9 @@ export async function getAvailableTimeslots(
       bookingTypeIds,
     );
 
-    console.log("=== FOUND SLOTS BEFORE", foundSlots);
     // Fix time, the slots represent salon's time but it's save in UTC, this makes
     foundSlots = fixAvailableSlotTime(foundSlots, timezone, nowBerlin);
-    console.log("=== FOUND SLOTS BEFORE 1", foundSlots);
+
     // Remove slots that can't be served due to lack of resources
     if (Object.keys(requiredResources).length) {
       const slotsUnqualifiedForMaximumResources =
@@ -1094,7 +1093,7 @@ export async function getAvailableTimeslots(
         (slot) => slotsUnqualifiedForMaximumResources.has(slot) === false,
       );
     }
-    console.log("=== FOUND SLOTS BEFORE 2", foundSlots);
+
     // Final check if any found slots conflicts with existing bookings
     const allBookingsByEmployee = allBookings.filter(
       (e) => e.employeeId === employeeId,
@@ -1118,33 +1117,6 @@ export async function getAvailableTimeslots(
 }
 
 function fixAvailableSlotTime(foundSlots, timezone, localTime) {
-  // console.log("BEBUG FIXING FOR", timezone, localTime);
-  // const fixedSlots = foundSlots.filter((slot) => {
-  //   // const parts = slot.split("T");
-  //   // const date = parts[0];
-  //   // const time = parts[1];
-  //   // const timeParts = time.split(":");
-
-  //   // const dateFromDateStr = Temporal.PlainDate.from(date);
-  //   // const zdt = dateFromDateStr.toZonedDateTime({
-  //   //   timeZone: timezone,
-  //   // });
-  //   // const correctSlotTime = new Date(zdt.epochMilliseconds);
-  //   // correctSlotTime.setHours(Number.parseInt(timeParts[0]));
-  //   // correctSlotTime.setMinutes(Number.parseInt(timeParts[1]));
-  //   // console.log("correctSlotTime = ", correctSlotTime);
-  //   // console.log("localTime = ", localTime);
-  //   // console.log("so is it greater", correctSlotTime > localTime);
-  //   // return correctSlotTime > localTime;
-  //   const plainDateTime = Temporal.PlainDateTime.from(slot.replace("Z", ""));
-
-  //   const slotTime = plainDateTime.toZonedDateTime(timezone);
-  //   const now = Temporal.Instant.from(localTime);
-
-  //   return Temporal.Instant.compare(slotTime.toInstant(), now) > 0;
-  // });
-  // return fixedSlots;
-
   const nowInSalonTimezone = Temporal.Instant.from(localTime.toISOString())
     .toZonedDateTimeISO(timezone)
     .toPlainDateTime();
