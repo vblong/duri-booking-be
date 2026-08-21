@@ -1118,6 +1118,7 @@ export async function getAvailableTimeslots(
 }
 
 function fixAvailableSlotTime(foundSlots, timezone, localTime) {
+  console.log("BEBUG FIXING FOR", timezone, localTime);
   const fixedSlots = foundSlots.filter((slot) => {
     const parts = slot.split("T");
     const date = parts[0];
@@ -1131,7 +1132,9 @@ function fixAvailableSlotTime(foundSlots, timezone, localTime) {
     const correctSlotTime = new Date(zdt.epochMilliseconds);
     correctSlotTime.setHours(Number.parseInt(timeParts[0]));
     correctSlotTime.setMinutes(Number.parseInt(timeParts[1]));
-
+    console.log("correctSlotTime = ", correctSlotTime);
+    console.log("localTime = ", localTime);
+    console.log("so is it greater", correctSlotTime > localTime);
     return correctSlotTime > localTime;
   });
   return fixedSlots;
