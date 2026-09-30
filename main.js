@@ -51,6 +51,7 @@ import { analyticsRoutes } from "./src/modules/analytics/analytics.routes.js";
 import { initRoles } from "./src/modules/core/app-initializatiers/role-initializer.js";
 import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-invoice/subscription-user-invoice.routes.js";
 import { studioEmployeeImageRoutes } from "./src/modules/studio-employee-image/studio-employee-image.routes.js";
+import { studioRoleRoutes } from "./src/modules/studio-role/studio-role.routes.js";
 import cookieParser from "cookie-parser";
 
 // Initialize Express App
@@ -86,6 +87,7 @@ app.use(studioSettingsRoutes);
 app.use(studioEmployeeRoutes);
 app.use(studioEmployeeWorkingTime);
 app.use(studioEmployeeImageRoutes);
+app.use(studioRoleRoutes);
 app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);

@@ -29,7 +29,7 @@ customerTagRoutes.get(
                 SERVICE_TOKEN.CUSTOMER_TAG,
             );
             await Promise.all(
-                studios.map((s: any) => ctService.createStudioSystemTag({ id: s.id })),
+                studios.map((s: any) => ctService.createStoreSystemTag({ id: s.id })),
             );
 
             return endpointBoolean(res, true);

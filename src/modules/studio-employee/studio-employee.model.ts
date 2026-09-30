@@ -11,6 +11,7 @@ export interface StudioEmployeeAttributes {
   id: string;
   studioId: string;
   employeeId: string;
+  studioRoleId?: string;
   role: StudioEmployeeRole;
   alias: string;
   description: string;
@@ -30,6 +31,7 @@ export class StudioEmployee
   declare id: string;
   declare studioId: string;
   declare employeeId: string;
+  declare studioRoleId?: string;
   declare role: StudioEmployeeRole;
   declare alias: string;
   declare description: string;
@@ -63,6 +65,13 @@ export function defineStudioEmployee2(sequelize: Sequelize) {
           key: "id",
         },
         onDelete: "CASCADE",
+      },
+      studioRoleId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+        references: { model: "studio_role", key: "id" },
+        onDelete: "SET NULL",
+        onUpdate: "CASCADE",
       },
       role: {
         type: DataTypes.ENUM(...Object.values(StudioEmployeeRole)),

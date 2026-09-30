@@ -27,9 +27,9 @@ export class CustomerTagService {
             this.updateCustomerSystemTags(data);
         });
 
-        eventBusService.on(EventTypes.Store.Created, (data) =>
-            this.createStudioSystemTag(data),
-        );
+        eventBusService.on(EventTypes.Store.Created, (data) => {
+            this.createStoreSystemTag(data);
+        });
     }
 
     async getMyStudios(actorId: string, studioId: string) {
@@ -118,7 +118,7 @@ export class CustomerTagService {
         try {
             const allStudios = await (Studio as any).findAll({ raw: true });
             for (const s of allStudios) {
-                this.createStudioSystemTag({ id: s.id });
+                this.createStoreSystemTag({ id: s.id });
             }
             return true;
         } catch (err: any) {
@@ -126,7 +126,7 @@ export class CustomerTagService {
         }
     }
 
-    async createStudioSystemTag(studioEvent: any) {
+    async createStoreSystemTag(studioEvent: any) {
         try {
             const id = studioEvent.id;
             const studio = await (Studio as any).findByPk(id);
@@ -200,7 +200,7 @@ export class CustomerTagService {
             const newTag = storeTags.find((t) => t.name === CustomerSystemTag.NEW);
             if (!vipTag || !loyalTag || !churnRiskTag || !newTag) {
                 // skip calculation this time and will
-                this.createStudioSystemTag({ id: storeId });
+                this.createStoreSystemTag({ id: storeId });
                 return;
             }
 

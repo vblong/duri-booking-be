@@ -36,6 +36,14 @@ import { defineCustomerTag } from "../src/modules/customers/customer-tag/custome
 import { defineCustomerTagMap } from "../src/modules/customers/customer-tag/customer-tag-map.model.js";
 import { defineSubscriptionUserInvoice } from "../src/modules/subscription-user-invoice/subscription-user-invoice.model.js";
 import { defineStudioEmployeeImage } from "../src/modules/studio-employee-image/studio-employee-image.model.js";
+import {
+  defineStudioRole,
+  StudioRole as StudioRoleModel,
+} from "../src/modules/studio-role/studio-role.model.js";
+import {
+  defineStudioRolePermission,
+  StudioRolePermission as StudioRolePermissionModel,
+} from "../src/modules/studio-role/studio-role-permission.model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -65,6 +73,8 @@ export function registerModels() {
   models["UserToken"] = UserToken;
   Studio = defineStudio(sequelize);
   models["Studio"] = Studio;
+  defineStudioRole(sequelize);
+  defineStudioRolePermission(sequelize);
   defineStudioSetting(sequelize);
   ServiceCatalog = defineServiceCatalog(sequelize);
   models["ServiceCatalog"] = ServiceCatalog;
@@ -106,6 +116,8 @@ export function registerModels() {
    */
   StudioEmployee = defineStudioEmployee(sequelize);
   models["StudioEmployee"] = StudioEmployee;
+  StudioEmployee.belongsTo(StudioRoleModel, { foreignKey: "studioRoleId" });
+  StudioRoleModel.hasMany(StudioEmployee, { foreignKey: "studioRoleId" });
   // END deprecated
   // defineStudioEmployee2(sequelize);
   StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
@@ -119,6 +131,15 @@ export function registerModels() {
   // Associations
   User.hasMany(Studio, { foreignKey: "createdBy" });
   Studio.belongsTo(User, { foreignKey: "createdBy" });
+
+  Studio.hasMany(StudioRoleModel, { foreignKey: "studioId" });
+  StudioRoleModel.belongsTo(Studio, { foreignKey: "studioId" });
+  StudioRoleModel.hasMany(StudioRolePermissionModel, {
+    foreignKey: "studioRoleId",
+  });
+  StudioRolePermissionModel.belongsTo(StudioRoleModel, {
+    foreignKey: "studioRoleId",
+  });
 
   Studio.hasMany(ServiceCatalog, { foreignKey: "studioId" });
   ServiceCatalog.belongsTo(Studio, { foreignKey: "studioId" });

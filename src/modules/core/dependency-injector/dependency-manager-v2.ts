@@ -12,6 +12,7 @@ import { StripeService } from "../../payments/stripe/stripe.js";
 import { RoleService } from "../../role/role.service.js";
 import { ServiceResourceService } from "../../service-resource/service-resource.service.js";
 import { StudioEmployeeImageService } from "../../studio-employee-image/studio-employee-image.service.js";
+import { StudioRoleService } from "../../studio-role/studio-role.service.js";
 import { StudioSettingsService } from "../../studio-settings/studio-settings.service.js";
 import { SubscriptionPlanService } from "../../subscription-plan/subscription-plan.service.js";
 import { SubscriptionUserHistoryService } from "../../subscription-user-history/subscription-user-history.service.js";
@@ -39,6 +40,7 @@ export class DependencyManagerV2 {
     this.register(DiToken.MAIL_SENDER, MailSenderService);
     this.register(DiToken.STUDIO_SETTING, StudioSettingsService);
     this.register(DiToken.StudioEmployeeImage, StudioEmployeeImageService);
+    this.register(DiToken.STUDIO_ROLE, StudioRoleService);
     this.register(DiToken.SUBSCRIPTION_PLAN, SubscriptionPlanService);
     this.register(DiToken.SUBSCRIPTION_USER, SubscriptionUserService);
     this.register(

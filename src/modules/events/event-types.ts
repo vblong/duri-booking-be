@@ -2,6 +2,9 @@ export const EventTypes = {
     Store: {
         Created: "Store.Created",
     },
+    Employee: {
+        Added: "Employee.Added",
+    },
     Booking: {
         Created: "Booking.Created",
         Rescheduled: "Booking.Rescheduled",

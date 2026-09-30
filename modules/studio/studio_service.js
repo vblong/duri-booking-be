@@ -2,11 +2,20 @@ import { Op } from "sequelize";
 import { Studio, StudioEmployee, User } from "../../db/model_registry.js";
 import { diManager, diManagerV2, getRoutes } from "../../main.js";
 import { BaseService } from "../core/base-service.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import { uuid } from "../../helper/uuid_helper.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
+import { defaultEmployeeRolePermissions } from "../../src/modules/studio-role/studio-permission.js";
 
 export class StudioService extends BaseService {
+  registerEventListeners() {
+    const eventBusService = diManagerV2.get(DiToken.EVENT_BUS);
+
+    eventBusService.on(EventTypes.Store.Created, (data) => {
+      this.createStoreDefaultRoles(data);
+    });
+  }
+
   async getMyStudios(employeeId) {
     try {
       const studioEmployeeService = diManager.get(
@@ -217,6 +226,26 @@ export class StudioService extends BaseService {
       );
       const valid = await subscriptionUserService.isCurrentPlanValid(owner.id);
       return valid;
+    } catch (err) {
+      throw new Error(err);
+    }
+  }
+
+  async createStoreDefaultRoles(eventData) {
+    try {
+      const studioId = eventData?.id;
+
+      const studioRoleService = diManagerV2.get(DiToken.STUDIO_ROLE);
+      const role = await studioRoleService.createRole({
+        studioId,
+        name: "Employee",
+        isDefault: true,
+      });
+
+      await studioRoleService.replacePermissions(
+        role.id,
+        defaultEmployeeRolePermissions(),
+      );
     } catch (err) {
       throw new Error(err);
     }

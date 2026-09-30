@@ -2,11 +2,16 @@ import { Op, where } from "sequelize";
 import { models, StudioEmployee } from "../../db/model_registry.js";
 import { isStringError } from "../../helper/endpoint_validator.js";
 import { BaseService } from "../core/base-service.js";
-import { SERVICE_MODEL_TOKEN, SERVICE_TOKEN } from "../core/service-token.js";
+import {
+  DiToken,
+  SERVICE_MODEL_TOKEN,
+  SERVICE_TOKEN,
+} from "../core/service-token.js";
 import { diManager, diManagerV2 } from "../../main.js";
 import { Constants } from "../../consts.js";
 import { TokenType } from "../../src/modules/user-token/user-token.model.js";
 import bcrypt from "bcrypt";
+import { EventTypes } from "../../src/modules/events/event-types.js";
 
 export class StudioEmployeeService extends BaseService {
   async getOwnerOfStore(studioId) {
@@ -315,6 +320,9 @@ export class StudioEmployeeService extends BaseService {
         });
       }
 
+      //  Fire event
+      const eventBusService = diManagerV2.get(DiToken.EVENT_BUS);
+      eventBusService.emit(EventTypes.Employee.Added, relationship);
       return relationship;
     } catch (err) {
       throw new Error(err);

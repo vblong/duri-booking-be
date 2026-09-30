@@ -29,6 +29,16 @@ export function defineStudioEmployee(sequelize) {
         },
         onDelete: "CASCADE",
       },
+      studioRoleId: {
+        type: DataTypes.UUID,
+        allowNull: true,
+        references: {
+          model: "studio_role",
+          key: "id",
+        },
+        onDelete: "SET NULL",
+        onUpdate: "CASCADE",
+      },
       role: {
         type: DataTypes.ENUM("owner", "manager", "employee", "observer"),
         allowNull: false,
