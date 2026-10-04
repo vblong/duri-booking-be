@@ -106,6 +106,26 @@ export class StudioRoleService {
         });
     }
 
+    async getUserRoleInStudio(employeeId: string, studioId: string) {
+        const studio = await (Studio as any).findByPk(studioId, {
+            attributes: ["id"],
+            raw: true,
+        });
+        if (!studio) return null;
+
+        const relationship = await (StudioEmployee as any).findOne({
+            where: { employeeId, studioId },
+            attributes: ["role", "studioRoleId"],
+            raw: true,
+        });
+
+        if (!relationship) return null;
+
+        return relationship.studioRoleId
+            ? await this.getById(relationship.studioRoleId)
+            : null;
+    }
+
     async getById(roleId: string) {
         return StudioRole.findByPk(roleId, {
             include: [{ model: StudioRolePermission }],

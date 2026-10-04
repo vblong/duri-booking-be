@@ -19,7 +19,7 @@ import {
   getServiceById,
   updateService,
 } from "./service_service.js";
-import { diManager, diManagerV2 } from "../../main.js";
+import { diManager } from "../../main.js";
 import { SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();

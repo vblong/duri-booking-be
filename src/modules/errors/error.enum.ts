@@ -3,6 +3,7 @@ export enum ErrorEnum {
     Prohibited = "Prohibited",
     NotFound = "Not found",
     BadRequest = "Bad request",
+    Unauthenticated = "Unauthenticated",
 }
 
 export function newError(type: ErrorEnum) {

@@ -14,13 +14,9 @@ import {
     endpointError,
 } from "../../../helper/endpoint_helper.js";
 import { ErrorEnum } from "../errors/error.enum.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
 
 export const studioRoleRoutes = express.Router();
-
-async function canManage(actorId: string, studioId: string) {
-    const service: StudioRoleService = diManagerV2.get(SERVICE_TOKEN.STUDIO_ROLE);
-    return service.hasPermission(actorId, studioId, "studio.manage");
-}
 
 // get available permission keys
 studioRoleRoutes.get(
@@ -35,21 +31,40 @@ studioRoleRoutes.get(
     },
 );
 
+// get the current user's role in a studio
+studioRoleRoutes.get(
+    "/studio/:studioId/my-role",
+    authenticateToken,
+    async (req: any, res) => {
+        try {
+            const userId = req.user?.id;
+            if (!userId) return endpointBadRequest(res, ErrorEnum.Unauthenticated);
+
+            const role = await diManagerV2
+                .get<StudioRoleService>(DiToken.STUDIO_ROLE)
+                .getUserRoleInStudio(userId, req.params.studioId);
+
+            if (!role) return endpointBadRequest(res, ErrorEnum.NotFound);
+
+            return res.json(role);
+        } catch (error: any) {
+            return endpointError(res, error);
+        }
+    },
+);
+
 // get all
 studioRoleRoutes.get(
     "/studio/:studioId/roles",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_READ]),
     async (req, res, next) => {
         try {
-            if (!(await canManage((req as any).user.id, req.params.studioId))) {
-                return endpointBadRequest(res, ErrorEnum.Prohibited);
-            }
-
             const studioRoleService: StudioRoleService = diManagerV2.get(
                 DiToken.STUDIO_ROLE,
             );
-            const roles = studioRoleService.getByStudioId(req.params.studioId);
+            const roles = studioRoleService.getByStudioId(req.params.studioId!);
             return res.json(await roles);
         } catch (error: any) {
             return endpointError(res, error);
@@ -62,11 +77,9 @@ studioRoleRoutes.post(
     "/studio/:studioId/roles",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_MANAGE]),
     async (req, res, next) => {
         try {
-            if (!(await canManage((req as any).user.id, req.params.studioId))) {
-                return endpointBadRequest(res, ErrorEnum.Prohibited);
-            }
             const role = await diManagerV2
                 .get<StudioRoleService>(DiToken.STUDIO_ROLE)
                 .createRole({
@@ -85,12 +98,9 @@ studioRoleRoutes.get(
     "/studio/:studioId/roles/:roleId",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_READ]),
     async (req, res, next) => {
         try {
-            if (!(await canManage((req as any).user.id, req.params.studioId))) {
-                return endpointBadRequest(res, ErrorEnum.Prohibited);
-            }
-
             const role = await diManagerV2
                 .get<StudioRoleService>(DiToken.STUDIO_ROLE)
                 .getById(req.params.roleId);
@@ -109,6 +119,7 @@ studioRoleRoutes.put(
     "/studio/:studioId/role/:roleId",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_MANAGE]),
     async (req, res, next) => {
         try {
             const role = await diManagerV2
@@ -117,10 +128,6 @@ studioRoleRoutes.put(
 
             if (role?.studioId !== req.params.studioId) {
                 return endpointBadRequest(res, ErrorEnum.NotFound);
-            }
-
-            if (!(await canManage((req as any).user.id, role.studioId))) {
-                return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
 
             const updatedRole = await diManagerV2
@@ -143,13 +150,11 @@ studioRoleRoutes.put(
     "/studio/:studioId/role/:roleId/permissions",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_MANAGE]),
     async (req, res, next) => {
         try {
             const role = await (StudioRole as any).findByPk(req.params.roleId);
-            if (
-                role?.studioId !== req.params.studioId ||
-                !(await canManage((req as any).user.id, role.studioId))
-            ) {
+            if (role?.studioId !== req.params.studioId) {
                 return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
             if (!Array.isArray(req.body.permissionKeys)) {
@@ -170,15 +175,12 @@ studioRoleRoutes.delete(
     "/studio/:studioId/role/:roleId",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_MANAGE]),
     async (req, res, next) => {
         try {
             const role = await (StudioRole as any).findByPk(req.params.roleId);
             if (role?.studioId !== req.params.studioId) {
                 return endpointBadRequest(res, ErrorEnum.NotFound);
-            }
-
-            if (!(await canManage((req as any).user.id, req.params.studioId))) {
-                return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
 
             if (role.isSystem) {
@@ -201,6 +203,7 @@ studioRoleRoutes.put(
     "/studio/:studioId/employee/:employeeId/role",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_MANAGE]),
     async (req: any, res, next) => {
         try {
             const { studioRoleId } = req.body;
@@ -208,10 +211,7 @@ studioRoleRoutes.put(
             const role = await (StudioRole as any).findOne({
                 where: { id: studioRoleId, studioId: req.params.studioId },
             });
-            if (
-                !role ||
-                !(await canManage((req as any).user.id, req.params.studioId))
-            ) {
+            if (!role) {
                 return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
 

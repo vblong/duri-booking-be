@@ -1,3 +1,4 @@
+// always copy the same list to frontend
 export const StudioPermission = {
   // studio
   STUDIO_READ: "studio.read",
@@ -26,10 +27,10 @@ export const StudioPermission = {
   EMPLOYEE_SERVICE_MANAGE: "employee.service.manage",
   EMPLOYEE_NOTIFICATION_READ: "employee.notification.read",
   EMPLOYEE_NOTIFICATION_MANAGE: "employee.notification.manage",
-  EMPLOYEE_ROLE_READ: "employee.role.read",
-  EMPLOYEE_ROLE_MANAGE: "employee.role.manage",
-  EMPLOYEE_ROLE_PERMISSION_READ: "employee.role.permission.read",
-  EMPLOYEE_ROLE_PERMISSION_MANAGE: "employee.role.permission.manage",
+  EMPLOYEE_ROLE_READ: "employee.role.read", // Read other employee's role
+  EMPLOYEE_ROLE_MANAGE: "employee.role.manage", // Manage other employee's role
+  EMPLOYEE_ROLE_PERMISSION_READ: "employee.role.permission.read", // Read a studio's role details
+  EMPLOYEE_ROLE_PERMISSION_MANAGE: "employee.role.permission.manage", // Manage a studio's role details
 
   // Customer
   CUSTOMER_BASIC_READ: "customer.basic.read",
