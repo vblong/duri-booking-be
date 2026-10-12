@@ -134,7 +134,7 @@ export class MailSenderService {
     const icsContent = await createICSBookingEvent(booking, "new");
 
     // Subject
-    const subject = await t(
+    const subject =     t(
       booking.language || LANGUAGE.GERMAN,
       "email.bookingConfirmationSubject",
       { studioName: booking?.studio?.name ?? "" },
@@ -233,7 +233,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject = await t(
+      const subject =       t(
         owner?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -329,7 +329,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject = await t(
+      const subject =       t(
         employee?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -411,7 +411,7 @@ export class MailSenderService {
 
     // Subject
     const subjectKey = "email.bookingCancellationSubject";
-    const subject = await t(booking.language || LANGUAGE.GERMAN, subjectKey);
+    const subject = t(booking.language || LANGUAGE.GERMAN, subjectKey);
 
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -487,7 +487,7 @@ export class MailSenderService {
 
       // Subject
       const subjectKey = "email.bookingCancellationAdminSubject";
-      const subject = await t(employee.language || LANGUAGE.GERMAN, subjectKey);
+      const subject = t(employee.language || LANGUAGE.GERMAN, subjectKey);
 
       const mailOptions = {
         from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -558,7 +558,7 @@ export class MailSenderService {
 
       // Subject
       const subjectKey = "email.bookingCancellationAdminSubject";
-      const subject = await t(owner?.language || LANGUAGE.GERMAN, subjectKey);
+      const subject = t(owner?.language || LANGUAGE.GERMAN, subjectKey);
 
       const mailOptions = {
         from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -610,7 +610,7 @@ export class MailSenderService {
 
     // Subject
     const subjectKey = "email.bookingRescheduledAdminSubject";
-    const subject = await t(owner?.language || LANGUAGE.GERMAN, subjectKey);
+    const subject = t(owner?.language || LANGUAGE.GERMAN, subjectKey);
 
     // Recipient
     const recipient = [owner?.email];
@@ -751,7 +751,7 @@ export class MailSenderService {
     const subjectKey = admin
       ? "email.bookingRescheduledAdminSubject"
       : "email.bookingRescheduledSubject";
-    const subject = await t(booking.language || LANGUAGE.GERMAN, subjectKey);
+    const subject = t(booking.language || LANGUAGE.GERMAN, subjectKey);
 
     // Recipient
     const recipient = [];
@@ -948,7 +948,7 @@ export class MailSenderService {
 
       // Subject
       const subjectKey = "email.bookingRescheduledAdminSubject";
-      const subject = await t(
+      const subject =       t(
         employee?.language || LANGUAGE.GERMAN,
         subjectKey,
       );
@@ -1106,7 +1106,7 @@ export class MailSenderService {
     const subjectKey = admin
       ? "email.bookingEmployeeChangedAdminSubject"
       : "email.bookingEmployeeChangedSubject";
-    const subject = await t(data.language || LANGUAGE.GERMAN, subjectKey);
+    const subject = t(data.language || LANGUAGE.GERMAN, subjectKey);
 
     // Booking edit deadline
     const editDeadline = await this.getStoreBookingEditDeadline(
@@ -1158,7 +1158,7 @@ export class MailSenderService {
         password,
       },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.ResetRandomPassword",
     );
@@ -1190,7 +1190,7 @@ export class MailSenderService {
         url,
       },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.ForgetPasswordSubject",
     );
@@ -1221,7 +1221,7 @@ export class MailSenderService {
       language || LANGUAGE.GERMAN,
       { url, name },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.VerifyEmailSubject",
     );
@@ -1251,7 +1251,7 @@ export class MailSenderService {
       { name: name ?? "" },
     );
 
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.EmailVerifiedSubject",
     );
@@ -1287,7 +1287,7 @@ export class MailSenderService {
         inviteUrl,
       },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.storeInvitationSubject",
       { studioName },
@@ -1330,7 +1330,7 @@ export class MailSenderService {
         studioName: studioName,
       },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.memberAcceptedSubject",
       {
@@ -1370,7 +1370,7 @@ export class MailSenderService {
         studioName,
       },
     );
-    const subject = await t(
+    const subject =     t(
       language || LANGUAGE.GERMAN,
       "email.memberDeclinedSubject",
       {

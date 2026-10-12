@@ -106,6 +106,7 @@ export const authorizeRoles = (allowedRoles) => {
 
 // Middleware to check persmission on resource
 // Sample usage: allowAction(["store"], ["view"]),
+// TODO Deprecated, use authorizedStudioPermission instead
 export const allowAction = (resources, actions) => {
   return async (req, res, next) => {
     try {

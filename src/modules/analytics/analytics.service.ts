@@ -272,8 +272,8 @@ export class AnalyticsService {
         const headers = Object.keys(revPerDays);
 
         const headerRow = [
-            await t(language, "Report.Date"),
-            await t(language, "Report.Amount"),
+            t(language, "Report.Date"),
+            t(language, "Report.Amount"),
         ].join(",");
 
         const dataRows = headers.map((row) => `${row},${revPerDays[row]}`);
@@ -301,13 +301,13 @@ export class AnalyticsService {
 
         doc.on("data", (chunk: any) => chunks.push(chunk));
 
-        return new Promise<Buffer>(async (resolve) => {
+        return new Promise<Buffer>((resolve) => {
             doc.on("end", () => {
                 resolve(Buffer.concat(chunks));
             });
 
             doc.fontSize(20);
-            doc.text(await t(language, "Report.Title"));
+            doc.text(t(language, "Report.Title"));
             doc.fontSize(12);
 
             let y = 100;
@@ -318,7 +318,7 @@ export class AnalyticsService {
             doc.text(`${studio.postalCode} ${studio.city}`, 50, y);
             y += 20;
             doc.text(
-                await t(language, "Report.TimeSpan", {
+                t(language, "Report.TimeSpan", {
                     from: this.formatDate(from),
                     to: this.formatDate(to),
                 }),
@@ -327,8 +327,8 @@ export class AnalyticsService {
             );
             y += 30;
             doc.fontSize(12);
-            doc.text(await t(language, "Report.Date"), 50, y);
-            doc.text(await t(language, "Report.Amount"), 450, y);
+            doc.text(t(language, "Report.Date"), 50, y);
+            doc.text(t(language, "Report.Amount"), 450, y);
 
             doc.moveTo(50, y + 15);
             doc.lineTo(500, y + 15);
@@ -352,7 +352,7 @@ export class AnalyticsService {
             doc.moveDown();
 
             doc.fontSize(14);
-            doc.text((await t(language, "Report.Total")) + `: €${totalRevenue}`);
+            doc.text(t(language, "Report.Total") + `: €${totalRevenue}`);
 
             doc.end();
         });

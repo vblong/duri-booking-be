@@ -1,31 +1,32 @@
 import express from "express";
 import {
-    allowAction,
     authenticateToken,
     authorizeRoles,
 } from "../../../helper/authentication.js";
 import { endpointError } from "../../../helper/endpoint_helper.js";
-import { AnalyticsService } from "./analytics.service.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
+import { AnalyticsService } from "./analytics.service.js";
 
 export const analyticsRoutes = express.Router();
 
 // get analytics
 analyticsRoutes.get(
-    "/analytics/store/:storeId",
+    "/studio/:studioId/analytics",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    allowAction(["store"], ["view"]),
+    authorizeStudioPermission([StudioPermission.ANALYTICS_READ]),
     async (req: any, res) => {
         try {
             const { from, to } = req.query;
-            const { storeId } = req.params;
+            const { studioId } = req.params;
             const analyticsService: AnalyticsService = diManagerV2.get(
                 DiToken.Analytics,
             );
             const result = await analyticsService.statsOverview(
-                storeId,
+                studioId,
                 new Date(from),
                 new Date(to),
             );
@@ -38,19 +39,19 @@ analyticsRoutes.get(
 
 // download csv
 analyticsRoutes.get(
-    "/analytics/store/:storeId/csv",
+    "/studio/:studioId/analytics/csv",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    allowAction(["store"], ["view"]),
+    authorizeStudioPermission([StudioPermission.ANALYTICS_EXPORT]),
     async (req: any, res) => {
         try {
             const { from, to, language } = req.query;
-            const { storeId } = req.params;
+            const { studioId } = req.params;
             const analyticsService: AnalyticsService = diManagerV2.get(
                 DiToken.Analytics,
             );
             const csv = await analyticsService.export(
-                storeId,
+                studioId,
                 new Date(from),
                 new Date(to),
                 "csv",
@@ -72,19 +73,19 @@ analyticsRoutes.get(
 
 // download pdf
 analyticsRoutes.get(
-    "/analytics/store/:storeId/pdf",
+    "/studio/:studioId/analytics/pdf",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    allowAction(["store"], ["view"]),
+    authorizeStudioPermission([StudioPermission.ANALYTICS_EXPORT]),
     async (req: any, res) => {
         try {
             const { from, to, language } = req.query;
-            const { storeId } = req.params;
+            const { studioId } = req.params;
             const analyticsService: AnalyticsService = diManagerV2.get(
                 DiToken.Analytics,
             );
             const pdf = await analyticsService.export(
-                storeId,
+                studioId,
                 new Date(from),
                 new Date(to),
                 "pdf",

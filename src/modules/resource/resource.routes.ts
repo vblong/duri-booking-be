@@ -3,35 +3,27 @@ import {
   authenticateToken,
   authorizeRoles,
 } from "../../../helper/authentication.js";
-import { Resource } from "./resource.model.js";
 import {
   endpointBadRequest,
   endpointError,
   endpointSuccess,
 } from "../../../helper/endpoint_helper.js";
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { ErrorEnum } from "../errors/error.enum.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
+import { Resource } from "./resource.model.js";
 
 export const resourceRoutes = express.Router();
 
 // get by studioid
 resourceRoutes.get(
-  "/resource/:studioId",
+  "/studio/:studioId/resource",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.RESOURCE_READ]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
       const { studioId } = req.params;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
-
       const resources = await Resource.findAll({
         where: { studioId },
       });
@@ -44,22 +36,13 @@ resourceRoutes.get(
 
 // create
 resourceRoutes.post(
-  "/resource",
+  "/studio/:studioId/resource",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.RESOURCE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
       const { studioId, name, quantity } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
-
       const newResource = await Resource.create({ studioId, name, quantity });
       return res.json(newResource);
     } catch (err: any) {
@@ -70,25 +53,17 @@ resourceRoutes.post(
 
 // update
 resourceRoutes.put(
-  "/resource/:studioId/:resourceId",
+  "/studio/:studioId/resource/:resourceId",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.RESOURCE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, resourceId } = req.params;
+      const { resourceId } = req.params;
       const { name, quantity } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
 
       const resource = await Resource.findByPk(resourceId);
-      if (!resource) return endpointBadRequest(res, "Resource not found");
+      if (!resource) return endpointBadRequest(res, ErrorEnum.NotFound);
       resource.name = name;
       resource.quantity = quantity;
       await resource.save();
@@ -101,22 +76,13 @@ resourceRoutes.put(
 
 // delete
 resourceRoutes.delete(
-  "/resource/:studioId/:resourceId",
+  "/studio/:studioId/resource/:resourceId",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.RESOURCE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, resourceId } = req.params;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
-
+      const { resourceId } = req.params;
       const resource = await Resource.findByPk(resourceId);
       if (!resource) return endpointBadRequest(res, "Resource not found");
       await resource.destroy();

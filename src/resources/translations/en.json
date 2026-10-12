@@ -16,6 +16,9 @@
         "storeInvitationSubject": "Welcome to {{studioName}}",
         "VerifyEmailSubject": "Please verify your email"
     },
+    "studioRole": {
+        "employee": "Employee"
+    },
     "Report": {
         "Amount": "Amount (€)",
         "Customer": "Customer",

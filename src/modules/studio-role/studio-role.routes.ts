@@ -12,6 +12,7 @@ import { StudioPermission } from "./studio-permission.js";
 import {
     endpointBadRequest,
     endpointError,
+    endpointSuccess,
 } from "../../../helper/endpoint_helper.js";
 import { ErrorEnum } from "../errors/error.enum.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
@@ -228,6 +229,24 @@ studioRoleRoutes.put(
             return res.json(relationship);
         } catch (error: any) {
             return endpointError(res, error);
+        }
+    },
+);
+
+// Migration purpose only
+studioRoleRoutes.post(
+    "/studio/role/migration",
+    authenticateToken,
+    authorizeRoles(["admin"]),
+    async (req, res) => {
+        try {
+            const studioRolePermissionService: StudioRoleService = diManagerV2.get(
+                DiToken.STUDIO_ROLE,
+            );
+            await studioRolePermissionService.resetAllStudiosRolesPermissions();
+            return endpointSuccess(res);
+        } catch (err: any) {
+            return endpointError(res, err);
         }
     },
 );

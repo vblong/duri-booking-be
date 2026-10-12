@@ -6,6 +6,7 @@ export const StudioPermission = {
 
   // booking
   BOOKING_READ: "booking.read",
+  BOOKING_DEFAULT_CREATE: "booking.default.create",
   BOOKING_TIME_MANAGE: "booking.time.manage",
   BOOKING_EMPLOYEE_MANAGE: "booking.employee.manage",
   BOOKING_UPDATEDAT_READ: "booking.updatedat.read",

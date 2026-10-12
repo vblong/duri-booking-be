@@ -1,12 +1,17 @@
-import { Studio, StudioEmployee } from "../../../db/model_registry.js";
-import { Op, UniqueConstraintError, where } from "sequelize";
-import { StudioRole } from "./studio-role.model.js";
-import { StudioRolePermission } from "./studio-role-permission.model.js";
-import { StudioPermissionKey } from "./studio-permission.js";
-import { EventBusService } from "../events/event-bus.service.js";
+import { Op, UniqueConstraintError } from "sequelize";
+import { Studio, StudioEmployee, User } from "../../../db/model_registry.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
+import { AvailableLanguages, LANGUAGE } from "../../enums/language.enum.js";
+import { EventBusService } from "../events/event-bus.service.js";
 import { EventTypes } from "../events/event-types.js";
+import { t } from "../translation/translate.service.js";
+import {
+    StudioPermissionKey,
+    defaultEmployeeRolePermissions,
+} from "./studio-permission.js";
+import { StudioRolePermission } from "./studio-role-permission.model.js";
+import { StudioRole } from "./studio-role.model.js";
 
 function generateSlug(value: string): string {
     const slug = value
@@ -341,5 +346,91 @@ export class StudioRoleService {
                 isDefault: true,
             },
         });
+    }
+
+    async resetAllStudiosRolesPermissions() {
+        try {
+            const studios: any[] = await (Studio as any).findAll({
+                attributes: ["id", "createdBy"],
+                raw: true,
+            });
+            const creatorIds = [
+                ...new Set(studios.map((s) => s.createdBy).filter(Boolean)),
+            ];
+            const creators: any[] = creatorIds.length
+                ? await (User as any).findAll({
+                    where: { id: creatorIds },
+                    attributes: ["id", "language"],
+                    raw: true,
+                })
+                : [];
+            const languageByUserId = new Map(creators.map((u) => [u.id, u.language]));
+            const permissionKeys = [...new Set(defaultEmployeeRolePermissions())];
+
+            for (const studio of studios) {
+                const language = languageByUserId.get(studio.createdBy);
+                // Languages without a translation file fall back to English
+                const name = t(
+                    AvailableLanguages.includes(language) ? language : LANGUAGE.ENGLISH,
+                    "studioRole.employee",
+                );
+
+                await StudioRole.sequelize!.transaction(async (transaction) => {
+                    const existingRoleIds = (
+                        await StudioRole.findAll({
+                            where: { studioId: studio.id },
+                            attributes: ["id"],
+                            transaction,
+                        })
+                    ).map((r) => r.id);
+
+                    // Delete all existing roles of the studio before recreating the default one
+                    if (existingRoleIds.length) {
+                        await (StudioEmployee as any).update(
+                            { studioRoleId: null },
+                            {
+                                where: { studioRoleId: existingRoleIds },
+                                transaction,
+                            },
+                        );
+                        await StudioRolePermission.destroy({
+                            where: { studioRoleId: existingRoleIds },
+                            transaction,
+                        });
+                        await StudioRole.destroy({
+                            where: { id: existingRoleIds },
+                            transaction,
+                        });
+                    }
+
+                    const role = await StudioRole.create(
+                        {
+                            studioId: studio.id,
+                            name,
+                            slug: generateSlug(name),
+                            isDefault: true,
+                            isSystem: true,
+                        },
+                        { transaction },
+                    );
+
+                    await StudioRolePermission.bulkCreate(
+                        permissionKeys.map((permissionKey) => ({
+                            studioRoleId: role.id,
+                            permissionKey,
+                            granted: true,
+                        })),
+                        { transaction },
+                    );
+
+                    await (StudioEmployee as any).update(
+                        { studioRoleId: role.id },
+                        { where: { studioId: studio.id }, transaction },
+                    );
+                });
+            }
+        } catch (err: any) {
+            throw new Error(err);
+        }
     }
 }

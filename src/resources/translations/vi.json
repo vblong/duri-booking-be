@@ -16,6 +16,9 @@
         "storeInvitationSubject": "Chào mừng bạn đến với {{studioName}}",
         "VerifyEmailSubject": "Vui lòng xác thực email của bạn"
     },
+    "studioRole": {
+        "employee": "Nhân viên"
+    },
     "Report": {
         "Amount": "Số lượng (€)",
         "Customer": "Khách hàng",

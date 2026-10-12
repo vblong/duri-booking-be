@@ -17,7 +17,7 @@ const translations: { [key: string]: any } = {
     vi: loadTranslation("vi")
 };
 
-export async function t(lang: string, key: string, vars: { [key: string]: any } = {}) {
+export function t(lang: string, key: string, vars: { [key: string]: any } = {}) {
     try {
         let text = key.split(".").reduce((o, i) => o[i], translations[lang]);
         Object.keys(vars).forEach(v => {
