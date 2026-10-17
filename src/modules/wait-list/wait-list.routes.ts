@@ -1,6 +1,5 @@
 import express from "express";
 import {
-    allowAction,
     authenticateToken,
     authorizeRoles,
 } from "../../../helper/authentication.js";
@@ -8,10 +7,12 @@ import {
     endpointBoolean,
     endpointError,
 } from "../../../helper/endpoint_helper.js";
-import { WaitListService } from "./wait-list.service.js";
 import { diManager, diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
 import { WaitListServiceService } from "../wait-list-services/wait-list-service.service.js";
+import { WaitListService } from "./wait-list.service.js";
 
 export const waitListRoutes = express.Router();
 
@@ -59,19 +60,18 @@ waitListRoutes.post("/wait-list", async (req, res) => {
 
 // get by studio and date ranges
 waitListRoutes.post(
-    "/wait-list/studio",
+    "/studio/:studioId/wait-list",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.BOOKING_WAITLIST_READ]),
     async (req: any, res) => {
         try {
-            const actor = req.user;
             const { studioId, statuses, dateFrom, dateTo, includeFlexible } =
                 req.body;
             const waitListService: WaitListService = diManagerV2.get(
                 DiToken.WaitList,
             );
             const entries = await waitListService.getByStudio(
-                actor.id,
                 studioId,
                 statuses,
                 new Date(dateFrom),
@@ -87,24 +87,18 @@ waitListRoutes.post(
 
 // update
 waitListRoutes.put(
-    "/wait-list/:id",
+    "/studio/:studioId/wait-list/:id",
     authenticateToken,
     authorizeRoles(["manager"]),
+    authorizeStudioPermission([StudioPermission.BOOKING_WAITLIST_MANAGE]),
     async (req: any, res) => {
         try {
-            const actor = req.user;
             const waitListService: WaitListService = diManagerV2.get(
                 DiToken.WaitList,
             );
             const { id } = req.params;
-            const { studioId, status, notes } = req.body;
-            const entry = await waitListService.update(
-                actor.id,
-                studioId,
-                id,
-                status,
-                notes,
-            );
+            const { status, notes } = req.body;
+            const entry = await waitListService.update(id, status, notes);
             return res.json(entry);
         } catch (err: any) {
             return endpointError(res, err);
@@ -114,10 +108,10 @@ waitListRoutes.put(
 
 // delete
 waitListRoutes.delete(
-    "/store/:storeId/wait-list/:id",
+    "/studio/:studioId/wait-list/:id",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    allowAction(["store"], ["view"]),
+    authorizeStudioPermission([StudioPermission.BOOKING_WAITLIST_MANAGE]),
     async (req: any, res) => {
         try {
             const waitListService: WaitListService = diManagerV2.get(

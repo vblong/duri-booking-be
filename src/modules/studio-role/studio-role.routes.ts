@@ -184,10 +184,6 @@ studioRoleRoutes.delete(
                 return endpointBadRequest(res, ErrorEnum.NotFound);
             }
 
-            if (role.isSystem) {
-                return endpointBadRequest(res, ErrorEnum.BadRequest);
-            }
-
             await diManagerV2
                 .get<StudioRoleService>(DiToken.STUDIO_ROLE)
                 .deleteRole(req.params.roleId);

@@ -7,14 +7,13 @@ export interface StudioRoleAttributes {
     slug: string;
     description?: string | null;
     isDefault: boolean;
-    isSystem: boolean;
     createdAt?: Date;
     updatedAt?: Date;
 }
 
 export type StudioRoleCreationAttributes = Optional<
     StudioRoleAttributes,
-    "id" | "description" | "isDefault" | "isSystem" | "createdAt" | "updatedAt"
+    "id" | "description" | "isDefault" | "createdAt" | "updatedAt"
 >;
 
 export class StudioRole
@@ -26,7 +25,6 @@ export class StudioRole
     declare slug: string;
     declare description?: string | null;
     declare isDefault: boolean;
-    declare isSystem: boolean;
     declare createdAt?: Date;
     declare updatedAt?: Date;
 }
@@ -50,11 +48,6 @@ export function defineStudioRole(sequelize: Sequelize) {
             slug: { type: DataTypes.STRING(100), allowNull: false },
             description: { type: DataTypes.TEXT, allowNull: true },
             isDefault: {
-                type: DataTypes.BOOLEAN,
-                allowNull: false,
-                defaultValue: false,
-            },
-            isSystem: {
                 type: DataTypes.BOOLEAN,
                 allowNull: false,
                 defaultValue: false,

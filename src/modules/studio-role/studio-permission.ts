@@ -11,6 +11,8 @@ export const StudioPermission = {
   BOOKING_EMPLOYEE_MANAGE: "booking.employee.manage",
   BOOKING_UPDATEDAT_READ: "booking.updatedat.read",
   BOOKING_CANCELLATION_MANAGE: "booking.cancellation.manage",
+  BOOKING_WAITLIST_READ: "booking.waitlist.read",
+  BOOKING_WAITLIST_MANAGE: "booking.waitlist.manage",
 
   // service
   SERVICE_READ: "service.read",
@@ -64,5 +66,7 @@ export function defaultEmployeeRolePermissions() {
 
     StudioPermission.EMPLOYEE_INFO_READ,
     StudioPermission.EMPLOYEE_ROLE_READ,
+
+    StudioPermission.CUSTOMER_TAG_READ,
   ];
 }

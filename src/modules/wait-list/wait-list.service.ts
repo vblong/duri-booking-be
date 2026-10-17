@@ -1,9 +1,9 @@
-import { Op, where, col } from "sequelize";
-import { diManager, diManagerV2 } from "../../../main.js";
+import { col, Op, where } from "sequelize";
+import { diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
-import { WaitList, WaitListStatus } from "./wait-list.model.js";
-import { WaitListServiceService } from "../wait-list-services/wait-list-service.service.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { WaitListServiceService } from "../wait-list-services/wait-list-service.service.js";
+import { WaitList, WaitListStatus } from "./wait-list.model.js";
 
 export class WaitListService {
     // create (client)
@@ -18,7 +18,6 @@ export class WaitListService {
 
     // get by studio and date ranges
     async getByStudio(
-        actorId: string,
         studioId: string,
         statuses: WaitListStatus[],
         dateFrom: Date,
@@ -26,14 +25,6 @@ export class WaitListService {
         includeFlexible: boolean = false,
     ) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
             const startDate = dateFrom.toISOString().slice(0, 10);
             const endDate = dateTo.toISOString().slice(0, 10);
             const dateFilter: any = [
@@ -64,25 +55,10 @@ export class WaitListService {
         }
     }
 
-    async update(
-        actorId: string,
-        studioId: string,
-        id: number,
-        status: WaitListStatus,
-        notes: string,
-    ) {
+    async update(id: number, status: WaitListStatus, notes: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
-
             const waitList = await WaitList.findByPk(id);
-            if (!waitList) throw new Error("Not found");
+            if (!waitList) throw newError(ErrorEnum.NotFound);
 
             waitList.status = status;
             waitList.notes = notes;

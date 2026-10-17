@@ -44,17 +44,8 @@ export class CustomerTagService {
         }
     }
 
-    async createTag(actorId: string, studioId: string, name: string) {
+    async createTag(studioId: string, name: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
-
             const tag = await CustomerTag.create({
                 name,
                 storeId: studioId,
@@ -66,20 +57,12 @@ export class CustomerTagService {
         }
     }
 
-    async update(actorId: string, tagId: number, newName: string) {
+    async update(tagId: number, newName: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
             const tag = await CustomerTag.findByPk(tagId);
             if (!tag) throw newError(ErrorEnum.NotFound);
             if (tag.type === CustomerTagType.SYSTEM)
                 throw newError(ErrorEnum.BadRequest);
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                tag.storeId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
 
             tag.name = newName;
             await tag.save();
@@ -89,21 +72,12 @@ export class CustomerTagService {
         }
     }
 
-    async delete(actorId: string, tagId: number) {
+    async delete(tagId: number) {
         try {
             const tag = await CustomerTag.findByPk(tagId);
             if (!tag) throw newError(ErrorEnum.NotFound);
             if (tag.type === CustomerTagType.SYSTEM)
                 throw newError(ErrorEnum.BadRequest);
-
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                tag.storeId,
-            );
-            if (!canManage) throw newError(ErrorEnum.Prohibited);
 
             await tag.destroy();
 

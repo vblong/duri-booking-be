@@ -11,27 +11,25 @@ import { CustomerTagMapService } from "./customer-tag-map.service.js";
 import { diManagerV2 } from "../../../../main.js";
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { CustomerTagMap } from "./customer-tag-map.model.js";
+import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../../studio-role/studio-permission.js";
 
 export const customerTagMapRoutes = express.Router();
 
 // Assign tag
 customerTagMapRoutes.post(
-    "/customer-tag/map/:customerId/:tagId",
+    "/studio/:studioId/customer-tag/map/:customerId/:tagId",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.CUSTOMER_TAG_MANAGE]),
     async (req: any, res) => {
         try {
             const customerTagMapService: CustomerTagMapService = diManagerV2.get(
                 SERVICE_TOKEN.CUSTOMER_TAG_MAP,
             );
-            const actor = req.user;
             const { customerId, tagId } = req.params;
             const tagMap: CustomerTagMap =
-                await customerTagMapService.addTagController(
-                    actor.id,
-                    customerId,
-                    tagId,
-                );
+                await customerTagMapService.addTagController(customerId, tagId);
             return res.json(tagMap);
         } catch (err: any) {
             return endpointError(res, err);
@@ -41,18 +39,17 @@ customerTagMapRoutes.post(
 
 // remove tag
 customerTagMapRoutes.delete(
-    "/customer-tag/map/:customerId/:tagId",
+    "/studio/:studioId/customer-tag/map/:customerId/:tagId",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.CUSTOMER_TAG_MANAGE]),
     async (req: any, res) => {
         try {
             const customerTagMapService: CustomerTagMapService = diManagerV2.get(
                 SERVICE_TOKEN.CUSTOMER_TAG_MAP,
             );
-            const actor = req.user;
             const { customerId, tagId } = req.params;
             const result: boolean = await customerTagMapService.removeTagController(
-                actor.id,
                 customerId,
                 tagId,
             );

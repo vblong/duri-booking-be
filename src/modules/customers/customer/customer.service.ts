@@ -78,7 +78,7 @@ export class CustomerService {
         }
     }
 
-    async update(input: Partial<Customer>) {
+    async update(input: Partial<Customer>, basicOnly: boolean = true) {
         try {
             const customer = await Customer.findByPk(input?.id);
             if (!customer) throw newError(ErrorEnum.NotFound);
@@ -91,7 +91,7 @@ export class CustomerService {
                 customer.name = input.name;
                 customer.nameVerified = true;
             }
-            if (input.email && customer.email !== input.email) {
+            if (input.email && customer.email !== input.email && !basicOnly) {
                 const customerWithEmail = await Customer.findOne({
                     where: {
                         storeId: customer.storeId,
@@ -104,7 +104,7 @@ export class CustomerService {
                 customer.email = input.email;
                 customer.emailVerified = true;
             }
-            if (input.phone) {
+            if (input.phone && !basicOnly) {
                 const normalizedInputPhone = normalizePhone(input.phone);
                 if (normalizedInputPhone && normalizedInputPhone !== customer.phone) {
                     const customerWithPhone = await Customer.findOne({

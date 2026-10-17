@@ -13,14 +13,17 @@ import {
     SERVICE_TOKEN,
 } from "../../../../modules/core/service-token.js";
 import { CustomerProfileService } from "./customer-profile.service.js";
+import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../../studio-role/studio-permission.js";
 
 export const customerProfileRoutes = express.Router();
 
 // get by studioId
 customerProfileRoutes.get(
-    "/customer-profile/studio/:studioId",
+    "/studio/:studioId/customer-profile",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.CUSTOMER_BASIC_READ]),
     async (req: any, res) => {
         try {
             const { studioId } = req.params;
@@ -57,9 +60,10 @@ customerProfileRoutes.get(
 
 // get by bookingIds
 customerProfileRoutes.get(
-    "/customer-profile/studio/:studioId/bookings",
+    "/studio/:studioId/customer-profile/bookings",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    // authorizeStudioPermission([StudioPermission.CUSTOMER_BASIC_READ]),
     async (req: any, res) => {
         try {
             const { ids } = req.query;

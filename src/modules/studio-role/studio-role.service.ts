@@ -150,7 +150,6 @@ export class StudioRoleService {
         const roleData = {
             ...input,
             slug,
-            isSystem: false,
             isDefault: input.isDefault ?? false,
         };
 
@@ -299,9 +298,6 @@ export class StudioRoleService {
     async deleteRole(roleId: string) {
         const role = await StudioRole.findByPk(roleId);
         if (!role) return false;
-        if (role.isSystem) {
-            throw new Error("System roles cannot be deleted");
-        }
 
         await StudioRole.sequelize!.transaction(async (transaction) => {
             await (StudioEmployee as any).update(
@@ -409,7 +405,6 @@ export class StudioRoleService {
                             name,
                             slug: generateSlug(name),
                             isDefault: true,
-                            isSystem: true,
                         },
                         { transaction },
                     );
