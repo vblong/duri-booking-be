@@ -1,5 +1,6 @@
 import { DataTypes } from "sequelize";
-import { PaymentType, Studio } from "../../db/model_registry.js";
+import { PaymentType } from "../../db/model_registry.js";
+import { Studio } from "../../src/modules/studio/studio_model.js";
 
 export function definePaymentStudio(sequelize) {
   return sequelize.define(
@@ -32,6 +33,6 @@ export function definePaymentStudio(sequelize) {
     {
       tableName: "payment_studio",
       timestamps: true,
-    }
+    },
   );
 }

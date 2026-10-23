@@ -8,7 +8,7 @@ export class UserTokenService {
     userId: string,
     purpose: TokenType,
     ttlMs: number,
-    metadata: string
+    metadata: unknown
   ) {
     try {
       const token = crypto.randomBytes(32).toString("hex");

@@ -12,8 +12,11 @@ import { StripeService } from "../../payments/stripe/stripe.js";
 import { RoleService } from "../../role/role.service.js";
 import { ServiceResourceService } from "../../service-resource/service-resource.service.js";
 import { StudioEmployeeImageService } from "../../studio-employee-image/studio-employee-image.service.js";
+import { StudioEmployeeWorkingTimeService } from "../../studio-employee-working-time/studio-employee-working-time.service.js";
+import { StudioEmployeeService } from "../../studio/studio-employee/studio-employee.service.js";
 import { StudioRoleService } from "../../studio-role/studio-role.service.js";
 import { StudioSettingsService } from "../../studio-settings/studio-settings.service.js";
+import { StudioService } from "../../studio/studio_service.js";
 import { SubscriptionPlanService } from "../../subscription-plan/subscription-plan.service.js";
 import { SubscriptionUserHistoryService } from "../../subscription-user-history/subscription-user-history.service.js";
 import { SubscriptionUserInvoiceService } from "../../subscription-user-invoice/subscription-user-invoice.service.js";
@@ -22,6 +25,7 @@ import { UserRoleService } from "../../user-role/user-role.service.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
 import { WaitListServiceService } from "../../wait-list-services/wait-list-service.service.js";
 import { WaitListService } from "../../wait-list/wait-list.service.js";
+import { BookingTypeService } from "../../booking-type/booking-type.service.js";
 
 type Constructor<T> = new (...args: any[]) => T;
 
@@ -34,12 +38,19 @@ export class DependencyManagerV2 {
 
   private initialRegister() {
     this.register(DiToken.Auth, AuthService);
+    this.register(DiToken.BOOKING_TYPE, BookingTypeService);
     this.register(DiToken.ROLE, RoleService);
     this.register(DiToken.USER_TOKEN, UserTokenService);
     this.register(DiToken.USER_ROLE, UserRoleService);
     this.register(DiToken.MAIL_SENDER, MailSenderService);
     this.register(DiToken.STUDIO_SETTING, StudioSettingsService);
+    this.register(DiToken.STUDIO, StudioService);
     this.register(DiToken.StudioEmployeeImage, StudioEmployeeImageService);
+    this.register(
+      DiToken.StudioEmployeeWorkingTime,
+      StudioEmployeeWorkingTimeService,
+    );
+    this.register(DiToken.STUDIO_EMPLOYEE, StudioEmployeeService);
     this.register(DiToken.STUDIO_ROLE, StudioRoleService);
     this.register(DiToken.SUBSCRIPTION_PLAN, SubscriptionPlanService);
     this.register(DiToken.SUBSCRIPTION_USER, SubscriptionUserService);

@@ -8,13 +8,13 @@ import { deleteFile } from "../../helper/fileUpload.js";
 import { isServiceGroupExisted } from "../service-group/service-groups_service.js";
 import { deleteServiceExtra } from "../service-extra/service_extra.service.js";
 import { BaseService } from "../core/base-service.js";
-import { diManager } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { diManager, diManagerV2 } from "../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 
 export class ServiceService extends BaseService {
   async getByStudio(studioId) {
     try {
-      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studioService = diManagerV2.get(DiToken.STUDIO);
       const validStudio = await studioService.studioValid(studioId);
       if (!validStudio) return [];
 
@@ -267,7 +267,7 @@ export class ServiceService extends BaseService {
       const serviceCatalogService = diManager.get(
         SERVICE_TOKEN.SERVICE_CATALOG,
       );
-      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studioService = diManagerV2.get(DiToken.STUDIO);
 
       const sg = await serviceGroupService.getServiceGroup(
         service.serviceGroupId,
@@ -294,7 +294,7 @@ export class ServiceService extends BaseService {
     try {
       const studio = await this.getStudioOfService(serviceId);
       if (!studio) return false;
-      return studio.id === studioId
+      return studio.id === studioId;
     } catch (err) {
       throw new Error(err);
     }
@@ -319,7 +319,7 @@ export async function getServiceListByIds(ids) {
           [Op.in]: ids,
         },
       },
-      raw: true
+      raw: true,
     });
     return entries;
   } catch (err) {

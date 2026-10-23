@@ -1,36 +1,47 @@
-import { BookingType } from "../../db/model_registry.js";
-import { diManager } from "../../main.js";
-import { BaseService } from "../core/base-service.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { diManagerV2 } from "../../../main.js";
+import { DiToken } from "../../../modules/core/service-token.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { BookingType } from "./booking-type.model.js";
 
-export class BookingTypeService extends BaseService {
-  async getById(id) {
+export class BookingTypeService {
+  async getById(id: string) {
     try {
-      const model = this.getModel();
-      const bookingType = await model.findByPk(id);
+      const bookingType = await BookingType.findByPk(id);
       return bookingType;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getStudioByBookingType(id) {
+  async getByStudioId(studioId: string) {
+    try {
+      const bookingTypes = await BookingType.findAll({
+        where: {
+          studioId,
+        },
+      });
+      return bookingTypes;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async getStudioByBookingType(id: string) {
     try {
       const bookingType = await this.getById(id);
-
-      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      if (!bookingType) throw newError(ErrorEnum.NotFound);
+      const studioService = diManagerV2.get(DiToken.STUDIO);
       const studio = await studioService.getById(bookingType.studioId);
       return studio;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
   // Create normal, block, and vacation
-  async createInitialTypes(studioId) {
+  async createInitialTypes(studioId: string) {
     try {
-      const model = this.getModel();
-      const normal = await model.create({
+      await BookingType.create({
         name: "Normal",
         studioId: studioId,
         flexibleTime: false,
@@ -41,7 +52,7 @@ export class BookingTypeService extends BaseService {
         backgroundColor: "#dafff0",
         fontColor: "#004d3d",
       });
-      const block = await model.create({
+      await BookingType.create({
         name: "Block",
         studioId: studioId,
         flexibleTime: true,
@@ -52,7 +63,7 @@ export class BookingTypeService extends BaseService {
         backgroundColor: "#fff5aa",
         fontColor: "#594800",
       });
-      const vacation = await model.create({
+      await BookingType.create({
         name: "Vacation",
         studioId: studioId,
         flexibleTime: true,
@@ -64,30 +75,17 @@ export class BookingTypeService extends BaseService {
         fontColor: "#f7f7f7ff",
       });
       return true;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 }
 
-export async function getBookingTypes(studioId) {
-  try {
-    const bookingTypes = await BookingType.findAll({
-      where: {
-        studioId,
-      },
-    });
-    return bookingTypes;
-  } catch (err) {
-    throw new Error(err);
-  }
-}
-
-export async function getBookingTypeById(id) {
+export async function getBookingTypeById(id: string) {
   try {
     const bookingType = await BookingType.findByPk(id);
     return bookingType;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }

@@ -1,13 +1,7 @@
 import { Op, where } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
 import { pool } from "../../db/db.js";
-import {
-  Booking,
-  BookingService,
-  BookingType,
-  Studio,
-  User,
-} from "../../db/model_registry.js";
+import { Booking, BookingService, User } from "../../db/model_registry.js";
 import {
   convertTZ,
   date2DBString,
@@ -25,7 +19,7 @@ import {
 import { diManager, diManagerV2 } from "../../main.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
-import { getBookingTypeById } from "../booking-type/booking-type.service.js";
+import { getBookingTypeById } from "../../src/modules/booking-type/booking-type.service.js";
 import { BaseService } from "../core/base-service.js";
 import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import {
@@ -45,6 +39,8 @@ import {
   CustomerTagType,
 } from "../../src/modules/customers/customer-tag/customer-tag.model.js";
 import { Temporal } from "@js-temporal/polyfill";
+import { Studio } from "../../src/modules/studio/studio_model.js";
+import { BookingType } from "../../src/modules/booking-type/booking-type.model.js";
 
 export class BookingManagementService extends BaseService {
   async getById(id) {
@@ -162,7 +158,7 @@ export class BookingManagementService extends BaseService {
       const booking = await model.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
-      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studio = await bookingTypeService.getStudioByBookingType(
         booking.bookingTypeId,
       );
@@ -221,7 +217,7 @@ export class BookingManagementService extends BaseService {
   async canManageBooking(bookingId, actorId) {
     try {
       const model = this.getModel();
-      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
@@ -260,7 +256,8 @@ export async function create(input) {
       createdBy,
       language,
     } = input;
-    const bookingType = await getBookingTypeById(bookingTypeId);
+    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingType = await bookingTypeService.getById(bookingTypeId);
     if (!bookingType) throw new Error("Can't find booking type");
 
     const flexibleTime = bookingType?.flexibleTime;
@@ -337,11 +334,10 @@ export async function create(input) {
     const generatedBookingId = uuidv4();
 
     // Get studio
-    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
     const studio =
       await bookingTypeService.getStudioByBookingType(bookingTypeId);
 
-    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studio.id);
     if (!validStudio) throw new Error("Studio error: Invalid subscription");
 
@@ -468,10 +464,11 @@ export async function createBooking(input) {
       isArrayEmptyError(serviceIds, "serviceIds");
 
     if (error) throw new Error(error);
-    const studioEmployeeWorkingTimeService = diManager.get(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+    const studioEmployeeWorkingTimeService = diManagerV2.get(
+      DiToken.StudioEmployeeWorkingTime,
     );
-    const bookingType = await getBookingTypeById(bookingTypeId);
+    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingType = await bookingTypeService.getById(bookingTypeId);
     if (bookingType.flexibleTime || bookingType.internal)
       throw new Error("Bad bookingType");
 
@@ -479,7 +476,7 @@ export async function createBooking(input) {
     let studio = await Studio.findByPk(studioId, { raw: true });
     if (!studio) throw new Error("Studio not found");
 
-    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studioId);
     if (!validStudio) throw new Error("Studio error: Invalid subscription");
 
@@ -783,7 +780,7 @@ export async function cancelBooking(id, sendEmailNotification) {
     const employee = await User.findByPk(booking.employeeId, { raw: true });
     if (!employee) throw new Error("Can't find employee");
 
-    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       booking.bookingTypeId,
     );
@@ -837,7 +834,7 @@ export async function bookingEditAdmin(input) {
 
     if (!booking) throw new Error("Not found");
 
-    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       booking.bookingTypeId,
     );
@@ -895,8 +892,8 @@ export async function getAvailableTimeslots(
       slots: [],
       existingBookings: 0,
     };
-    const studioEmployeeWorkingTimeService = diManager.get(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+    const studioEmployeeWorkingTimeService = diManagerV2.get(
+      DiToken.StudioEmployeeWorkingTime,
     );
     const dayStart = new Date(dateStr);
     dayStart.setUTCHours(0, 0, 0, 0);

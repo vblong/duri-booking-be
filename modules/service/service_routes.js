@@ -19,8 +19,8 @@ import {
   getServiceById,
   updateService,
 } from "./service_service.js";
-import { diManager } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+import { diManager, diManagerV2 } from "../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -148,7 +148,7 @@ router.post("/services/get-by-studio", async (req, res) => {
       return res.status(400).json({ error: "studioId is required" });
     }
 
-    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studioId);
     if (!validStudio) return res.json({ results: {} });
 

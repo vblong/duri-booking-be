@@ -13,9 +13,9 @@ import {
     SERVICE_TOKEN,
 } from "../../../../modules/core/service-token.js";
 import { CustomerTagService } from "./customer-tag.service.js";
-import { Studio } from "../../../../db/model_registry.js";
 import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
 import { StudioPermission } from "../../studio-role/studio-permission.js";
+import { Studio } from "../../studio/studio_model.js";
 
 export const customerTagRoutes = express.Router();
 
@@ -26,7 +26,7 @@ customerTagRoutes.get(
     authorizeRoles(["admin"]),
     async (req, res) => {
         try {
-            const studios = await (Studio as any).findAll({ raw: true });
+            const studios = await Studio.findAll({ raw: true });
             const ctService: CustomerTagService = diManagerV2.get(
                 SERVICE_TOKEN.CUSTOMER_TAG,
             );

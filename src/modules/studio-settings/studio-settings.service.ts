@@ -3,22 +3,19 @@ import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { StudioSetting } from "./studio-settings.model.js";
 
 export class StudioSettingsService {
-  async getByStudioId(actorId: string, studioId: string) {
+  async getByStudioId(studioId: string, publicOnly: boolean) {
     try {
-      const canManage: boolean = await this.canManageStudio(actorId, studioId);
-
       let settings;
-
-      if (canManage)
+      if (publicOnly)
         settings = await StudioSetting.findAll({
-          where: {
-            studioId,
-          },
+          where: { studioId, isPrivate: false },
           raw: true,
         });
       else
         settings = await StudioSetting.findAll({
-          where: { studioId, isPrivate: false },
+          where: {
+            studioId,
+          },
           raw: true,
         });
 
@@ -36,9 +33,6 @@ export class StudioSettingsService {
     value: string,
   ) {
     try {
-      if (!(await this.canManageStudio(actorId, studioId)))
-        throw new Error("Prohibited");
-
       let setting = await StudioSetting.findOne({
         where: { studioId, key },
       });
@@ -62,11 +56,8 @@ export class StudioSettingsService {
     }
   }
 
-  async delete(actorId: string, studioId: string, key: string) {
+  async delete(studioId: string, key: string) {
     try {
-      if (!(await this.canManageStudio(actorId, studioId)))
-        throw new Error("Prohibited");
-
       let setting = await StudioSetting.findOne({
         where: { studioId, key },
       });
@@ -79,16 +70,16 @@ export class StudioSettingsService {
     }
   }
 
-  async canManageStudio(actorId: string, studioId: string) {
-    try {
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      return await studioEmployeeService.canManageStudio(actorId, studioId);
-    } catch (err: any) {
-      throw new Error(err);
-    }
-  }
+  // async canManageStudio(actorId: string, studioId: string) {
+  //   try {
+  //     const studioEmployeeService = diManager.get(
+  //       SERVICE_TOKEN.STUDIO_EMPLOYEE,
+  //     );
+  //     return await studioEmployeeService.canManageStudio(actorId, studioId);
+  //   } catch (err: any) {
+  //     throw new Error(err);
+  //   }
+  // }
 
   async getStudioSetting(studioId: string, key: string) {
     try {

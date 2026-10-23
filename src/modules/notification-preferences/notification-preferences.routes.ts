@@ -7,6 +7,8 @@ import { endpointError } from "../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { NotificationPreferencesService } from "./notification-preferences.service.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
 
 export const notificationPreferencesRoutes = express.Router();
 
@@ -22,32 +24,6 @@ notificationPreferencesRoutes.post(
                 SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
             );
             const noti = await npService.toggleOwn(actor.id, event, channel, enabled);
-            return res.json(noti);
-        } catch (err: any) {
-            return endpointError(res, err);
-        }
-    },
-);
-
-// toggle studio
-notificationPreferencesRoutes.post(
-    "/notification-preferences/studio",
-    authenticateToken,
-    async (req: any, res) => {
-        try {
-            const actor = req.user;
-            const { userId, studioId, event, channel, enabled } = req.body;
-            const npService: NotificationPreferencesService = diManagerV2.get(
-                SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
-            );
-            const noti = await npService.toggleStudio(
-                actor.id,
-                userId,
-                studioId,
-                event,
-                channel,
-                enabled,
-            );
             return res.json(noti);
         } catch (err: any) {
             return endpointError(res, err);
@@ -73,19 +49,45 @@ notificationPreferencesRoutes.get(
     },
 );
 
-// get from my studio
-notificationPreferencesRoutes.get(
-    "/notification-preferences/studio/:studioId",
+// toggle studio
+notificationPreferencesRoutes.post(
+    "/studio/:studioId/notification-preferences",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_NOTIFICATION_MANAGE]),
     async (req: any, res) => {
         try {
-            const actor = req.user;
+            const { userId, studioId, event, channel, enabled } = req.body;
+            const npService: NotificationPreferencesService = diManagerV2.get(
+                SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
+            );
+            const noti = await npService.toggleStudio(
+                userId,
+                studioId,
+                event,
+                channel,
+                enabled,
+            );
+            return res.json(noti);
+        } catch (err: any) {
+            return endpointError(res, err);
+        }
+    },
+);
+
+// get from my studio
+notificationPreferencesRoutes.get(
+    "/studio/:studioId/notification-preferences",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.EMPLOYEE_NOTIFICATION_READ]),
+    async (req: any, res) => {
+        try {
             const { studioId } = req.params;
             const npService: NotificationPreferencesService = diManagerV2.get(
                 SERVICE_TOKEN.NOTIFICATION_PREFERENCES,
             );
-            const noti = await npService.getMyStudioNotis(actor.id, studioId);
+            const noti = await npService.getMyStudioNotis(studioId);
             return res.json(noti);
         } catch (err: any) {
             return endpointError(res, err);

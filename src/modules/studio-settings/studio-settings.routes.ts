@@ -8,26 +8,28 @@ import {
   endpointSuccess,
 } from "../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { StudioSettingsService } from "./studio-settings.service.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
 
 export const router = express.Router();
 
 // GET
 router.get(
-  "/studio-settings/:studioId",
+  "/studio/:studioId/studio-settings",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.STUDIO_MANAGE]),
   async (req: any, res) => {
     try {
       const { studioId } = req.params;
-      const actor = req.user;
       const studioSettingService: StudioSettingsService = diManagerV2.get(
         SERVICE_TOKEN.STUDIO_SETTING,
       );
       const settings = await studioSettingService.getByStudioId(
-        actor.id,
         studioId,
+        false,
       );
       return res.json(settings);
     } catch (err: any) {
@@ -37,24 +39,29 @@ router.get(
 );
 
 // get all
-router.get("/studio-settings/:studioId/public", async (req: any, res) => {
-  try {
-    const { studioId } = req.params;
-    const studioSettingService: StudioSettingsService = diManagerV2.get(
-      SERVICE_TOKEN.STUDIO_SETTING,
-    );
-    const settings = await studioSettingService.getByStudioId("", studioId);
-    return res.json(settings);
-  } catch (err: any) {
-    return endpointError(res, err);
-  }
-});
+// For customer who books a service
+router.get(
+  "/studio/:studioId/studio-settings/public",
+  async (req: any, res) => {
+    try {
+      const { studioId } = req.params;
+      const studioSettingService: StudioSettingsService = diManagerV2.get(
+        SERVICE_TOKEN.STUDIO_SETTING,
+      );
+      const settings = await studioSettingService.getByStudioId(studioId, true);
+      return res.json(settings);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
 
 // Create
 router.post(
-  "/studio-settings",
+  "/studio/:studioId/studio-settings",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.STUDIO_MANAGE]),
   async (req: any, res) => {
     try {
       const { studioId, settings } = req.body;
@@ -88,14 +95,14 @@ router.delete(
   "/studio-settings/:studioId/:key",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.STUDIO_MANAGE]),
   async (req: any, res) => {
     try {
       const { studioId, key } = req.body;
-      const actor = req.user;
       const studioSettingService: StudioSettingsService = diManagerV2.get(
-        SERVICE_TOKEN.STUDIO_SETTING,
+        DiToken.STUDIO_SETTING,
       );
-      await studioSettingService.delete(actor.id, studioId, key);
+      await studioSettingService.delete(studioId, key);
       return endpointSuccess(res);
     } catch (err: any) {
       return endpointError(res, err);

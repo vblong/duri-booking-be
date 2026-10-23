@@ -1,33 +1,38 @@
 import { Op } from "sequelize";
-import { Studio, StudioEmployee, User } from "../../db/model_registry.js";
-import { diManager, diManagerV2, getRoutes } from "../../main.js";
-import { BaseService } from "../core/base-service.js";
-import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
-import { uuid } from "../../helper/uuid_helper.js";
-import { EventTypes } from "../../src/modules/events/event-types.js";
-import { defaultEmployeeRolePermissions } from "../../src/modules/studio-role/studio-permission.js";
+import { User } from "../../../db/model_registry.js";
+import { diManager, diManagerV2, getRoutes } from "../../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { uuid } from "../../../helper/uuid_helper.js";
+import { EventTypes } from "../events/event-types.js";
+import { defaultEmployeeRolePermissions } from "../studio-role/studio-permission.js";
+import { Studio } from "./studio_model.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { StudioCreateDTO } from "./StudioCreateDTO.js";
+import {
+  StudioEmployee,
+  StudioEmployeeRole,
+} from "./studio-employee/studio-employee.model.js";
 
-export class StudioService extends BaseService {
+export class StudioService {
   registerEventListeners() {
     const eventBusService = diManagerV2.get(DiToken.EVENT_BUS);
 
-    eventBusService.on(EventTypes.Store.Created, (data) => {
+    eventBusService.on(EventTypes.Store.Created, (data: any) => {
       this.createStoreDefaultRoles(data);
     });
   }
 
-  async getMyStudios(employeeId) {
+  async getMyStudios(employeeId: string) {
     try {
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
       const relationships = (
         await studioEmployeeService.getByEmployeeId(employeeId)
-      ).map((e) => e.get({ plain: true }));
-      const workAtStudioIds = relationships.map((e) => e.studioId);
-      const model = this.getModel();
+      ).map((e: any) => e.get({ plain: true }));
+      const workAtStudioIds = relationships.map((e: any) => e.studioId);
       let studios = (
-        await model.findAll({
+        await Studio.findAll({
           where: {
             id: {
               [Op.in]: workAtStudioIds,
@@ -37,50 +42,47 @@ export class StudioService extends BaseService {
       ).map((e) => e.get({ plain: true }));
       studios = studios.map((e) => ({
         ...e,
-        relationship: relationships.find((f) => f.studioId === e.id) ?? {},
+        relationship: relationships.find((f: any) => f.studioId === e.id) ?? {},
       }));
       return studios;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getById(id) {
+  async getById(id: string) {
     try {
-      const model = this.getModel();
-      const studio = await model.findByPk(id);
+      const studio = await Studio.findByPk(id);
       return studio;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByHandle(handle) {
+  async getByHandle(handle: string) {
     try {
-      const model = this.getModel();
-      const studio = await model.findOne({
+      const studio = await Studio.findOne({
         where: { handle },
       });
       return studio;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByIdHandle(input) {
+  async getByIdHandle(input: string) {
     try {
-      const model = this.getModel();
-      let studio = await model.findOne({ where: { id: input } });
+      let studio = await Studio.findOne({ where: { id: input } });
       if (studio) return studio;
-      studio = await model.findOne({ where: { handle: input } });
+      studio = await Studio.findOne({ where: { handle: input } });
       if (studio) return studio;
-      throw new Error("Not found");
-    } catch (err) {
+      throw newError(ErrorEnum.NotFound);
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async isHandleAllow(input) {
+  isHandleAllow(input: string) {
     try {
       const allRoutes = getRoutes();
       const reservedWords = new Set();
@@ -90,16 +92,15 @@ export class StudioService extends BaseService {
         if (firstSegment) reservedWords.add(firstSegment);
       });
       return reservedWords.has(input);
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async create(actor, input) {
+  async create(actor: { id: string }, input: StudioCreateDTO) {
     try {
       // Check the subscription plan
       const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
-      const model = this.getModel();
       const canCreate = await suService.canCreateStudio(actor?.id);
       if (!canCreate) throw new Error("Lack subscription plan");
       let {
@@ -117,14 +118,14 @@ export class StudioService extends BaseService {
 
       // Check handle/slug
       if (slug) {
-        const slugExisted = await model.findOne({ where: { handle: slug } });
+        const slugExisted = await Studio.findOne({ where: { handle: slug } });
         if (slugExisted) throw new Error("Slug existed");
       } else {
         slug = this.generateSlug(name);
         let slugExisted = true;
         let count = 1;
         while (slugExisted) {
-          const studioSlug = await model.findOne({ where: { handle: slug } });
+          const studioSlug = await Studio.findOne({ where: { handle: slug } });
           if (studioSlug) {
             slug = `${slug}-${count}`;
             count += 1;
@@ -138,13 +139,13 @@ export class StudioService extends BaseService {
       let id = uuid();
       let idExisted = true;
       while (idExisted) {
-        const studioExisted = await model.findByPk(id);
+        const studioExisted = await Studio.findByPk(id);
         if (studioExisted) id = uuid();
         else idExisted = false;
       }
 
       // Create the actual studio
-      const studio = await model.create({
+      const studio = await Studio.create({
         id,
         name,
         description: description ?? "",
@@ -165,11 +166,11 @@ export class StudioService extends BaseService {
         studioId: id,
         alias: null,
         description: null,
-        role: "owner",
+        role: StudioEmployeeRole.OWNER,
       });
 
       // New booking type: normal, block and vacation
-      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       await bookingTypeService.createInitialTypes(id);
 
       // allow anyOneBooking
@@ -188,12 +189,12 @@ export class StudioService extends BaseService {
       eventBusService.emit(EventTypes.Store.Created, studio);
 
       return studio;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  generateSlug(name) {
+  generateSlug(name: string) {
     return name
       .toLowerCase()
       .normalize("NFD") // split accents
@@ -206,18 +207,18 @@ export class StudioService extends BaseService {
       .replace(/-+$/, ""); // no trailing dash
   }
 
-  async getStudioOwner(studioId) {
+  async getStudioOwner(studioId: string) {
     try {
       const studio = await this.getById(studioId);
       if (!studio) throw new Error("Can't extract studio info");
-      const owner = await User.findByPk(studio.createdBy);
+      const owner = await (User as any).findByPk(studio.createdBy);
       return owner;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async studioValid(studioId) {
+  async studioValid(studioId: string) {
     try {
       const owner = await this.getStudioOwner(studioId);
       if (!owner) throw new Error("Error extracting studio validity");
@@ -226,12 +227,12 @@ export class StudioService extends BaseService {
       );
       const valid = await subscriptionUserService.isCurrentPlanValid(owner.id);
       return valid;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async createStoreDefaultRoles(eventData) {
+  async createStoreDefaultRoles(eventData: any) {
     try {
       const studioId = eventData?.id;
 
@@ -246,18 +247,8 @@ export class StudioService extends BaseService {
         role.id,
         defaultEmployeeRolePermissions(),
       );
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
-  }
-}
-
-export async function canAccountEditStudio(accountId, studioId) {
-  try {
-    const studio = await Studio.findByPk(studioId);
-    if (!studio) return false;
-    return studio.createdBy === accountId;
-  } catch (error) {
-    throw new Error(error);
   }
 }

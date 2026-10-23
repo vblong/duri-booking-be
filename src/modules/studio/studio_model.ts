@@ -1,15 +1,22 @@
-import { DataTypes } from "sequelize";
+import { DataTypes, Model, Optional, Sequelize } from "sequelize";
 
 // Reusable time validation function
-function createTimeValidator(fieldName) {
+function createTimeValidator(fieldName: string) {
   return {
-    isTimeFormat(value) {
+    isTimeFormat(value: string) {
       if (value) {
         const timeRegex = /^([01]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/;
         if (!timeRegex.test(value)) {
           throw new Error(`${fieldName} must be in format HH:MM:SS`);
         }
         const [hours, minutes, seconds] = value.split(":").map(Number);
+        console.log(`"DEBUG ====== ${hours} ${minutes} ${seconds}`);
+        if (
+          hours === undefined ||
+          minutes === undefined ||
+          seconds === undefined
+        )
+          throw new Error(`${value} is not a valid time string`);
         if (
           hours < 0 ||
           hours > 23 ||
@@ -25,9 +32,93 @@ function createTimeValidator(fieldName) {
   };
 }
 
-export function defineStudio(sequelize) {
-  return sequelize.define(
-    "Studio",
+export interface StudioAttributes {
+  id: string;
+  name: string;
+  description: string;
+  street: string;
+  streetNumber: string;
+  postalCode: string;
+  email: string;
+  phone: string;
+  image: string;
+  city: string;
+  mondayOpeningTime: string;
+  mondayClosingTime: string;
+  tuesdayOpeningTime: string;
+  tuesdayClosingTime: string;
+  wednesdayOpeningTime: string;
+  wednesdayClosingTime: string;
+  thursdayOpeningTime: string;
+  thursdayClosingTime: string;
+  fridayOpeningTime: string;
+  fridayClosingTime: string;
+  saturdayOpeningTime: string;
+  saturdayClosingTime: string;
+  sundayOpeningTime: string;
+  sundayClosingTime: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+  createdBy: string;
+  timezone: string;
+  handle: string;
+}
+
+export type StudioCreationAttributes = Optional<
+  StudioAttributes,
+  | "mondayOpeningTime"
+  | "mondayClosingTime"
+  | "tuesdayClosingTime"
+  | "tuesdayOpeningTime"
+  | "wednesdayClosingTime"
+  | "wednesdayOpeningTime"
+  | "thursdayClosingTime"
+  | "thursdayOpeningTime"
+  | "fridayClosingTime"
+  | "fridayOpeningTime"
+  | "saturdayClosingTime"
+  | "saturdayOpeningTime"
+  | "sundayClosingTime"
+  | "sundayOpeningTime"
+  | "timezone"
+>;
+
+export class Studio
+  extends Model<StudioAttributes, StudioCreationAttributes>
+  implements StudioAttributes {
+  declare id: string;
+  declare name: string;
+  declare description: string;
+  declare street: string;
+  declare streetNumber: string;
+  declare postalCode: string;
+  declare email: string;
+  declare phone: string;
+  declare image: string;
+  declare city: string;
+  declare mondayOpeningTime: string;
+  declare mondayClosingTime: string;
+  declare tuesdayOpeningTime: string;
+  declare tuesdayClosingTime: string;
+  declare wednesdayOpeningTime: string;
+  declare wednesdayClosingTime: string;
+  declare thursdayOpeningTime: string;
+  declare thursdayClosingTime: string;
+  declare fridayOpeningTime: string;
+  declare fridayClosingTime: string;
+  declare saturdayOpeningTime: string;
+  declare saturdayClosingTime: string;
+  declare sundayOpeningTime: string;
+  declare sundayClosingTime: string;
+  declare createdAt?: Date;
+  declare updatedAt?: Date;
+  declare createdBy: string;
+  declare timezone: string;
+  declare handle: string;
+}
+
+export function defineStudio(sequelize: Sequelize) {
+  return Studio.init(
     {
       id: {
         type: DataTypes.CHAR(36),
@@ -152,10 +243,9 @@ export function defineStudio(sequelize) {
       },
     },
     {
+      sequelize,
       tableName: "studio",
       timestamps: true,
-      updatedAt: "updatedAt",
-      createdAt: "createdAt",
       validate: {
         async validateBusinessHours() {
           const days = [
@@ -169,8 +259,8 @@ export function defineStudio(sequelize) {
           ];
 
           for (const day of days) {
-            const openingTime = this[`${day}OpeningTime`];
-            const closingTime = this[`${day}ClosingTime`];
+            const openingTime: any = this[`${day}OpeningTime`];
+            const closingTime: any = this[`${day}ClosingTime`];
 
             // If both times are 00:00:00, it means closed (valid)
             if (openingTime === "00:00:00" && closingTime === "00:00:00") {

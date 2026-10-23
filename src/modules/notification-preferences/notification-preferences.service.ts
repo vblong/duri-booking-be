@@ -22,17 +22,8 @@ export class NotificationPreferencesService {
         }
     }
 
-    async getMyStudioNotis(actorId: string, studioId: string) {
+    async getMyStudioNotis(studioId: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
-
             const noti = await NotificationPreferences.findAll({
                 where: { studioId },
             });
@@ -77,7 +68,6 @@ export class NotificationPreferencesService {
     }
 
     async toggleStudio(
-        actorId: string,
         userId: string,
         studioId: string,
         event: NotificationEventType,
@@ -89,11 +79,6 @@ export class NotificationPreferencesService {
             const studioEmployeeService = diManager.get(
                 SERVICE_TOKEN.STUDIO_EMPLOYEE,
             );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
             const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
                 userId,
                 studioId,

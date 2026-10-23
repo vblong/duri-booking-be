@@ -11,17 +11,17 @@ export interface StudioEmployeeAttributes {
   id: string;
   studioId: string;
   employeeId: string;
-  studioRoleId?: string;
+  studioRoleId?: string | null;
   role: StudioEmployeeRole;
-  alias: string;
-  description: string;
+  alias?: string | null;
+  description?: string | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 export type StudioEmployeeCreationAttributes = Optional<
   StudioEmployeeAttributes,
-  "id" | "alias" | "description" | "createdAt" | "updatedAt"
+  "id" | "role" | "alias" | "description" | "createdAt" | "updatedAt"
 >;
 
 export class StudioEmployee
@@ -31,15 +31,15 @@ export class StudioEmployee
   declare id: string;
   declare studioId: string;
   declare employeeId: string;
-  declare studioRoleId?: string;
+  declare studioRoleId?: string | null;
   declare role: StudioEmployeeRole;
-  declare alias: string;
-  declare description: string;
+  declare alias?: string | null;
+  declare description?: string | null;
   declare createdAt?: Date;
   declare updatedAt?: Date;
 }
 
-export function defineStudioEmployee2(sequelize: Sequelize) {
+export function defineStudioEmployee(sequelize: Sequelize) {
   return StudioEmployee.init(
     {
       id: {
@@ -76,7 +76,7 @@ export function defineStudioEmployee2(sequelize: Sequelize) {
       role: {
         type: DataTypes.ENUM(...Object.values(StudioEmployeeRole)),
         allowNull: false,
-        defaultValue: "employee",
+        defaultValue: StudioEmployeeRole.EMPLOYEE,
       },
       alias: {
         type: DataTypes.STRING,

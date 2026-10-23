@@ -1,5 +1,5 @@
 import { DataTypes } from "sequelize";
-import { BookingType } from "../../db/model_registry.js";
+import { BookingType } from "../../src/modules/booking-type/booking-type.model.js";
 
 export function defineBooking(sequelize) {
   return sequelize.define(

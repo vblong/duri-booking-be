@@ -4,22 +4,20 @@ import { defineServiceCatalog } from "../modules/service-catalog/service_catalog
 import { defineServiceGroup } from "../modules/service-group/service_group_model.js";
 import { defineServiceExtra } from "../modules/service-extra/service_extra_model.js";
 import { defineService } from "../modules/service/service_model.js";
-import { defineStudio } from "../modules/studio/studio_model.js";
 import { defineUser } from "../modules/user/user_model.js";
 import { sequelize } from "./sequelize.js";
-import { defineStudioEmployee } from "../modules/studio-employee/studio-employee.model.js";
-import { defineBookingType } from "../modules/booking-type/booking-type.model.js";
+import { defineBookingType } from "../src/modules/booking-type/booking-type.model.js";
 import { definePaymentType } from "../modules/payment_type/payment_type.model.js";
 import { definePaymentMetadata } from "../modules/payment_metadata/payment_metadata.model.js";
 import { definePaymentStudio } from "../modules/payment_studio/payment_studio.model.js";
 import { definePayment } from "../modules/payment/payment.model.js";
 import { defineServiceEmployee } from "../modules/service-employee/service-employee.model.js";
 import { defineServiceExtraEmployee } from "../modules/service-extra-employee/service-extra-employee.model.js";
-import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-working-time/studio-employee-working-time.model.js";
+
 import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
-import { defineStudioEmployee2 } from "../src/modules/studio-employee/studio-employee.model.js";
+import { defineStudioEmployee } from "../src/modules/studio/studio-employee/studio-employee.model.js";
 import { defineStudioSetting } from "../src/modules/studio-settings/studio-settings.model.js";
 import { defineSubscriptionPlan } from "../src/modules/subscription-plan/subscription-plan.model.js";
 import { defineSubscriptionUser } from "../src/modules/subscription-user/subscription-user.model.js";
@@ -44,10 +42,12 @@ import {
   defineStudioRolePermission,
   StudioRolePermission as StudioRolePermissionModel,
 } from "../src/modules/studio-role/studio-role-permission.model.js";
+import { defineStudioEmployeeWorkingTime } from "../src/modules/studio-employee-working-time/studio-employee-working-time.model.js";
+import { defineStudio, Studio } from "../src/modules/studio/studio_model.js";
 
 export let User = null;
 export let UserToken = null;
-export let Studio = null;
+// export let Studio = null;
 export let ServiceCatalog = null;
 export let ServiceGroup = null;
 export let Service = null;
@@ -55,10 +55,10 @@ export let ServiceEmployee = null;
 export let ServiceExtra = null;
 export let ServiceExtraEmployee = null;
 export let Booking = null;
-export let BookingType = null;
+// export let BookingType = null;
 export let BookingService = null;
 export let StudioEmployee = null;
-export let StudioEmployeeWorkingTime = null;
+// export let StudioEmployeeWorkingTime = null;
 export let PaymentType = null;
 export let PaymentMetadata = null;
 export let PaymentStudio = null;
@@ -71,8 +71,7 @@ export function registerModels() {
   models["User"] = User;
   UserToken = defineUserToken(sequelize);
   models["UserToken"] = UserToken;
-  Studio = defineStudio(sequelize);
-  models["Studio"] = Studio;
+  defineStudio(sequelize);
   defineStudioRole(sequelize);
   defineStudioRolePermission(sequelize);
   defineStudioSetting(sequelize);
@@ -88,8 +87,7 @@ export function registerModels() {
   models["ServiceExtra"] = ServiceExtra;
   ServiceExtraEmployee = defineServiceExtraEmployee(sequelize);
   models["ServiceExtraEmployee"] = ServiceExtraEmployee;
-  BookingType = defineBookingType(sequelize);
-  models["BookingType"] = BookingType;
+  defineBookingType(sequelize);
   Booking = defineBooking(sequelize);
   models["Booking"] = Booking;
   BookingService = defineBookingService(sequelize);
@@ -110,18 +108,14 @@ export function registerModels() {
   defineSubscriptionUserInvoice(sequelize);
   defineStudioEmployeeImage(sequelize);
 
-  /**
-   * @deprecated
-   * use defineStudioEmployee2 instead
-   */
   StudioEmployee = defineStudioEmployee(sequelize);
   models["StudioEmployee"] = StudioEmployee;
   StudioEmployee.belongsTo(StudioRoleModel, { foreignKey: "studioRoleId" });
   StudioRoleModel.hasMany(StudioEmployee, { foreignKey: "studioRoleId" });
-  // END deprecated
-  // defineStudioEmployee2(sequelize);
-  StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
-  models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
+
+  defineStudioEmployeeWorkingTime(sequelize);
+  // StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
+  // models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
 
   PaymentType = definePaymentType(sequelize);
   PaymentMetadata = definePaymentMetadata(sequelize);

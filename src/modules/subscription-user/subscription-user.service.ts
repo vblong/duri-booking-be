@@ -2,7 +2,7 @@ import { User } from "../../../db/model_registry.js";
 import { diManager } from "../../../main.js";
 import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
-import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
+import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
 import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
 import {
   SubscriptionUser,

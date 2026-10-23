@@ -5,7 +5,7 @@ import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
 import { Constants } from "../../consts.js";
-import { Booking, Studio } from "../../db/model_registry.js";
+import { Booking } from "../../db/model_registry.js";
 import {
   formatMinutes,
   timeString2TimezoneDate,
@@ -134,7 +134,7 @@ export class MailSenderService {
     const icsContent = await createICSBookingEvent(booking, "new");
 
     // Subject
-    const subject =     t(
+    const subject = t(
       booking.language || LANGUAGE.GERMAN,
       "email.bookingConfirmationSubject",
       { studioName: booking?.studio?.name ?? "" },
@@ -233,7 +233,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject =       t(
+      const subject = t(
         owner?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -329,7 +329,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject =       t(
+      const subject = t(
         employee?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -948,10 +948,7 @@ export class MailSenderService {
 
       // Subject
       const subjectKey = "email.bookingRescheduledAdminSubject";
-      const subject =       t(
-        employee?.language || LANGUAGE.GERMAN,
-        subjectKey,
-      );
+      const subject = t(employee?.language || LANGUAGE.GERMAN, subjectKey);
 
       // Recipient
       const recipient = [];
@@ -1158,10 +1155,7 @@ export class MailSenderService {
         password,
       },
     );
-    const subject =     t(
-      language || LANGUAGE.GERMAN,
-      "email.ResetRandomPassword",
-    );
+    const subject = t(language || LANGUAGE.GERMAN, "email.ResetRandomPassword");
 
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -1190,7 +1184,7 @@ export class MailSenderService {
         url,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.ForgetPasswordSubject",
     );
@@ -1221,10 +1215,7 @@ export class MailSenderService {
       language || LANGUAGE.GERMAN,
       { url, name },
     );
-    const subject =     t(
-      language || LANGUAGE.GERMAN,
-      "email.VerifyEmailSubject",
-    );
+    const subject = t(language || LANGUAGE.GERMAN, "email.VerifyEmailSubject");
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
@@ -1251,7 +1242,7 @@ export class MailSenderService {
       { name: name ?? "" },
     );
 
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.EmailVerifiedSubject",
     );
@@ -1287,7 +1278,7 @@ export class MailSenderService {
         inviteUrl,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.storeInvitationSubject",
       { studioName },
@@ -1330,7 +1321,7 @@ export class MailSenderService {
         studioName: studioName,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.memberAcceptedSubject",
       {
@@ -1370,7 +1361,7 @@ export class MailSenderService {
         studioName,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.memberDeclinedSubject",
       {

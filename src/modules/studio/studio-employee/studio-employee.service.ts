@@ -1,29 +1,56 @@
-import { Op, where } from "sequelize";
-import { models, StudioEmployee } from "../../db/model_registry.js";
-import { isStringError } from "../../helper/endpoint_validator.js";
-import { BaseService } from "../core/base-service.js";
+import bcrypt from "bcrypt";
+import { Op } from "sequelize";
+import { User } from "../../../../db/model_registry.js";
+import { Constants } from "../../../../consts.js";
+import { isStringError } from "../../../../helper/endpoint_validator.js";
+import { diManager, diManagerV2 } from "../../../../main.js";
+import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import {
   DiToken,
-  SERVICE_MODEL_TOKEN,
   SERVICE_TOKEN,
-} from "../core/service-token.js";
-import { diManager, diManagerV2 } from "../../main.js";
-import { Constants } from "../../consts.js";
-import { TokenType } from "../../src/modules/user-token/user-token.model.js";
-import bcrypt from "bcrypt";
-import { EventTypes } from "../../src/modules/events/event-types.js";
+} from "../../../../modules/core/service-token.js";
+import { EventBusService } from "../../events/event-bus.service.js";
+import { EventTypes } from "../../events/event-types.js";
+import { TokenType } from "../../user-token/user-token.model.js";
+import { UserRoleService } from "../../user-role/user-role.service.js";
+import { UserTokenService } from "../../user-token/user-token.service.js";
+import { StudioEmployee, StudioEmployeeRole } from "./studio-employee.model.js";
+import { Studio } from "../studio_model.js";
+import { ErrorEnum, newError } from "../../errors/error.enum.js";
 
-export class StudioEmployeeService extends BaseService {
-  async getOwnerOfStore(studioId) {
+export interface StudioEmployeeActor {
+  id: string;
+}
+
+export interface UpdateStudioEmployeeInput {
+  studioId: string;
+  employeeId: string;
+  role: string;
+  actorId: string;
+  alias?: string | null;
+  description?: string | null;
+}
+
+interface InvitationMetadata {
+  studioId: string;
+  inviter: string;
+  assignAllServices?: boolean;
+  assignAllWorkingTimes?: boolean;
+  alias?: string;
+  description?: string;
+}
+
+export class StudioEmployeeService {
+  async getOwnerOfStore(studioId: string) {
     try {
-      const model = this.getModel();
-      const ownerRelationship = await model.findOne({
+      const ownerRelationship = await StudioEmployee.findOne({
         where: {
           studioId,
-          role: "owner",
+          role: StudioEmployeeRole.OWNER,
         },
         raw: true,
       });
+      if (!ownerRelationship) throw new Error("Owner not found");
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const ownerUser = await userService.getUserById(
@@ -34,12 +61,12 @@ export class StudioEmployeeService extends BaseService {
         ...ownerUser,
         relationship: ownerRelationship,
       };
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getOwnerEmail(studioId) {
+  async getOwnerEmail(studioId: string): Promise<string | null> {
     try {
       const owner = await this.getOwnerOfStore(studioId);
       if (owner) {
@@ -48,77 +75,68 @@ export class StudioEmployeeService extends BaseService {
         if (ownerUser?.emailVerified) return ownerUser?.email;
       }
       return null;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getById(id) {
+  async getById(id: string) {
     try {
-      const model = this.getModel();
-      const relationships = await model.findByPk(id);
-      return relationships;
-    } catch (err) {
+      return await StudioEmployee.findByPk(id);
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByStudioEmployee(studioId, employeeId) {
+  async getByStudioEmployee(studioId: string, employeeId: string) {
     try {
-      const model = this.getModel();
-      const relationship = await model.findOne({
+      return await StudioEmployee.findOne({
         where: {
           employeeId: employeeId,
           studioId: studioId,
         },
       });
-      return relationship;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByEmployeeId(employeeId) {
+  async getByEmployeeId(employeeId: string) {
     try {
-      const model = this.getModel();
-      const relationships = await model.findAll({
+      return await StudioEmployee.findAll({
         where: { employeeId: employeeId },
       });
-      return relationships;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByStudioId(studioId) {
+  async getByStudioId(studioId: string) {
     try {
-      const model = this.getModel();
-      const userModel = models[SERVICE_MODEL_TOKEN.USER];
-      const relationships = await model.findAll({
+      const relationships = await StudioEmployee.findAll({
         where: { studioId: studioId },
       });
       const employeeIds = relationships.map((se) => se.employeeId);
-      let employees = await userModel.findAll({
+      const employees: any[] = await (User as any).findAll({
         where: {
           id: {
             [Op.in]: employeeIds,
           },
         },
       });
-      employees = employees.map((e) => {
+      return employees.map((e) => {
         const re = relationships.find((r) => r.employeeId === e.id);
         return {
           ...e.get({ plain: true }),
           relationShip: re?.get({ plain: true }) ?? {},
         };
       });
-      return employees;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async canManageStudio(employeeId, studioId) {
+  async canManageStudio(employeeId: string, studioId: string) {
     try {
       const relationships = await StudioEmployee.findAll({
         where: {
@@ -126,64 +144,70 @@ export class StudioEmployeeService extends BaseService {
           employeeId: employeeId,
         },
       });
-      if (relationships.length) {
-        const res = relationships[0];
-        return ["owner", "manager"].includes(res.role);
+      const relationship = relationships[0];
+      if (relationship) {
+        return [StudioEmployeeRole.OWNER, StudioEmployeeRole.MANAGER].includes(
+          relationship.role,
+        );
       }
       return false;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async isEmployeeInStudio(employeeId, studioId) {
+  async isEmployeeInStudio(employeeId: string, studioId: string) {
     try {
-      const relationship = await StudioEmployee.findAll({
+      const relationships = await StudioEmployee.findAll({
         where: {
           studioId: studioId,
           employeeId: employeeId,
         },
       });
-      return relationship.length;
-    } catch (err) {
+      return relationships.length;
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async insertEmployee(employeeId, studioId, alias, description) {
+  async insertEmployee(
+    employeeId: string,
+    studioId: string,
+    alias?: string | null,
+    description?: string | null,
+  ) {
     try {
       if (await this.isEmployeeInStudio(employeeId, studioId))
         throw new Error("Already assigned");
 
-      const newRelationShip = await StudioEmployee.create({
+      return await StudioEmployee.create({
         employeeId: employeeId,
         studioId: studioId,
         alias: alias ?? null,
         description: description ?? null,
       });
-      return newRelationShip;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
   async insertPlaceholderEmployee(
-    actor,
-    studioId,
-    name,
-    email,
-    alias,
-    description,
-    assignAllWorkingTimes,
-    assignAllServices,
+    actor: StudioEmployeeActor,
+    studioId: string,
+    name: string,
+    email: string | null,
+    alias: string,
+    description: string,
+    assignAllWorkingTimes: boolean,
+    assignAllServices: boolean,
   ) {
     try {
       const error =
         isStringError(studioId, "studioId") ||
         isStringError(actor.id, "actor.id");
-      if (error) throw new Error(error);
+      if (error) throw new Error(String(error));
 
-      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studioService = diManagerV2.get(DiToken.STUDIO);
       const studio = await studioService.getById(studioId);
       if (!studio) throw new Error("Couldn't find studio");
 
@@ -209,7 +233,9 @@ export class StudioEmployeeService extends BaseService {
         userEmailExisted = true;
       } else {
         user = await userModel.create({ name });
-        const userRoleService = await diManagerV2.get(SERVICE_TOKEN.USER_ROLE);
+        const userRoleService: UserRoleService = diManagerV2.get(
+          DiToken.USER_ROLE,
+        );
         await userRoleService.assignByLevel(
           user.id,
           Constants.ROLE_MANAGER_LEVEL,
@@ -225,7 +251,9 @@ export class StudioEmployeeService extends BaseService {
       // Send invitation email
       if (email) {
         const actorFull = await userModel.findByPk(actor.id);
-        const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+        const userTokenService: UserTokenService = diManagerV2.get(
+          DiToken.USER_TOKEN,
+        );
         const token = await userTokenService.create(
           user.id,
           TokenType.STUDIO_MEMBER_INVITATION,
@@ -241,12 +269,12 @@ export class StudioEmployeeService extends BaseService {
             link: false,
           },
         );
-        const inviteUrl = `${process.env.CLIENT_URL
-          }/invitation?token=${encodeURIComponent(
-            token,
-          )}&email=${encodeURIComponent(email)}&pwd=${userEmailExisted === false
-          }&uId=${user.id}`;
-        const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+        const inviteUrl = `${process.env.CLIENT_URL}/invitation?token=${encodeURIComponent(
+          token,
+        )}&email=${encodeURIComponent(email)}&pwd=${userEmailExisted === false}&uId=${user.id}`;
+        const mailSenderService: MailSenderService = diManagerV2.get(
+          DiToken.MAIL_SENDER,
+        );
         await mailSenderService.sendStudioMemberInvitationEmail(
           [email],
           actorFull.name,
@@ -257,10 +285,9 @@ export class StudioEmployeeService extends BaseService {
       }
 
       // Create the relationship
-      let relationship = {};
-      if (userEmailExisted) return { relationship, userEmailExisted };
+      if (userEmailExisted) return { relationship: {}, userEmailExisted };
 
-      relationship = await this.insertEmployee(
+      const relationship = await this.insertEmployee(
         user.id,
         studioId,
         alias,
@@ -269,8 +296,8 @@ export class StudioEmployeeService extends BaseService {
 
       // Assign working time initially
       if (assignAllWorkingTimes) {
-        const seWorkingTimeService = diManager.get(
-          SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+        const seWorkingTimeService = diManagerV2.get(
+          DiToken.StudioEmployeeWorkingTime,
         );
 
         await seWorkingTimeService.assignInitialWorkingTime(
@@ -281,55 +308,21 @@ export class StudioEmployeeService extends BaseService {
 
       // Assign service & extras initially
       if (assignAllServices) {
-        const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-        const serviceEmployeeService = diManager.get(
-          SERVICE_TOKEN.SERVICE_EMPLOYEE,
-        );
-        const serviceExtraEmployeeService = diManager.get(
-          SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
-        );
-        const { services, serviceExtras } =
-          await serviceService.getAllServicesByStudio(studioId);
-        let changedServices = [];
-        for (const s of services) {
-          changedServices.push({
-            employeeId: user.id,
-            serviceId: s.id,
-            durationInMinutes: s.durationInMinutes,
-            price: s.price,
-          });
-        }
-        await serviceEmployeeService.multiUpdate({
-          studioId,
-          changedServices,
-          actorId,
-        });
-        changedServices = [];
-        for (const se of serviceExtras) {
-          changedServices.push({
-            employeeId: user.id,
-            serviceExtraId: se.id,
-            durationInMinutes: se.durationInMinutes,
-            price: se.price,
-          });
-        }
-        await serviceExtraEmployeeService.multiUpdate({
-          studioId,
-          changedServices,
-          actorId,
-        });
+        await this.assignAllServices(studioId, user.id, actorId);
       }
 
       //  Fire event
-      const eventBusService = diManagerV2.get(DiToken.EVENT_BUS);
+      const eventBusService: EventBusService = diManagerV2.get(
+        DiToken.EVENT_BUS,
+      );
       eventBusService.emit(EventTypes.Employee.Added, relationship);
       return relationship;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async removeEmployee(employeeId, studioId, actorId) {
+  async removeEmployee(employeeId: string, studioId: string, actorId: string) {
     try {
       const relationShip = await StudioEmployee.findOne({
         where: {
@@ -340,7 +333,8 @@ export class StudioEmployeeService extends BaseService {
 
       if (!relationShip) throw new Error("Not existed");
 
-      if (relationShip.role === "owner") throw new Error("Can't remove owner");
+      if (relationShip.role === StudioEmployeeRole.OWNER)
+        throw new Error("Can't remove owner");
 
       const actorRelationship = await StudioEmployee.findOne({
         where: {
@@ -348,16 +342,17 @@ export class StudioEmployeeService extends BaseService {
           employeeId: actorId,
         },
       });
+      if (!actorRelationship) throw new Error("Actor not in studio");
 
       if (
-        actorRelationship.role === "manager" &&
-        relationShip.role === "manager"
+        actorRelationship.role === StudioEmployeeRole.MANAGER &&
+        relationShip.role === StudioEmployeeRole.MANAGER
       )
         throw new Error("Can't remove manager by a manager");
 
       // Delete all assigned services and serviceExtras
       const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-      const servicesV2 = await serviceService.getByStudio(studioId);
+      const servicesV2: any[] = await serviceService.getByStudio(studioId);
       const serviceEmployeeService = diManager.get(
         SERVICE_TOKEN.SERVICE_EMPLOYEE,
       );
@@ -367,8 +362,8 @@ export class StudioEmployeeService extends BaseService {
       const assignedServices = servicesV2.find(
         (e) => e?.employee?.id === employeeId,
       );
-      const seId = [];
-      const seeId = [];
+      const seId: string[] = [];
+      const seeId: string[] = [];
       for (const sc of assignedServices.serviceCatalogs) {
         for (const sg of sc.serviceGroups) {
           for (const s of sg.services) {
@@ -400,39 +395,41 @@ export class StudioEmployeeService extends BaseService {
       await relationShip.destroy();
 
       return true;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async updateRelationship(input) {
+  async updateRelationship(input: UpdateStudioEmployeeInput) {
     try {
       const { studioId, employeeId, role, actorId, alias, description } = input;
       const error =
         isStringError(studioId, "studioId") ||
         isStringError(employeeId, "employeeId") ||
         isStringError(role, "role");
-      if (error) throw new Error(error);
-      const model = this.getModel();
-      const relationshipToUpdate = await model.findOne({
+      if (error) throw new Error(String(error));
+      const relationshipToUpdate = await StudioEmployee.findOne({
         where: {
           studioId: studioId,
           employeeId: employeeId,
         },
       });
-
-      const roleIsChanged = relationshipToUpdate?.role !== role;
       if (!relationshipToUpdate) throw new Error("Not found");
 
+      const roleIsChanged = relationshipToUpdate.role !== role;
+
       // Remove "owner" role is not possible
-      if (relationshipToUpdate.role === "owner" && roleIsChanged)
+      if (
+        relationshipToUpdate.role === StudioEmployeeRole.OWNER &&
+        roleIsChanged
+      )
         throw new Error("Can't change owner");
 
       // Change role to employee
       // Owner can change to employee
       // Manager can change to employee
-      if (role === "employee") {
-        relationshipToUpdate.role = "employee";
+      if (role === StudioEmployeeRole.EMPLOYEE) {
+        relationshipToUpdate.role = StudioEmployeeRole.EMPLOYEE;
         relationshipToUpdate.alias = alias ?? "";
         relationshipToUpdate.description = description ?? "";
         await relationshipToUpdate.save();
@@ -441,16 +438,20 @@ export class StudioEmployeeService extends BaseService {
 
       // Change role to manager
       // Owner can change to manager
-      if (role === "manager") {
-        const actorRelationship = await model.findOne({
+      if (role === StudioEmployeeRole.MANAGER) {
+        const actorRelationship = await StudioEmployee.findOne({
           where: {
             studioId: studioId,
             employeeId: actorId,
           },
         });
-        if (actorRelationship.role !== "owner" && roleIsChanged)
+        if (!actorRelationship) throw new Error("Actor not in studio");
+        if (
+          actorRelationship.role !== StudioEmployeeRole.OWNER &&
+          roleIsChanged
+        )
           throw new Error("Only owner can promote manager");
-        relationshipToUpdate.role = "manager";
+        relationshipToUpdate.role = StudioEmployeeRole.MANAGER;
         relationshipToUpdate.alias = alias ?? "";
         relationshipToUpdate.description = description ?? "";
         await relationshipToUpdate.save();
@@ -458,27 +459,34 @@ export class StudioEmployeeService extends BaseService {
       }
 
       // NOT Change role to owner
-      if (role === "owner" && !roleIsChanged) {
+      if (role === StudioEmployeeRole.OWNER && !roleIsChanged) {
         relationshipToUpdate.alias = alias ?? "";
         relationshipToUpdate.description = description ?? "";
         await relationshipToUpdate.save();
         return relationshipToUpdate;
       }
       throw new Error(`Can't change role to ${role}`);
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async acceptInvitation(token, userId, email, password) {
+  async acceptInvitation(
+    token: string,
+    userId: string,
+    email: string,
+    password?: string,
+  ) {
     try {
       const error =
         isStringError(token, "token") ||
         isStringError(userId, "userId") ||
         isStringError(email, "email");
-      if (error) throw new Error(error);
+      if (error) throw new Error(String(error));
 
-      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userTokenService: UserTokenService = diManagerV2.get(
+        DiToken.USER_TOKEN,
+      );
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
@@ -494,7 +502,7 @@ export class StudioEmployeeService extends BaseService {
         assignAllWorkingTimes,
         alias,
         description,
-      } = JSON.parse(userToken.metadata);
+      }: InvitationMetadata = JSON.parse(userToken.metadata);
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService.getModel();
@@ -514,7 +522,9 @@ export class StudioEmployeeService extends BaseService {
       /**
        * DONE VALIDATION - START ASSIGNING THE ACCOUNT
        */
-      const userRoleService = await diManagerV2.get(SERVICE_TOKEN.USER_ROLE);
+      const userRoleService: UserRoleService = diManagerV2.get(
+        DiToken.USER_ROLE,
+      );
 
       // Case 2.2.2.1: If account is already existed
       if (user) {
@@ -527,8 +537,8 @@ export class StudioEmployeeService extends BaseService {
         );
         // Assign working time initially
         if (assignAllWorkingTimes) {
-          const seWorkingTimeService = diManager.get(
-            SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+          const seWorkingTimeService = diManagerV2.get(
+            DiToken.StudioEmployeeWorkingTime,
           );
           await seWorkingTimeService.assignInitialWorkingTime(
             studioId,
@@ -537,43 +547,7 @@ export class StudioEmployeeService extends BaseService {
         }
         // Assign service & extras initially
         if (assignAllServices) {
-          const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-          const serviceEmployeeService = diManager.get(
-            SERVICE_TOKEN.SERVICE_EMPLOYEE,
-          );
-          const serviceExtraEmployeeService = diManager.get(
-            SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
-          );
-          const { services, serviceExtras } =
-            await serviceService.getAllServicesByStudio(studioId);
-          let changedServices = [];
-          for (const s of services) {
-            changedServices.push({
-              employeeId: user.id,
-              serviceId: s.id,
-              durationInMinutes: s.durationInMinutes,
-              price: s.price,
-            });
-          }
-          await serviceEmployeeService.multiUpdate({
-            studioId,
-            changedServices,
-            actorId: inviter,
-          });
-          changedServices = [];
-          for (const se of serviceExtras) {
-            changedServices.push({
-              employeeId: user.id,
-              serviceExtraId: se.id,
-              durationInMinutes: se.durationInMinutes,
-              price: se.price,
-            });
-          }
-          await serviceExtraEmployeeService.multiUpdate({
-            studioId,
-            changedServices,
-            actorId: inviter,
-          });
+          await this.assignAllServices(studioId, user.id, inviter);
         }
       }
 
@@ -585,7 +559,7 @@ export class StudioEmployeeService extends BaseService {
           throw new Error("Error can't find the created placeholder account");
 
         // Update password
-        const passwordHashed = await bcrypt.hash(password, 10);
+        const passwordHashed = await bcrypt.hash(password as string, 10);
         await userService.updatePassword(userId, passwordHashed);
 
         // Set the email to the placeholder account
@@ -608,11 +582,13 @@ export class StudioEmployeeService extends BaseService {
       );
 
       // Notify inviter that the user has accepted the invitation
-      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      const mailSenderService: MailSenderService = diManagerV2.get(
+        DiToken.MAIL_SENDER,
+      );
       const inviterUser = await userModel.findByPk(inviter);
       if (inviterUser.email) {
-        const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
-        const studio = await studioModel.findByPk(studioId);
+        const studio = await Studio.findByPk(studioId);
+        if (!studio) throw newError(ErrorEnum.NotFound);
         await mailSenderService.sendStudioMemberInvitationAcceptanceEmail(
           [inviterUser.email],
           inviterUser?.name ?? "",
@@ -632,25 +608,27 @@ export class StudioEmployeeService extends BaseService {
       }
 
       return true;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async declineInvitation(token, userId, email) {
+  async declineInvitation(token: string, userId: string, email: string) {
     try {
       const error =
         isStringError(token, "token") ||
         isStringError(userId, "userId") ||
         isStringError(email, "email");
-      if (error) throw new Error(error);
+      if (error) throw new Error(String(error));
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService.getModel();
       const user = await userModel.findByPk(userId);
       if (!user) throw new Error("Error user not found");
 
-      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userTokenService: UserTokenService = diManagerV2.get(
+        DiToken.USER_TOKEN,
+      );
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
@@ -660,7 +638,9 @@ export class StudioEmployeeService extends BaseService {
       if (!userToken) throw new Error("Invitation not found");
 
       // Extract metadata
-      const { studioId, inviter } = JSON.parse(userToken.metadata);
+      const { studioId, inviter }: InvitationMetadata = JSON.parse(
+        userToken.metadata,
+      );
 
       // Verify the token
       const verificationResult = await userTokenService.verify(
@@ -671,47 +651,50 @@ export class StudioEmployeeService extends BaseService {
       if (!verificationResult) throw new Error("Token verification failed");
 
       // Notify inviter that the user has declined the invitation
-      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      const mailSenderService: MailSenderService = diManagerV2.get(
+        DiToken.MAIL_SENDER,
+      );
       const inviterUser = await userModel.findByPk(inviter);
       if (inviterUser.email) {
-        const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
-        const studio = await studioModel.findByPk(studioId);
+        const studio = await Studio.findByPk(studioId);
         await mailSenderService.sendStudioMemberInvitationDeclineEmail(
           [inviterUser.email],
           inviterUser?.name ?? "",
           user?.name ?? "Unknown user",
           studio?.name ?? "Unknown studio",
-          inviter.language,
+          (inviter as any).language,
         );
       }
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async emailExisted(email) {
+  async emailExisted(email: string) {
     try {
       if (!email) throw new Error("Email required");
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService?.getModel();
       const user = await userModel.findOne({ where: { email } });
       return !!user;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async parseInvitation(token, userId, email) {
+  async parseInvitation(token: string, userId: string, email: string) {
     try {
       const userToken = await this.getInvitation(token, userId);
       if (!userToken) throw new Error("Invitation not found");
       // Extract metadata
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService.getModel();
-      const { studioId, inviter } = JSON.parse(userToken.metadata);
+      const { studioId, inviter }: InvitationMetadata = JSON.parse(
+        userToken.metadata,
+      );
 
-      const studioModel = diManager.get(SERVICE_TOKEN.STUDIO).getModel();
-      const studio = await studioModel.findByPk(studioId);
+      const studio = await Studio.findByPk(studioId);
+      if (!studio) throw newError(ErrorEnum.NotFound);
       const inviterUser = await userModel.findByPk(inviter);
 
       const inviteeUser = await userModel.findOne({ where: { email } });
@@ -720,14 +703,16 @@ export class StudioEmployeeService extends BaseService {
         studio: studio.name,
         userExisted: !!inviteeUser,
       };
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getInvitation(token, userId) {
+  async getInvitation(token: string, userId: string) {
     try {
-      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userTokenService: UserTokenService = diManagerV2.get(
+        DiToken.USER_TOKEN,
+      );
       const userToken = await userTokenService.findToken(
         userId,
         TokenType.STUDIO_MEMBER_INVITATION,
@@ -735,12 +720,16 @@ export class StudioEmployeeService extends BaseService {
       );
       if (!userToken) return null;
       return userToken;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async linkEmail(relationshipId, email, actor) {
+  async linkEmail(
+    relationshipId: string,
+    email: string,
+    actor: StudioEmployeeActor,
+  ) {
     try {
       const relationship = await this.getById(relationshipId);
       if (!relationship) throw new Error("Relationship not found");
@@ -763,12 +752,14 @@ export class StudioEmployeeService extends BaseService {
       if (employeeUser.email)
         throw new Error("Team member already linked with an email");
 
-      const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+      const studioService = diManagerV2.get(DiToken.STUDIO);
       const studio = await studioService.getById(relationship.studioId);
 
       // Send invitation email
       const actorFull = await userModel.findOne({ where: { id: actor.id } });
-      const userTokenService = diManagerV2.get(SERVICE_TOKEN.USER_TOKEN);
+      const userTokenService: UserTokenService = diManagerV2.get(
+        DiToken.USER_TOKEN,
+      );
       const token = await userTokenService.create(
         employeeUser.id,
         TokenType.STUDIO_MEMBER_INVITATION,
@@ -784,11 +775,12 @@ export class StudioEmployeeService extends BaseService {
           link: true,
         },
       );
-      const inviteUrl = `${process.env.CLIENT_URL
-        }/invitation?token=${encodeURIComponent(
-          token,
-        )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
-      const mailSenderService = diManagerV2.get(SERVICE_TOKEN.MAIL_SENDER);
+      const inviteUrl = `${process.env.CLIENT_URL}/invitation?token=${encodeURIComponent(
+        token,
+      )}&email=${encodeURIComponent(email)}&pwd=${true}&uId=${employeeUser.id}`;
+      const mailSenderService: MailSenderService = diManagerV2.get(
+        DiToken.MAIL_SENDER,
+      );
       await mailSenderService.sendStudioMemberInvitationEmail(
         [email],
         actorFull.name,
@@ -797,15 +789,53 @@ export class StudioEmployeeService extends BaseService {
         user.language,
       );
       return true;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
+
+  // Assign every service & extra of the studio to the employee
+  private async assignAllServices(
+    studioId: string,
+    employeeId: string,
+    actorId: string,
+  ) {
+    const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+    const serviceEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EMPLOYEE,
+    );
+    const serviceExtraEmployeeService = diManager.get(
+      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
+    );
+    const { services, serviceExtras } =
+      await serviceService.getAllServicesByStudio(studioId);
+    await serviceEmployeeService.multiUpdate({
+      studioId,
+      changedServices: services.map((s: any) => ({
+        employeeId,
+        serviceId: s.id,
+        durationInMinutes: s.durationInMinutes,
+        price: s.price,
+      })),
+      actorId,
+    });
+    await serviceExtraEmployeeService.multiUpdate({
+      studioId,
+      changedServices: serviceExtras.map((se: any) => ({
+        employeeId,
+        serviceExtraId: se.id,
+        durationInMinutes: se.durationInMinutes,
+        price: se.price,
+      })),
+      actorId,
+    });
+  }
 }
 
-// DEPRECATED THIS
-
-export async function deleteRelationship(id) {
+/**
+ * @deprecated
+ */
+export async function deleteRelationship(id: string) {
   try {
     await StudioEmployee.destroy({
       where: {
@@ -813,7 +843,7 @@ export async function deleteRelationship(id) {
       },
     });
     return true;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }

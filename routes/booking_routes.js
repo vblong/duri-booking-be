@@ -1,12 +1,7 @@
 import express from "express";
 import { Op } from "sequelize";
 import { pool } from "../db/db.js";
-import {
-  BookingType,
-  Service,
-  ServiceExtra,
-  Studio,
-} from "../db/model_registry.js";
+import { Service, ServiceExtra } from "../db/model_registry.js";
 import {
   authenticateToken,
   authorizeRoles,
@@ -30,11 +25,13 @@ import {
   getMyBookings,
 } from "../modules/booking/booking_service.js";
 import { diManager, diManagerV2 } from "../main.js";
-import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { DiToken, SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
 import { getServiceExtrasTotalPriceAndDuration } from "../modules/service-extra/service_extra.service.js";
 import { EventTypes } from "../src/modules/events/event-types.js";
 import { convertTZ } from "../helper/date_helper.js";
+import { Studio } from "../src/modules/studio/studio_model.js";
+import { BookingType } from "../src/modules/booking-type/booking-type.model.js";
 
 export const router = express.Router();
 
@@ -67,7 +64,7 @@ router.post("/available-timeslots", async (req, res) => {
       isStringError(studioId, "studioId");
     if (error) return endpointError(res, new Error(error));
 
-    const studioService = diManager.get(SERVICE_TOKEN.STUDIO);
+    const studioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studioId);
     if (!validStudio) return res.json([]);
 
@@ -283,7 +280,7 @@ router.post("/getBookingById", async (req, res) => {
     let studio;
     if (bookings.length) {
       const userService = diManager.get(SERVICE_TOKEN.USER);
-      const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studioEmployeeService = diManager.get(
         SERVICE_TOKEN.STUDIO_EMPLOYEE,
       );
@@ -687,7 +684,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     if (!bookingEmployeeId)
       return endpointBadRequest(res, "Can't find team member");
 
-    const bookingTypeService = diManager.get(SERVICE_TOKEN.BOOKING_TYPE);
+    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       bookings[0].bookingTypeId,
     );
@@ -716,8 +713,8 @@ router.post("/booking-edit/:id", async (req, res) => {
       return endpointBadRequest(res, "Time is in the past");
 
     // Validate outside business hours
-    const studioEmployeeWorkingTimeService = diManager.get(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE_WORKING_TIME,
+    const studioEmployeeWorkingTimeService = diManagerV2.get(
+      DiToken.StudioEmployeeWorkingTime,
     );
     const outsideWorkingHours =
       await studioEmployeeWorkingTimeService.isTimeOutsideShift(

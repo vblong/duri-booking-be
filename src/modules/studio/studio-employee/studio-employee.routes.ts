@@ -1,44 +1,52 @@
-import express from "express";
+import express, { Request } from "express";
 import {
   authenticateToken,
   authorizeRoles,
-} from "../../helper/authentication.js";
+} from "../../../../helper/authentication.js";
 import {
   endpointBadRequest,
   endpointBoolean,
   endpointError,
   endpointSuccess,
-} from "../../helper/endpoint_helper.js";
-import { deleteRelationship } from "./studio-employee.service.js";
-import { diManager, diManagerV2 } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
-export const router = express.Router();
+} from "../../../../helper/endpoint_helper.js";
+import { diManagerV2 } from "../../../../main.js";
+import { DiToken } from "../../../../modules/core/service-token.js";
+import { SubscriptionUserService } from "../../subscription-user/subscription-user.service.js";
+import {
+  deleteRelationship,
+  StudioEmployeeActor,
+  StudioEmployeeService,
+} from "./studio-employee.service.js";
+
+type AuthenticatedRequest = Request & { user: StudioEmployeeActor };
+
+export const studioEmployeeRoutes = express.Router();
+
+const getStudioEmployeeService = (): StudioEmployeeService =>
+  diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
 
 // get employees by studio
-router.get("/studio-employee/:id", async (req, res) => {
+studioEmployeeRoutes.get("/studio-employee/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-    const employees = await studioEmployeeService.getByStudioId(id);
+    const employees = await getStudioEmployeeService().getByStudioId(id);
     return res.json(employees);
-  } catch (err) {
+  } catch (err: any) {
     return endpointError(res, err);
   }
 });
 
 // assign employee
-router.post(
+studioEmployeeRoutes.post(
   "/studio-employee",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { studioId, employeeId, alias, description } = req.body;
-      const actor = req.user;
+      const actor = (req as AuthenticatedRequest).user;
 
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = getStudioEmployeeService();
 
       // Check privileges
       const canManage = await studioEmployeeService.canManageStudio(
@@ -48,7 +56,9 @@ router.post(
       if (!canManage) return endpointBadRequest(res, "Prohibited");
 
       // Check subscription (maxEmployees)
-      const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
+      const suService: SubscriptionUserService = diManagerV2.get(
+        DiToken.SUBSCRIPTION_USER,
+      );
       const isFull = await suService.isNumEmployeesMax(actor.id, studioId);
       if (isFull) throw new Error("Maximum members exceeded");
 
@@ -59,14 +69,14 @@ router.post(
         description,
       );
       return res.json(relationship);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // assign employee (placeholder)
-router.post(
+studioEmployeeRoutes.post(
   "/studio-employee/placeholder",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
@@ -81,10 +91,8 @@ router.post(
         assignAllWorkingTimes,
         assignAllServices,
       } = req.body;
-      const actor = req.user;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const actor = (req as AuthenticatedRequest).user;
+      const studioEmployeeService = getStudioEmployeeService();
 
       // Check privileges
       const canManage = await studioEmployeeService.canManageStudio(
@@ -94,7 +102,9 @@ router.post(
       if (!canManage) return endpointBadRequest(res, "Prohibited");
 
       // Check subscription (maxEmployees)
-      const suService = diManagerV2.get(SERVICE_TOKEN.SUBSCRIPTION_USER);
+      const suService: SubscriptionUserService = diManagerV2.get(
+        DiToken.SUBSCRIPTION_USER,
+      );
       const isFull = await suService.isNumEmployeesMax(actor.id, studioId);
       if (isFull) throw new Error("Maximum members exceeded");
 
@@ -110,24 +120,22 @@ router.post(
           assignAllServices ?? true,
         );
       return res.json(relationship);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // change role
-router.put(
+studioEmployeeRoutes.put(
   "/studio-employee",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { studioId } = req.body;
-      const actor = req.user;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const actor = (req as AuthenticatedRequest).user;
+      const studioEmployeeService = getStudioEmployeeService();
 
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
@@ -141,25 +149,23 @@ router.put(
         actorId: actor.id,
       });
       return res.json(result);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // Remove employee from studio
-router.post(
+studioEmployeeRoutes.post(
   "/studio-employee/remove",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { studioId, employeeId } = req.body;
-      const actor = req.user;
+      const actor = (req as AuthenticatedRequest).user;
 
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = getStudioEmployeeService();
 
       const canManage = await studioEmployeeService.canManageStudio(
         actor.id,
@@ -174,14 +180,14 @@ router.post(
         actor.id,
       );
       return res.json(relationship);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // Remove relationship (Admin only)
-router.delete(
+studioEmployeeRoutes.delete(
   "/studio-employee/:id",
   authenticateToken,
   authorizeRoles(["admin"]),
@@ -191,95 +197,95 @@ router.delete(
 
       await deleteRelationship(id);
       return endpointSuccess(res);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // accept invitation
-router.post("/studio-employee/invitation/accept", async (req, res) => {
-  try {
-    const { token, email, password, userId } = req.body;
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-    await studioEmployeeService.acceptInvitation(
-      token,
-      userId,
-      email,
-      password,
-    );
-    return endpointSuccess(res);
-  } catch (err) {
-    return endpointError(res, err);
-  }
-});
+studioEmployeeRoutes.post(
+  "/studio-employee/invitation/accept",
+  async (req, res) => {
+    try {
+      const { token, email, password, userId } = req.body;
+      await getStudioEmployeeService().acceptInvitation(
+        token,
+        userId,
+        email,
+        password,
+      );
+      return endpointSuccess(res);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
 
 // decline invitation
-router.post("/studio-employee/invitation/decline", async (req, res) => {
-  try {
-    const { token, email, userId } = req.body;
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-    await studioEmployeeService.declineInvitation(token, userId, email);
-    return endpointSuccess(res);
-  } catch (err) {
-    return endpointError(res, err);
-  }
-});
+studioEmployeeRoutes.post(
+  "/studio-employee/invitation/decline",
+  async (req, res) => {
+    try {
+      const { token, email, userId } = req.body;
+      await getStudioEmployeeService().declineInvitation(token, userId, email);
+      return endpointSuccess(res);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
 
 // email existed
-router.post(
+studioEmployeeRoutes.post(
   "/studio-employee/email/existed",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { email } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const result = await studioEmployeeService.emailExisted(email);
+      const result = await getStudioEmployeeService().emailExisted(email);
       return res.json(result);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },
 );
 
 // get inivitation
-router.post("/studio-employee/invitation/get", async (req, res) => {
-  try {
-    const { token, userId, email } = req.body;
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-    const result = await studioEmployeeService.parseInvitation(
-      token,
-      userId,
-      email,
-    );
-    return res.json(result);
-  } catch (err) {
-    return endpointError(res, err);
-  }
-});
+studioEmployeeRoutes.post(
+  "/studio-employee/invitation/get",
+  async (req, res) => {
+    try {
+      const { token, userId, email } = req.body;
+      const result = await getStudioEmployeeService().parseInvitation(
+        token,
+        userId,
+        email,
+      );
+      return res.json(result);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
 
 // link email to an existing employee
-router.post(
+studioEmployeeRoutes.post(
   "/studio-employee/link-email",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
   async (req, res) => {
     try {
       const { relationshipId, email } = req.body;
-      const actor = req.user;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const result = await studioEmployeeService.linkEmail(
+      const actor = (req as AuthenticatedRequest).user;
+      const result = await getStudioEmployeeService().linkEmail(
         relationshipId,
         email,
         actor,
       );
       return endpointBoolean(res, !!result);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
   },

@@ -5,7 +5,6 @@ import express from "express";
 import { initializeDatabase } from "./db/db.js";
 import { registerModels } from "./db/model_registry.js";
 import { runMigrations, syncDB } from "./db/sequelize.js";
-import { router as bookingTypeRoutes } from "./modules/booking-type/booking-type.routes.js";
 import { router as paymentMetadataRoutes } from "./modules/payment_metadata/payment_metadata.routes.js";
 import { router as paymentStudioRoutes } from "./modules/payment_studio/payment_studio.routes.js";
 import { router as paymentTypeRoutes } from "./modules/payment_type/payment_type.routes.js";
@@ -14,9 +13,7 @@ import { router as serviceEmployeesRoutes } from "./modules/service-employee/ser
 import { router as serviceExtraRoutes } from "./modules/service-extra/service_extra.routes.js";
 import { router as serviceGroupRoutes } from "./modules/service-group/service-groups_routes.js";
 import { router as serviceRoutes } from "./modules/service/service_routes.js";
-import { router as studioEmployeeWorkingTime } from "./modules/studio-employee-working-time/studio-employee-working-time.routes.js";
-import { router as studioEmployeeRoutes } from "./modules/studio-employee/studio-employee.routes.js";
-import { router as studioRoutes } from "./modules/studio/studio_routes.js";
+import { studioEmployeeRoutes } from "./src/modules/studio/studio-employee/studio-employee.routes.js";
 import { router as studioSettingsRoutes } from "./src/modules/studio-settings/studio-settings.routes.js";
 import { router as authRoutes } from "./src/modules/auth/auth_routes.js";
 import { router as bookingRoutes } from "./routes/booking_routes.js";
@@ -53,6 +50,9 @@ import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-i
 import { studioEmployeeImageRoutes } from "./src/modules/studio-employee-image/studio-employee-image.routes.js";
 import { studioRoleRoutes } from "./src/modules/studio-role/studio-role.routes.js";
 import cookieParser from "cookie-parser";
+import { studioEmployeeWorkingTimeRoutes } from "./src/modules/studio-employee-working-time/studio-employee-working-time.routes.js";
+import { studioRoutes } from "./src/modules/studio/studio_routes.js";
+import { bookingTypeRoutes } from "./src/modules/booking-type/booking-type.routes.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -85,7 +85,7 @@ app.use(serviceEmployeesRoutes);
 app.use(studioRoutes);
 app.use(studioSettingsRoutes);
 app.use(studioEmployeeRoutes);
-app.use(studioEmployeeWorkingTime);
+app.use(studioEmployeeWorkingTimeRoutes);
 app.use(studioEmployeeImageRoutes);
 app.use(studioRoleRoutes);
 app.use(bookingTypeRoutes);

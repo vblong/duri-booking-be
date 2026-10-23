@@ -1,9 +1,41 @@
-import { DataTypes } from "sequelize";
-import { Studio } from "../../db/model_registry.js";
+import { DataTypes, Model, Optional, Sequelize } from "sequelize";
+import { Studio } from "../studio/studio_model.js";
 
-export function defineBookingType(sequelize) {
-  return sequelize.define(
-    "BookingType",
+export interface BookingTypeAttributes {
+  id: string;
+  name: string;
+  flexibleTime: boolean;
+  internal: boolean;
+  studioId: string;
+  default: boolean;
+  multi_days: boolean;
+  borderColor: string;
+  backgroundColor: string;
+  fontColor: string;
+}
+
+export type BookingTypeCreationAttributes = Optional<
+  BookingTypeAttributes,
+  "id" | "flexibleTime" | "internal" | "default"
+>;
+
+export class BookingType
+  extends Model<BookingTypeAttributes, BookingTypeCreationAttributes>
+  implements BookingTypeAttributes {
+  declare id: string;
+  declare name: string;
+  declare flexibleTime: boolean;
+  declare internal: boolean;
+  declare studioId: string;
+  declare default: boolean;
+  declare multi_days: boolean;
+  declare borderColor: string;
+  declare backgroundColor: string;
+  declare fontColor: string;
+}
+
+export function defineBookingType(sequelize: Sequelize) {
+  return BookingType.init(
     {
       id: {
         type: DataTypes.UUID,
@@ -59,8 +91,10 @@ export function defineBookingType(sequelize) {
       },
     },
     {
+      sequelize,
+      modelName: "BookingType",
       tableName: "booking_type",
       timestamps: true,
-    }
+    },
   );
 }
