@@ -1,7 +1,6 @@
 import express from "express";
 import { Op } from "sequelize";
 import { pool } from "../db/db.js";
-import { Service, ServiceExtra } from "../db/model_registry.js";
 import {
   authenticateToken,
   authorizeRoles,
@@ -26,12 +25,12 @@ import {
 } from "../modules/booking/booking_service.js";
 import { diManager, diManagerV2 } from "../main.js";
 import { DiToken, SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { getServicesTotalPriceAndDuration } from "../modules/service/service_service.js";
-import { getServiceExtrasTotalPriceAndDuration } from "../modules/service-extra/service_extra.service.js";
 import { EventTypes } from "../src/modules/events/event-types.js";
 import { convertTZ } from "../helper/date_helper.js";
 import { Studio } from "../src/modules/studio/studio_model.js";
 import { BookingType } from "../src/modules/booking-type/booking-type.model.js";
+import { ServiceExtra } from "../src/modules/service/service-extra/service_extra_model.js";
+import { Service } from "../src/modules/service/service/service_model.js";
 
 export const router = express.Router();
 
@@ -84,11 +83,9 @@ router.post("/available-timeslots", async (req, res) => {
     }
 
     // Validate if they are assigned to the employee
-    const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE,
-    );
-    const serviceExtraEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
+    const serviceEmployeeService = diManagerV2.get(DiToken.SERVICE_EMPLOYEE);
+    const serviceExtraEmployeeService = diManagerV2.get(
+      DiToken.SERVICE_EXTRA_EMPLOYEE,
     );
     const results = [];
     for (const employeeId of employeeIds) {
@@ -281,9 +278,7 @@ router.post("/getBookingById", async (req, res) => {
     if (bookings.length) {
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
 
       const booking = bookings[0];
       employee = await userService.getUserById(booking.employeeId);
@@ -297,11 +292,9 @@ router.post("/getBookingById", async (req, res) => {
     }
 
     // se & see
-    const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE,
-    );
-    const serviceExtraEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
+    const serviceEmployeeService = diManagerV2.get(DiToken.SERVICE_EMPLOYEE);
+    const serviceExtraEmployeeService = diManagerV2.get(
+      DiToken.SERVICE_EXTRA_EMPLOYEE,
     );
     const serviceIds = mapBookingServices.map((e) => e.serviceId);
     const se = await serviceEmployeeService.getByServicesEmployees(serviceIds, [
@@ -725,7 +718,7 @@ router.post("/booking-edit/:id", async (req, res) => {
     if (outsideWorkingHours)
       return endpointBadRequest(res, "Outside business hours");
 
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
     const employeeBelongsToStudio =
       await studioEmployeeService.isEmployeeInStudio(employeeId, studio.id);
     if (!employeeBelongsToStudio)
@@ -768,15 +761,18 @@ router.post("/booking-edit/:id", async (req, res) => {
       [bookings?.[0].id],
     );
 
+    const sService = diManagerV2.get(DiToken.SERVICE);
+    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
     const serviceIds = bookingService.map((e) => e.serviceId);
-    const servicesData = await getServicesTotalPriceAndDuration(
+    const servicesData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
     );
-    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
-      serviceIds,
-      employeeId,
-    );
+    const serviceExtrasData =
+      await seService.getTotalPriceAndDurationByEmployeeId(
+        serviceIds,
+        employeeId,
+      );
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
       servicesData.totalDuration + serviceExtrasData.totalDuration;

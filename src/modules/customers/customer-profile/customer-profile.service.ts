@@ -7,11 +7,7 @@ import {
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { Customer } from "../customer/customer.model.js";
 import { CustomerProfile } from "./customer-profile.model.js";
-import {
-    Booking,
-    BookingService,
-    Service,
-} from "../../../../db/model_registry.js";
+import { Booking, BookingService } from "../../../../db/model_registry.js";
 import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
 import { convertTZ } from "../../../../helper/date_helper.js";
@@ -23,6 +19,7 @@ import {
 } from "../customer-tag/customer-tag.model.js";
 import { Constants } from "../../../../consts.js";
 import { normalizePhone } from "../../../../helper/phone_helper.js";
+import { Service } from "../../service/service/service_model.js";
 
 export class CustomerProfileService {
     registerEventListeners() {
@@ -132,7 +129,7 @@ export class CustomerProfileService {
             });
 
             const allServiceIds = allServices.map((s: any) => s.serviceId);
-            const realServices = await (Service as any).findAll({
+            const realServices = await Service.findAll({
                 where: {
                     id: { [Op.in]: allServiceIds },
                 },

@@ -17,6 +17,8 @@ import {
   StudioEmployeeActor,
   StudioEmployeeService,
 } from "./studio-employee.service.js";
+import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../../studio-role/studio-permission.js";
 
 type AuthenticatedRequest = Request & { user: StudioEmployeeActor };
 
@@ -25,7 +27,7 @@ export const studioEmployeeRoutes = express.Router();
 const getStudioEmployeeService = (): StudioEmployeeService =>
   diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
 
-// get employees by studio
+// PUBLIC get employees by studio
 studioEmployeeRoutes.get("/studio-employee/:id", async (req, res) => {
   try {
     const { id } = req.params;
@@ -37,23 +39,18 @@ studioEmployeeRoutes.get("/studio-employee/:id", async (req, res) => {
 });
 
 // assign employee
+// TODO @deprecated frontend not use
 studioEmployeeRoutes.post(
-  "/studio-employee",
+  "/studio/:studioId/studio-employee",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_CREATE]),
   async (req, res) => {
     try {
       const { studioId, employeeId, alias, description } = req.body;
       const actor = (req as AuthenticatedRequest).user;
 
       const studioEmployeeService = getStudioEmployeeService();
-
-      // Check privileges
-      const canManage = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManage) return endpointBadRequest(res, "Prohibited");
 
       // Check subscription (maxEmployees)
       const suService: SubscriptionUserService = diManagerV2.get(
@@ -77,9 +74,10 @@ studioEmployeeRoutes.post(
 
 // assign employee (placeholder)
 studioEmployeeRoutes.post(
-  "/studio-employee/placeholder",
+  "/studio/:studioId/studio-employee/placeholder",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_CREATE]),
   async (req, res) => {
     try {
       const {
@@ -93,13 +91,6 @@ studioEmployeeRoutes.post(
       } = req.body;
       const actor = (req as AuthenticatedRequest).user;
       const studioEmployeeService = getStudioEmployeeService();
-
-      // Check privileges
-      const canManage = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManage) return endpointBadRequest(res, "Prohibited");
 
       // Check subscription (maxEmployees)
       const suService: SubscriptionUserService = diManagerV2.get(
@@ -126,23 +117,16 @@ studioEmployeeRoutes.post(
   },
 );
 
-// change role
+// Update
 studioEmployeeRoutes.put(
-  "/studio-employee",
+  "/studio/:studioId/studio-employee",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_INFO_MANAGE]),
   async (req, res) => {
     try {
-      const { studioId } = req.body;
       const actor = (req as AuthenticatedRequest).user;
       const studioEmployeeService = getStudioEmployeeService();
-
-      const canManage = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-
-      if (!canManage) return endpointBadRequest(res, "Prohibited");
 
       const result = await studioEmployeeService.updateRelationship({
         ...req.body,
@@ -157,27 +141,17 @@ studioEmployeeRoutes.put(
 
 // Remove employee from studio
 studioEmployeeRoutes.post(
-  "/studio-employee/remove",
+  "/studio/:studioId/studio-employee/remove",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_DELETE]),
   async (req, res) => {
     try {
       const { studioId, employeeId } = req.body;
-      const actor = (req as AuthenticatedRequest).user;
-
       const studioEmployeeService = getStudioEmployeeService();
-
-      const canManage = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-
-      if (!canManage) return endpointBadRequest(res, "Prohibited");
-
       const relationship = await studioEmployeeService.removeEmployee(
         employeeId,
         studioId,
-        actor.id,
       );
       return res.json(relationship);
     } catch (err: any) {
@@ -186,7 +160,7 @@ studioEmployeeRoutes.post(
   },
 );
 
-// Remove relationship (Admin only)
+// Remove relationship (SysAdmin only)
 studioEmployeeRoutes.delete(
   "/studio-employee/:id",
   authenticateToken,
@@ -203,7 +177,7 @@ studioEmployeeRoutes.delete(
   },
 );
 
-// accept invitation
+// PUBLIC accept invitation
 studioEmployeeRoutes.post(
   "/studio-employee/invitation/accept",
   async (req, res) => {
@@ -222,7 +196,7 @@ studioEmployeeRoutes.post(
   },
 );
 
-// decline invitation
+// PUBLIC decline invitation
 studioEmployeeRoutes.post(
   "/studio-employee/invitation/decline",
   async (req, res) => {
@@ -237,6 +211,7 @@ studioEmployeeRoutes.post(
 );
 
 // email existed
+//  NO ACCEESS TO STUDIO RESOURCE , HENCE NO NEED STUDIO ROLE AUTHORIZATION
 studioEmployeeRoutes.post(
   "/studio-employee/email/existed",
   authenticateToken,
@@ -252,7 +227,7 @@ studioEmployeeRoutes.post(
   },
 );
 
-// get inivitation
+// PUBLIC get inivitation
 studioEmployeeRoutes.post(
   "/studio-employee/invitation/get",
   async (req, res) => {
@@ -272,9 +247,10 @@ studioEmployeeRoutes.post(
 
 // link email to an existing employee
 studioEmployeeRoutes.post(
-  "/studio-employee/link-email",
+  "/studio/:studioId/studio-employee/link-email",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_CREATE]),
   async (req, res) => {
     try {
       const { relationshipId, email } = req.body;

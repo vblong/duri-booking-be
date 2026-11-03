@@ -59,7 +59,6 @@ studioRoleRoutes.get(
     "/studio/:studioId/roles",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_READ]),
     async (req, res, next) => {
         try {
             const studioRoleService: StudioRoleService = diManagerV2.get(

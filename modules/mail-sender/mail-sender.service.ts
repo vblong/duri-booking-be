@@ -1416,7 +1416,7 @@ export class MailSenderService {
 
   async getStoreOwner(storeId: string) {
     try {
-      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       return await studioEmployeeService.getOwnerOfStore(storeId);
     } catch (err: any) {
       throw new Error(err);
@@ -1425,7 +1425,7 @@ export class MailSenderService {
 
   async getStoreOwnerEmail(storeId: string) {
     try {
-      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       return await studioEmployeeService.getOwnerEmail(storeId);
     } catch (err: any) {
       throw new Error(err);

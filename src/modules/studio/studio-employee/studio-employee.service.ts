@@ -17,6 +17,8 @@ import { UserTokenService } from "../../user-token/user-token.service.js";
 import { StudioEmployee, StudioEmployeeRole } from "./studio-employee.model.js";
 import { Studio } from "../studio_model.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
+import { LANGUAGE } from "../../../enums/language.enum.js";
+import { ServiceService } from "../../service/service/service_service.js";
 
 export interface StudioEmployeeActor {
   id: string;
@@ -209,7 +211,7 @@ export class StudioEmployeeService {
 
       const studioService = diManagerV2.get(DiToken.STUDIO);
       const studio = await studioService.getById(studioId);
-      if (!studio) throw new Error("Couldn't find studio");
+      if (!studio) throw newError(ErrorEnum.NotFound);
 
       const actorId = actor.id;
       const userService = diManager.get(SERVICE_TOKEN.USER);
@@ -322,7 +324,7 @@ export class StudioEmployeeService {
     }
   }
 
-  async removeEmployee(employeeId: string, studioId: string, actorId: string) {
+  async removeEmployee(employeeId: string, studioId: string) {
     try {
       const relationShip = await StudioEmployee.findOne({
         where: {
@@ -330,34 +332,19 @@ export class StudioEmployeeService {
           employeeId: employeeId,
         },
       });
+      if (!relationShip) throw newError(ErrorEnum.NotFound);
 
-      if (!relationShip) throw new Error("Not existed");
-
-      if (relationShip.role === StudioEmployeeRole.OWNER)
+      const studio = await Studio.findByPk(studioId);
+      if (!studio) throw newError(ErrorEnum.NotFound);
+      if (studio.createdBy === employeeId)
         throw new Error("Can't remove owner");
 
-      const actorRelationship = await StudioEmployee.findOne({
-        where: {
-          studioId: studioId,
-          employeeId: actorId,
-        },
-      });
-      if (!actorRelationship) throw new Error("Actor not in studio");
-
-      if (
-        actorRelationship.role === StudioEmployeeRole.MANAGER &&
-        relationShip.role === StudioEmployeeRole.MANAGER
-      )
-        throw new Error("Can't remove manager by a manager");
-
       // Delete all assigned services and serviceExtras
-      const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+      const serviceService: ServiceService = diManagerV2.get(DiToken.SERVICE);
       const servicesV2: any[] = await serviceService.getByStudio(studioId);
-      const serviceEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EMPLOYEE,
-      );
-      const serviceExtraEmployeeService = diManager.get(
-        SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
+      const serviceEmployeeService = diManagerV2.get(DiToken.SERVICE_EMPLOYEE);
+      const serviceExtraEmployeeService = diManagerV2.get(
+        DiToken.SERVICE_EXTRA_EMPLOYEE,
       );
       const assignedServices = servicesV2.find(
         (e) => e?.employee?.id === employeeId,
@@ -402,11 +389,10 @@ export class StudioEmployeeService {
 
   async updateRelationship(input: UpdateStudioEmployeeInput) {
     try {
-      const { studioId, employeeId, role, actorId, alias, description } = input;
+      const { studioId, employeeId, alias, description } = input;
       const error =
         isStringError(studioId, "studioId") ||
-        isStringError(employeeId, "employeeId") ||
-        isStringError(role, "role");
+        isStringError(employeeId, "employeeId");
       if (error) throw new Error(String(error));
       const relationshipToUpdate = await StudioEmployee.findOne({
         where: {
@@ -414,58 +400,12 @@ export class StudioEmployeeService {
           employeeId: employeeId,
         },
       });
-      if (!relationshipToUpdate) throw new Error("Not found");
+      if (!relationshipToUpdate) throw newError(ErrorEnum.NotFound);
 
-      const roleIsChanged = relationshipToUpdate.role !== role;
-
-      // Remove "owner" role is not possible
-      if (
-        relationshipToUpdate.role === StudioEmployeeRole.OWNER &&
-        roleIsChanged
-      )
-        throw new Error("Can't change owner");
-
-      // Change role to employee
-      // Owner can change to employee
-      // Manager can change to employee
-      if (role === StudioEmployeeRole.EMPLOYEE) {
-        relationshipToUpdate.role = StudioEmployeeRole.EMPLOYEE;
-        relationshipToUpdate.alias = alias ?? "";
-        relationshipToUpdate.description = description ?? "";
-        await relationshipToUpdate.save();
-        return relationshipToUpdate;
-      }
-
-      // Change role to manager
-      // Owner can change to manager
-      if (role === StudioEmployeeRole.MANAGER) {
-        const actorRelationship = await StudioEmployee.findOne({
-          where: {
-            studioId: studioId,
-            employeeId: actorId,
-          },
-        });
-        if (!actorRelationship) throw new Error("Actor not in studio");
-        if (
-          actorRelationship.role !== StudioEmployeeRole.OWNER &&
-          roleIsChanged
-        )
-          throw new Error("Only owner can promote manager");
-        relationshipToUpdate.role = StudioEmployeeRole.MANAGER;
-        relationshipToUpdate.alias = alias ?? "";
-        relationshipToUpdate.description = description ?? "";
-        await relationshipToUpdate.save();
-        return relationshipToUpdate;
-      }
-
-      // NOT Change role to owner
-      if (role === StudioEmployeeRole.OWNER && !roleIsChanged) {
-        relationshipToUpdate.alias = alias ?? "";
-        relationshipToUpdate.description = description ?? "";
-        await relationshipToUpdate.save();
-        return relationshipToUpdate;
-      }
-      throw new Error(`Can't change role to ${role}`);
+      relationshipToUpdate.alias = alias ?? "";
+      relationshipToUpdate.description = description ?? "";
+      await relationshipToUpdate.save();
+      return relationshipToUpdate;
     } catch (err: any) {
       throw new Error(err);
     }
@@ -635,7 +575,7 @@ export class StudioEmployeeService {
         token,
       );
 
-      if (!userToken) throw new Error("Invitation not found");
+      if (!userToken) throw newError(ErrorEnum.NotFound);
 
       // Extract metadata
       const { studioId, inviter }: InvitationMetadata = JSON.parse(
@@ -732,13 +672,7 @@ export class StudioEmployeeService {
   ) {
     try {
       const relationship = await this.getById(relationshipId);
-      if (!relationship) throw new Error("Relationship not found");
-
-      const canManage = await this.canManageStudio(
-        actor.id,
-        relationship.studioId,
-      );
-      if (!canManage) throw new Error("Prohibited");
+      if (!relationship) throw newError(ErrorEnum.NotFound);
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const userModel = userService.getModel();
@@ -786,7 +720,7 @@ export class StudioEmployeeService {
         actorFull.name,
         studio.name,
         inviteUrl,
-        user.language,
+        actorFull.language || LANGUAGE.GERMAN,
       );
       return true;
     } catch (err: any) {
@@ -800,12 +734,10 @@ export class StudioEmployeeService {
     employeeId: string,
     actorId: string,
   ) {
-    const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-    const serviceEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE,
-    );
-    const serviceExtraEmployeeService = diManager.get(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
+    const serviceService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+    const serviceEmployeeService = diManagerV2.get(DiToken.SERVICE_EMPLOYEE);
+    const serviceExtraEmployeeService = diManagerV2.get(
+      DiToken.SERVICE_EXTRA_EMPLOYEE,
     );
     const { services, serviceExtras } =
       await serviceService.getAllServicesByStudio(studioId);

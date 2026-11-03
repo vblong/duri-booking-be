@@ -1,13 +1,11 @@
-import {
-  BookingService,
-  Service,
-  ServiceCatalog,
-  ServiceExtra,
-  ServiceGroup,
-} from "../../db/model_registry.js";
+import { BookingService } from "../../db/model_registry.js";
 import { v4 as uuidv4 } from "uuid";
 import { BaseService } from "../core/base-service.js";
 import { Op } from "sequelize";
+import { ServiceCatalog } from "../../src/modules/service/service-catalog/service_catalog_model.js";
+import { ServiceGroup } from "../../src/modules/service/service-group/service_group_model.js";
+import { ServiceExtra } from "../../src/modules/service/service-extra/service_extra_model.js";
+import { Service } from "../../src/modules/service/service/service_model.js";
 
 export async function insertBookingService(bookingId, serviceIds) {
   try {

@@ -4,14 +4,8 @@ import {
   SERVICE_MODEL_TOKEN,
   SERVICE_TOKEN,
 } from "../../modules/core/service-token.js";
-import { ServiceCatalogService } from "../../modules/service-catalog/service_catalog_service.js";
-import { ServiceEmployeeService } from "../../modules/service-employee/service-employee.service.js";
-import { ServiceExtraEmployeeService } from "../../modules/service-extra-employee/service-extra-employee.service.js";
-import { ServiceExtraService } from "../../modules/service-extra/service_extra.service.js";
-import { ServiceGroupService } from "../../modules/service-group/service-groups_service.js";
-import { ServiceService } from "../../modules/service/service_service.js";
-import { StudioEmployeeService } from "../../src/modules/studio/studio-employee/studio-employee.service.js";
 import { UserService } from "../../modules/user/user_service.js";
+import { ServiceService } from "../../src/modules/service/service/service_service.js";
 import { UserTokenService } from "../../src/modules/user-token/user-token.service.js";
 
 export class DependencyManager {
@@ -34,35 +28,8 @@ export class DependencyManager {
     );
     this.register(SERVICE_TOKEN.USER_TOKEN, () => new UserTokenService());
     this.register(
-      SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      () => new StudioEmployeeService(),
-    );
-    this.register(
-      SERVICE_TOKEN.SERVICE_EMPLOYEE,
-      () => new ServiceEmployeeService(SERVICE_MODEL_TOKEN.SERVICE_EMPLOYEE),
-    );
-    this.register(
-      SERVICE_TOKEN.SERVICE_EXTRA_EMPLOYEE,
-      () =>
-        new ServiceExtraEmployeeService(
-          SERVICE_MODEL_TOKEN.SERVICE_EXTRA_EMPLOYEE,
-        ),
-    );
-    this.register(
-      SERVICE_TOKEN.SERVICE_CATALOG,
-      () => new ServiceCatalogService(SERVICE_MODEL_TOKEN.SERVICE_CATALOG),
-    );
-    this.register(
-      SERVICE_TOKEN.SERVICE_GROUP,
-      () => new ServiceGroupService(SERVICE_MODEL_TOKEN.SERVICE_GROUP),
-    );
-    this.register(
       SERVICE_TOKEN.SERVICE,
       () => new ServiceService(SERVICE_MODEL_TOKEN.SERVICE),
-    );
-    this.register(
-      SERVICE_TOKEN.SERVICE_EXTRA,
-      () => new ServiceExtraService(SERVICE_MODEL_TOKEN.SERVICE_EXTRA),
     );
   }
 

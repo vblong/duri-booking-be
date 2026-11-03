@@ -2,36 +2,34 @@ import express from "express";
 import {
   authenticateToken,
   authorizeRoles,
-} from "../../../helper/authentication.js";
+} from "../../../../helper/authentication.js";
 import {
   endpointBadRequest,
   endpointError,
   endpointSuccess,
-} from "../../../helper/endpoint_helper.js";
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+} from "../../../../helper/endpoint_helper.js";
+import { diManager, diManagerV2 } from "../../../../main.js";
+import {
+  DiToken,
+  SERVICE_TOKEN,
+} from "../../../../modules/core/service-token.js";
+import { ErrorEnum } from "../../errors/error.enum.js";
+import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../../studio-role/studio-permission.js";
+import { Resource } from "../resource.model.js";
 import { ServiceResource } from "./service-resource.model.js";
-import { Resource } from "../resource/resource.model.js";
 
 export const serviceResourceRoutes = express.Router();
 
 // get by studio serviceid
 serviceResourceRoutes.get(
-  "/service-resource/:studioId/:serviceId",
+  "/studio/:studioId/service-resource/:serviceId",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_READ]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, serviceId } = req.params;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
+      const { serviceId } = req.params;
 
       const serviceResources = await ServiceResource.findAll({
         where: {
@@ -47,21 +45,13 @@ serviceResourceRoutes.get(
 
 // get by studio resourceId
 serviceResourceRoutes.get(
-  "/service-resource/:studioId/:resourceId",
+  "/studio/:studioId/service-resource/:resourceId",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_READ]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, resourceId } = req.params;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
+      const { resourceId } = req.params;
 
       const serviceResources = await ServiceResource.findAll({
         where: {
@@ -77,21 +67,13 @@ serviceResourceRoutes.get(
 
 // get by studio serviceid resourceid
 serviceResourceRoutes.get(
-  "/service-resource/:studioId/:serviceId/:resourceId",
+  "/studio/:studioId/service-resource/:serviceId/:resourceId",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_READ]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, serviceId, resourceId } = req.params;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
+      const { serviceId, resourceId } = req.params;
 
       const serviceResources = await ServiceResource.findAll({
         where: {
@@ -108,32 +90,24 @@ serviceResourceRoutes.get(
 
 // create
 serviceResourceRoutes.post(
-  "/service-resource",
+  "/studio/:studioId/service-resource",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
       const { studioId, serviceId, resourceId, quantity } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
 
       const resource = await Resource.findByPk(resourceId);
       if (resource?.studioId !== studioId)
         return endpointBadRequest(res, "Resource not belongs to the studio");
 
       const existed = await ServiceResource.findOne({
-        where: { serviceId, resourceId }
-      })
+        where: { serviceId, resourceId },
+      });
       if (existed) return endpointBadRequest(res, "Existed");
 
-      const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
+      const serviceService = diManagerV2.get(DiToken.SERVICE);
       const studioOfService =
         await serviceService.getStudioOfService(serviceId);
       if (studioOfService?.id !== studioId)
@@ -153,24 +127,16 @@ serviceResourceRoutes.post(
 
 // update
 serviceResourceRoutes.put(
-  "/service-resource",
+  "/studio/:studioId/service-resource",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, id, quantity } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
+      const { id, quantity } = req.body;
 
       const sr = await ServiceResource.findByPk(id);
-      if (!sr) return endpointBadRequest(res, "Not found");
+      if (!sr) return endpointBadRequest(res, ErrorEnum.NotFound);
       sr.quantity = quantity;
       await sr.save();
       return res.json(sr);
@@ -182,24 +148,16 @@ serviceResourceRoutes.put(
 
 // delete
 serviceResourceRoutes.delete(
-  "/service-resource",
+  "/studio/:studioId/service-resource",
   authenticateToken,
   authorizeRoles(["manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req: any, res) => {
     try {
-      const actor = req.user;
-      const { studioId, id } = req.body;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actor.id,
-        studioId,
-      );
-      if (!canManageStudio) return endpointBadRequest(res, "Prohibited");
+      const { id } = req.body;
 
       const sr = await ServiceResource.findByPk(id);
-      if (!sr) return endpointBadRequest(res, "Not found");
+      if (!sr) return endpointBadRequest(res, ErrorEnum.NotFound);
 
       await sr.destroy();
       return endpointSuccess(res);

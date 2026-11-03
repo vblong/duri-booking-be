@@ -1,9 +1,7 @@
 import jwt from "jsonwebtoken";
+import { User } from "../db/model_registry.js";
 import { Role } from "../src/modules/role/role.model.js";
 import { UserRole } from "../src/modules/user-role/user-role.model.js";
-import { diManager } from "../main.js";
-import { SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { User } from "../db/model_registry.js";
 export const SECRET_KEY = "your_secret_key";
 
 export const tryExtractUser = (req, res, next) => {
@@ -98,34 +96,6 @@ export const authorizeRoles = (allowedRoles) => {
       }
 
       next(); // Role is valid, proceed to the next middleware/route handler
-    } catch (err) {
-      next(err);
-    }
-  };
-};
-
-// Middleware to check persmission on resource
-// Sample usage: allowAction(["store"], ["view"]),
-// TODO Deprecated, use authorizedStudioPermission instead
-export const allowAction = (resources, actions) => {
-  return async (req, res, next) => {
-    try {
-      const actor = req.user;
-      const storeId =
-        req.params?.storeId || req.body?.storeId || req.query?.storeId;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
-      const canManage = await studioEmployeeService.canManageStudio(
-        actor.id,
-        storeId,
-      );
-      if (!canManage)
-        return res.status(403).json({
-          message: "Access denied: insufficient permissions on resources",
-        });
-
-      next();
     } catch (err) {
       next(err);
     }

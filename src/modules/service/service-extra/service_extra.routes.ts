@@ -2,55 +2,63 @@ import express from "express";
 import {
   authenticateToken,
   authorizeRoles,
-} from "../../helper/authentication.js";
+} from "../../../../helper/authentication.js";
 import {
   endpointBadRequest,
   endpointError,
-} from "../../helper/endpoint_helper.js";
-import { ServiceExtra } from "../../db/model_registry.js";
+  endpointSuccess,
+} from "../../../../helper/endpoint_helper.js";
 import { v4 as uuidv4 } from "uuid";
+import { ServiceExtra } from "./service_extra_model.js";
+import { authorizeStudioPermission } from "../../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../../studio-role/studio-permission.js";
+import { ErrorEnum } from "../../errors/error.enum.js";
 
-export const router = express.Router();
+export const serviceExtraRoutes = express.Router();
 
 // Get by service id
-router.get(
-  "/service-extra",
+serviceExtraRoutes.get(
+  "/studio/:studioId/service-extra",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
-  async (req, res) => {
+  authorizeStudioPermission([StudioPermission.SERVICE_READ]),
+  async (req: any, res) => {
     try {
       const { serviceId } = req.query;
       const serviceExtras = await ServiceExtra.findAll({
         where: { serviceId },
       });
       return res.json(serviceExtras);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // get by id
-router.get(
-  "/service-extra/:id",
+// TODO Frontend never uses
+serviceExtraRoutes.get(
+  "/studio/:studioId/service-extra/:id",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_READ]),
   async (req, res) => {
     try {
       const serviceExtra = await ServiceExtra.findByPk(req.params.id);
-      if (!serviceExtra) return endpointBadRequest(res, "Not found");
+      if (!serviceExtra) return endpointBadRequest(res, ErrorEnum.NotFound);
       return res.json(serviceExtra);
-    } catch (err) {
+    } catch (err: any) {
       return endpointError(res, err);
     }
-  }
+  },
 );
 
 // create
-router.post(
-  "/service-extra",
+serviceExtraRoutes.post(
+  "/studio/:studioId/service-extra",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req, res) => {
     try {
       // Get the count of existing service extras for the specific serviceId
@@ -67,50 +75,49 @@ router.post(
         sortOrder,
       };
       const serviceExtra = await ServiceExtra.create(data);
-      res.status(201).json(serviceExtra);
-    } catch (error) {
-      console.error("Create ServiceExtra Error:", error);
-      res.status(500).json({ error: "Internal server error" });
+      return res.status(200).json(serviceExtra);
+    } catch (error: any) {
+      return endpointError(res, error);
     }
-  }
+  },
 );
 
 // update
-router.put(
-  "/service-extra/:id",
+serviceExtraRoutes.put(
+  "/studio/:studioId/service-extra/:id",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req, res) => {
     try {
       const serviceExtra = await ServiceExtra.findByPk(req.params.id);
       if (!serviceExtra) {
-        return endpointBadRequest(res, "Not found");
+        return endpointBadRequest(res, ErrorEnum.NotFound);
       }
       await serviceExtra.update(req.body);
       res.json(serviceExtra);
-    } catch (error) {
-      console.error("Update Error:", error);
-      res.status(500).json({ error: "Internal server error" });
+    } catch (err: any) {
+      return endpointError(res, err);
     }
-  }
+  },
 );
 
 // delete
-router.delete(
-  "/service-extra/:id",
+serviceExtraRoutes.delete(
+  "/studio/:studioId/service-extra/:id",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.SERVICE_MANAGE]),
   async (req, res) => {
     try {
       const serviceExtra = await ServiceExtra.findByPk(req.params.id);
       if (!serviceExtra) {
-        return endpointBadRequest(res, "Not found");
+        return endpointBadRequest(res, ErrorEnum.NotFound);
       }
       await serviceExtra.destroy();
-      return res.json({ message: "Deleted successfully" });
-    } catch (error) {
-      console.error("Delete Error:", error);
-      res.status(500).json({ error: "Internal server error" });
+      return endpointSuccess(res);
+    } catch (err: any) {
+      return endpointError(res, err);
     }
-  }
+  },
 );

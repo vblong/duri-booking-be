@@ -1,5 +1,9 @@
-import { getServiceExtraListByIds } from "../../../modules/service-extra/service_extra.service.js";
-import { getServiceListByIds } from "../../../modules/service/service_service.js";
+import { diManagerV2 } from "../../../main.js";
+import { DiToken } from "../../../modules/core/service-token.js";
+import { ServiceExtraService } from "../service/service-extra/service_extra.service.js";
+import { ServiceExtra } from "../service/service-extra/service_extra_model.js";
+import { Service } from "../service/service/service_model.js";
+import { ServiceService } from "../service/service/service_service.js";
 import { WaitListService } from "./wait-list-service.model.js";
 
 export class WaitListServiceService {
@@ -65,9 +69,14 @@ export class WaitListServiceService {
                 .filter((e) => e.serviceExtraId)
                 .map((e) => e.serviceExtraId);
 
-            let services: any[] = await getServiceListByIds(serviceIds);
-            let serviceExtras: any[] =
-                await getServiceExtraListByIds(serviceExtraIds);
+            const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+            const seService: ServiceExtraService = diManagerV2.get(
+                DiToken.SERVICE_EXTRA,
+            );
+
+            let services: Service[] = await sService.getByIds(serviceIds);
+            let serviceExtras: ServiceExtra[] =
+                await seService.getByIds(serviceExtraIds);
 
             services = services.map((s: any) => ({
                 ...s,

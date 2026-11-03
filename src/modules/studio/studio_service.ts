@@ -24,9 +24,7 @@ export class StudioService {
 
   async getMyStudios(employeeId: string) {
     try {
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const relationships = (
         await studioEmployeeService.getByEmployeeId(employeeId)
       ).map((e: any) => e.get({ plain: true }));

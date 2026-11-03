@@ -3,10 +3,10 @@ import { createEvent as icsCreateEvent } from "ics";
 import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
 import { pool } from "../db/db.js";
-import { diManager } from "../main.js";
-import { SERVICE_TOKEN } from "../modules/core/service-token.js";
+import { diManager, diManagerV2 } from "../main.js";
+import { DiToken, SERVICE_TOKEN } from "../modules/core/service-token.js";
 import { convertTZ, formatMinutes } from "./date_helper.js";
-import { DateTime } from "luxon"
+import { DateTime } from "luxon";
 
 export const DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
 
@@ -41,7 +41,7 @@ function getICSDescription(booking) {
   return `
     Price: ${booking?.totalPrice || booking?.bookingTotalPrice} ${Constants.EURO_SYMBOL}\n
     Duration: ${formatMinutes(booking?.totalDuration || booking?.bookingDurationInMinutes)}\n
-    By: ${booking?.employee?.name ?? ''}\n
+    By: ${booking?.employee?.name ?? ""}\n
     Services:\n
     ${serviceText}\n
     Link: ${process.env.CLIENT_URL}/booking/${booking?.id || booking?.generatedBookingId}
@@ -50,7 +50,10 @@ function getICSDescription(booking) {
 
 export async function getRawBookingTime(bookingId) {
   try {
-    const [results] = await pool.execute("SELECT bookingTime, bookingEndTime FROM booking WHERE id = ?", [bookingId])
+    const [results] = await pool.execute(
+      "SELECT bookingTime, bookingEndTime FROM booking WHERE id = ?",
+      [bookingId],
+    );
     return results;
   } catch (err) {
     throw new Error(err);
@@ -58,17 +61,17 @@ export async function getRawBookingTime(bookingId) {
 }
 
 export function getRawBookingTimeParts(inputStr) {
-  const parts = inputStr.split(' ');
-  const dateParts = parts[0].split('-');
-  const timeParts = parts[1].split(':')
+  const parts = inputStr.split(" ");
+  const dateParts = parts[0].split("-");
+  const timeParts = parts[1].split(":");
   return {
     date: Number.parseInt(dateParts[2]),
     month: Number.parseInt(dateParts[1]) - 1,
     year: Number.parseInt(dateParts[0]),
     hours: Number.parseInt(timeParts[0]),
     minutes: Number.parseInt(timeParts[1]),
-    seconds: 0
-  }
+    seconds: 0,
+  };
 }
 
 // timeStr format: YYYY-MM-DD HH:mm:ss
@@ -81,7 +84,8 @@ export function dbString2TimezoneDate(timeStr, timezone) {
 export async function getBookingTimeWithTimezone(bookingId, timezone) {
   try {
     const results = await getRawBookingTime(bookingId);
-    if (results.length === 0) throw new Error("Get booking time with timezone: Booking not found");
+    if (results.length === 0)
+      throw new Error("Get booking time with timezone: Booking not found");
     const { bookingTime, bookingEndTime } = results[0];
     const startTime = dbString2TimezoneDate(bookingTime, timezone);
     const endTime = dbString2TimezoneDate(bookingEndTime, timezone);
@@ -95,7 +99,10 @@ export async function createICSBookingEvent(booking, type) {
   // SAMPLE ICS Structure
   const studio = booking?.studio;
   const location = `${studio?.street} ${studio?.streetNumber}, ${studio?.postalCode} ${studio?.city}`;
-  const timezonedTime = await getBookingTimeWithTimezone(booking?.id || booking?.generatedBookingId, studio.timezone);
+  const timezonedTime = await getBookingTimeWithTimezone(
+    booking?.id || booking?.generatedBookingId,
+    studio.timezone,
+  );
   let event = {
     start: getICSDateArr(timezonedTime.startTime),
     end: getICSDateArr(timezonedTime.endTime),
@@ -182,7 +189,7 @@ export function strToEmailTime(input) {
 
 export async function getEmployeeNameAlias(studioId, employeeId) {
   try {
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
     const relationship = await studioEmployeeService.getByStudioEmployee(
       studioId,
       employeeId,

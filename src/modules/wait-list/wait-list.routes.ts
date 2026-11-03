@@ -7,12 +7,14 @@ import {
     endpointBoolean,
     endpointError,
 } from "../../../helper/endpoint_helper.js";
-import { diManager, diManagerV2 } from "../../../main.js";
+import { diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { ServiceExtraService } from "../service/service-extra/service_extra.service.js";
 import { StudioPermission } from "../studio-role/studio-permission.js";
 import { WaitListServiceService } from "../wait-list-services/wait-list-service.service.js";
 import { WaitListService } from "./wait-list.service.js";
+import { ServiceService } from "../service/service/service_service.js";
 
 export const waitListRoutes = express.Router();
 
@@ -25,8 +27,10 @@ waitListRoutes.post("/wait-list", async (req, res) => {
         );
         const { studioId, serviceIds, serviceExtraIds } = req.body;
 
-        const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-        const serviceExtraService = diManager.get(SERVICE_TOKEN.SERVICE_EXTRA);
+        const serviceService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+        const seService: ServiceExtraService = diManagerV2.get(
+            DiToken.SERVICE_EXTRA,
+        );
         const allServicesInStudio: boolean[] = await Promise.all(
             serviceIds.map((id: string) =>
                 serviceService.isServiceInStudio(id, studioId),
@@ -37,7 +41,7 @@ waitListRoutes.post("/wait-list", async (req, res) => {
 
         const allServiceExtrasInStudio: boolean[] = await Promise.all(
             serviceExtraIds.map((id: string) =>
-                serviceExtraService.isServiceExtraInStudio(id, studioId),
+                seService.isServiceExtraInStudio(id, studioId),
             ),
         );
         if (allServiceExtrasInStudio.includes(false))

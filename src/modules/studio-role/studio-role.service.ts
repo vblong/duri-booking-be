@@ -7,6 +7,7 @@ import { EventBusService } from "../events/event-bus.service.js";
 import { EventTypes } from "../events/event-types.js";
 import { t } from "../translation/translate.service.js";
 import {
+    StudioPermission,
     StudioPermissionKey,
     defaultEmployeeRolePermissions,
 } from "./studio-permission.js";
@@ -70,6 +71,7 @@ export class StudioRoleService {
         employeeId: string,
         studioId: string,
         permissionKey: StudioPermissionKey | string,
+        requestRelationshipId: string | null = null,
     ): Promise<boolean> {
         // The studio creator has full permissions
         // the employeeId is the account that created the studioId === root account
@@ -77,15 +79,20 @@ export class StudioRoleService {
             raw: true,
         });
         if (!studio) throw newError(ErrorEnum.NotFound);
+
+        // Salon creator (root account of the studio) has access
         if (studio.createdBy === employeeId) return true;
 
         const relationship = await StudioEmployee.findOne({
             where: { employeeId, studioId },
-            attributes: ["role", "studioRoleId"],
+            attributes: ["id", "role", "studioRoleId", "employeeId"],
             raw: true,
         });
 
         if (!relationship) return false;
+
+        // Member who requests their own data has access
+        if (relationship.id === requestRelationshipId) return true;
 
         if (relationship.studioRoleId) {
             const permission = await (StudioRolePermission as any).findOne({

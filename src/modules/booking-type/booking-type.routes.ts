@@ -18,7 +18,7 @@ import { BookingTypeService } from "./booking-type.service.js";
 
 export const bookingTypeRoutes = express.Router();
 
-// get all (public endpoint)
+// get all from studioId (public endpoint)
 bookingTypeRoutes.get("/studio/:studioId/booking-type", async (req, res) => {
   try {
     const { studioId } = req.params;
@@ -31,6 +31,22 @@ bookingTypeRoutes.get("/studio/:studioId/booking-type", async (req, res) => {
     return endpointError(res, err);
   }
 });
+
+// get by id (public endpoint)
+bookingTypeRoutes.get(
+  "/studio/:studioId/booking-type/:id",
+  async (req: any, res) => {
+    try {
+      const { studioId, id } = req.param;
+      const bookingType = await BookingType.findOne({
+        where: { id, studioId },
+      });
+      return res.json(bookingType);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
 
 // create
 bookingTypeRoutes.post(

@@ -19,17 +19,8 @@ import {
 import { diManager, diManagerV2 } from "../../main.js";
 import { EventTypes } from "../../src/modules/events/event-types.js";
 import { insertBookingService } from "../booking-service/booking_service_service.js";
-import { getBookingTypeById } from "../../src/modules/booking-type/booking-type.service.js";
 import { BaseService } from "../core/base-service.js";
 import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
-import {
-  getServiceExtraListByIds,
-  getServiceExtrasTotalPriceAndDuration,
-} from "../service-extra/service_extra.service.js";
-import {
-  getServiceListByIds,
-  getServicesTotalPriceAndDuration,
-} from "../service/service_service.js";
 import { getUserById } from "../user/user_service.js";
 import { LANGUAGE } from "../../src/enums/language.enum.js";
 import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
@@ -66,9 +57,7 @@ export class BookingManagementService extends BaseService {
       const cus = await Customer.findByPk(customerId, { raw: true });
       if (!cus) throw newError(ErrorEnum.NotFound);
 
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
         cus.storeId,
@@ -98,9 +87,7 @@ export class BookingManagementService extends BaseService {
         );
 
         // get employees
-        const studioEmployeeService = diManager.get(
-          SERVICE_TOKEN.STUDIO_EMPLOYEE,
-        );
+        const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
         const employees = (
           await Promise.all(
             rows.map((b) =>
@@ -165,9 +152,7 @@ export class BookingManagementService extends BaseService {
 
       if (!studio) throw new Error("Studio not found");
 
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const newEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(studio.id, employeeId);
       if (!newEmployeeRelationship) throw new Error("Employee not found");
@@ -218,9 +203,7 @@ export class BookingManagementService extends BaseService {
     try {
       const model = this.getModel();
       const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const booking = await model.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
@@ -282,14 +265,17 @@ export async function create(input) {
     if (!employee) throw new Error("Can't find employee");
 
     // Get totalPrice & totalDuration
-    const serviceData = await getServicesTotalPriceAndDuration(
+    const sService = diManagerV2.get(DiToken.SERVICE);
+    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const serviceData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
     );
-    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
-      serviceIds,
-      employeeId,
-    );
+    const serviceExtrasData =
+      await seService.getTotalPriceAndDurationByEmployeeId(
+        serviceIds,
+        employeeId,
+      );
     const totalPrice = serviceData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
       serviceData.totalDuration + serviceExtrasData.totalDuration;
@@ -399,8 +385,11 @@ export async function create(input) {
 
     await insertBookingService(generatedBookingId, serviceIds);
     if (sendEmail) {
-      let serviceLists = await getServiceListByIds(serviceIds);
-      let serviceExtraLists = await getServiceExtraListByIds(serviceIds);
+      const sService = diManagerV2.get(DiToken.SERVICE);
+      const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+
+      let serviceLists = await sService.getByIds(serviceIds);
+      let serviceExtraLists = await seService.getByIds(serviceIds);
       let hierachyServiceList = serviceLists.map((s) => ({
         ...s,
         serviceExtras: serviceExtraLists.filter((se) => se.serviceId === s.id),
@@ -507,14 +496,17 @@ export async function createBooking(input) {
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
     if (!employee) throw new Error("Employee not found");
-    const servicesData = await getServicesTotalPriceAndDuration(
+    const sService = diManagerV2.get(DiToken.SERVICE);
+    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const servicesData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
     );
-    const serviceExtrasData = await getServiceExtrasTotalPriceAndDuration(
-      serviceIds,
-      employeeId,
-    );
+    const serviceExtrasData =
+      await seService.getTotalPriceAndDurationByEmployeeId(
+        serviceIds,
+        employeeId,
+      );
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
       servicesData.totalDuration + serviceExtrasData.totalDuration;
@@ -639,8 +631,8 @@ export async function createBooking(input) {
     /**
      * Sending emails
      */
-    let serviceLists = await getServiceListByIds(serviceIds);
-    let serviceExtraLists = await getServiceExtraListByIds(serviceIds);
+    let serviceLists = await sService.getByIds(serviceIds);
+    let serviceExtraLists = await seService.getByIds(serviceIds);
     let hierachyServiceList = serviceLists.map((s) => ({
       ...s,
       serviceExtras: serviceExtraLists.filter((se) => se.serviceId === s.id),
@@ -1229,7 +1221,7 @@ export async function getAllBookingByStudioDate(
   bookingTypeIds,
 ) {
   try {
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
+    const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
     const employeesOfStudio =
       await studioEmployeeService.getByStudioId(studioId);
     const employeeIds = employeesOfStudio.map((e) => e.relationShip.employeeId);

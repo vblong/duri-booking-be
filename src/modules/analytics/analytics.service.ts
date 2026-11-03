@@ -1,16 +1,13 @@
 import { col, fn, literal, Op } from "sequelize";
-import {
-    Booking,
-    BookingService,
-    Service,
-} from "../../../db/model_registry.js";
+import { Booking, BookingService } from "../../../db/model_registry.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
-import { diManager } from "../../../main.js";
+import { diManager, diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
 import PDFDocument from "pdfkit";
 import { t } from "../translation/translate.service.js";
 import { Studio } from "../studio/studio_model.js";
 import { BookingType } from "../booking-type/booking-type.model.js";
+import { Service } from "../service/service/service_model.js";
 
 export class AnalyticsService {
     async statsOverview(studioId: string, from: Date, to: Date) {
@@ -141,7 +138,7 @@ export class AnalyticsService {
         to: Date,
     ) {
         try {
-            const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+            const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
             const employees = await studioEmployeeService.getByStudioId(studioId);
 
             const revenues = await Promise.all(

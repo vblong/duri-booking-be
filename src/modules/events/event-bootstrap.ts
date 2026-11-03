@@ -2,7 +2,6 @@ import { diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 
 export function registerEventListeners() {
-    // TODO Deprecated soon, use diManagerV2
     const storeService = diManagerV2.get(DiToken.STUDIO);
     storeService.registerEventListeners();
 

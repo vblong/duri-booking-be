@@ -1,5 +1,5 @@
 import { DataTypes } from "sequelize";
-import { Booking, Service } from "../../db/model_registry.js";
+import { Booking } from "../../db/model_registry.js";
 
 export function defineBookingService(sequelize) {
   return sequelize.define(
@@ -20,6 +20,6 @@ export function defineBookingService(sequelize) {
     {
       tableName: "booking_service",
       timestamps: false,
-    }
+    },
   );
 }

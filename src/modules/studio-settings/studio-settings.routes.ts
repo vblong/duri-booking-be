@@ -20,7 +20,7 @@ router.get(
   "/studio/:studioId/studio-settings",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
-  authorizeStudioPermission([StudioPermission.STUDIO_MANAGE]),
+  authorizeStudioPermission([StudioPermission.STUDIO_READ]),
   async (req: any, res) => {
     try {
       const { studioId } = req.params;

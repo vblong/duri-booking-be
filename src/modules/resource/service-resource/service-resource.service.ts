@@ -1,7 +1,7 @@
 import { Op } from "sequelize";
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
-import { Resource } from "../resource/resource.model.js";
+import { diManager } from "../../../../main.js";
+import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { Resource } from "../resource.model.js";
 import { ServiceResource } from "./service-resource.model.js";
 
 export class ServiceResourceService {

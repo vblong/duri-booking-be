@@ -137,21 +137,21 @@ export class StudioEmployeeWorkingTimeService {
         }
     }
 
-    async canManageStudioRelationship(studioEmployeeId: string, actorId: string) {
-        try {
-            const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
-            const relationship =
-                await studioEmployeeService.getById(studioEmployeeId);
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                relationship.studioId,
-            );
+    // async canManageStudioRelationship(studioEmployeeId: string, actorId: string) {
+    //     try {
+    //         const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+    //         const relationship =
+    //             await studioEmployeeService.getById(studioEmployeeId);
+    //         const canManage = await studioEmployeeService.canManageStudio(
+    //             actorId,
+    //             relationship.studioId,
+    //         );
 
-            return canManage;
-        } catch (err: any) {
-            throw new Error(err);
-        }
-    }
+    //         return canManage;
+    //     } catch (err: any) {
+    //         throw new Error(err);
+    //     }
+    // }
 
     async updateWorkingTime(input: StudioEmployeeWorkingTime) {
         try {
@@ -184,7 +184,7 @@ export class StudioEmployeeWorkingTimeService {
                 throw new Error(`Start time must be greater than end time`);
 
             const shift = await StudioEmployeeWorkingTime.findByPk(id);
-            if (!shift) throw new Error("Shift not found");
+            if (!shift) throw newError(ErrorEnum.NotFound);
             shift.startTime = startTime;
             shift.endTime = endTime;
             shift.dayOfWeek = dayOfWeek;
@@ -198,7 +198,7 @@ export class StudioEmployeeWorkingTimeService {
     async deleteById(id: string) {
         try {
             const shift = await StudioEmployeeWorkingTime.findByPk(id);
-            if (!shift) throw new Error("Not found");
+            if (!shift) throw newError(ErrorEnum.NotFound);
             await shift.destroy();
             return true;
         } catch (err: any) {

@@ -1,6 +1,5 @@
 import express from "express";
 import {
-    allowAction,
     authenticateToken,
     authorizeRoles,
 } from "../../../../helper/authentication.js";

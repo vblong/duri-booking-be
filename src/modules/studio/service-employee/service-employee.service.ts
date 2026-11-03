@@ -1,39 +1,39 @@
 import { Op } from "sequelize";
-import { models, StudioEmployee } from "../../db/model_registry.js";
 import {
   isPositiveNumberError,
   isStringError,
-} from "../../helper/endpoint_validator.js";
-import { isServiceExisted } from "../service/service_service.js";
-import { BaseService } from "../core/base-service.js";
-import { diManager } from "../../main.js";
-import { SERVICE_TOKEN } from "../core/service-token.js";
+} from "../../../../helper/endpoint_validator.js";
+import { diManagerV2 } from "../../../../main.js";
+import { DiToken } from "../../../../modules/core/service-token.js";
+import { ErrorEnum, newError } from "../../errors/error.enum.js";
+import { Service } from "../../service/service/service_model.js";
+import { ServiceService } from "../../service/service/service_service.js";
+import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
+import { ServiceEmployee } from "./service-employee.model.js";
 
-export class ServiceEmployeeService extends BaseService {
-  async getByServiceId(serviceId) {
+export class ServiceEmployeeService {
+  async getByServiceId(serviceId: string) {
     try {
-      const model = this.getModel();
-      const se = (await model.findAll({ where: { serviceId: serviceId } })).map(
-        (e) => e.get({ plain: true })
-      );
+      const se = (
+        await ServiceEmployee.findAll({ where: { serviceId: serviceId } })
+      ).map((e) => e.get({ plain: true }));
       return se;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByStudioId(studioId) {
+  async getByStudioId(studioId: string) {
     try {
-      const serviceEmployeeModel = models["ServiceEmployee"];
       const employees = await StudioEmployee.findAll({
         where: {
           studioId: studioId,
         },
       });
       const employeeIds = employees.map(
-        (e) => e.get({ plain: true }).employeeId
+        (e) => e.get({ plain: true }).employeeId,
       );
-      const serviceEmployees = await serviceEmployeeModel.findAll({
+      const serviceEmployees = await ServiceEmployee.findAll({
         where: {
           employeeId: {
             [Op.in]: employeeIds,
@@ -41,25 +41,18 @@ export class ServiceEmployeeService extends BaseService {
         },
       });
       return serviceEmployees;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByStudioEmployee(studioId, employeeId, actorId) {
+  async getByStudioEmployee(studioId: string, employeeId: string) {
     try {
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
-      );
-      const canManageStudio = await studioEmployeeService.canManageStudio(
-        actorId,
-        studioId
-      );
-      if (!canManageStudio) throw new Error("Prohibited");
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
 
       const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
         employeeId,
-        studioId
+        studioId,
       );
       if (!employeeInStudio)
         throw new Error("Employee not belong to the studio");
@@ -68,19 +61,18 @@ export class ServiceEmployeeService extends BaseService {
         await this.getByStudioId(studioId)
       ).map((e) => e.get({ plain: true }));
       const filteredByEmployeeId = allServiceEmployeesOfStudio.filter(
-        (e) => e.employeeId === employeeId
+        (e) => e.employeeId === employeeId,
       );
       return filteredByEmployeeId;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async getByServicesEmployees(serviceIds, employeeIds) {
+  async getByServicesEmployees(serviceIds: string[], employeeIds: string[]) {
     try {
-      const model = this.getModel();
       return (
-        await model.findAll({
+        await ServiceEmployee.findAll({
           where: {
             serviceId: {
               [Op.in]: serviceIds,
@@ -91,14 +83,13 @@ export class ServiceEmployeeService extends BaseService {
           },
         })
       ).map((e) => e.get({ plain: true }));
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
   /**
    *
-   * @param {*} actorId : id of employee who is performing this update
    * @param {*} changedServices: array of
    * {
    *  employeeId: string,
@@ -108,18 +99,10 @@ export class ServiceEmployeeService extends BaseService {
    * }
    * - If price or durationInMinutes = -1 then this is a remove operation
    */
-  async multiUpdate(input) {
+  async multiUpdate(input: any) {
     try {
-      const { studioId, actorId, changedServices } = input;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE
-      );
-      const serviceService = diManager.get(SERVICE_TOKEN.SERVICE);
-      const canManage = await studioEmployeeService.canManageStudio(
-        actorId,
-        studioId
-      );
-      if (!canManage) throw new Error("Prohibited");
+      const { studioId, changedServices } = input;
+      const serviceService: ServiceService = diManagerV2.get(DiToken.SERVICE);
       // Check if service is belonged to the studio
       for (const se of changedServices) {
         const { serviceId } = se;
@@ -129,11 +112,10 @@ export class ServiceEmployeeService extends BaseService {
       }
 
       // Perform the update
-      const model = this.getModel();
       await Promise.all(
-        changedServices.map(async (se) => {
+        changedServices.map(async (se: any) => {
           const { employeeId, serviceId, price, durationInMinutes } = se;
-          const entry = await model.findOne({
+          const entry = await ServiceEmployee.findOne({
             where: {
               serviceId,
               employeeId,
@@ -153,69 +135,68 @@ export class ServiceEmployeeService extends BaseService {
           if (price >= 0 && durationInMinutes >= 0)
             return this.create({ ...se, studioId });
           return false;
-        })
+        }),
       );
       return true;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async create(input) {
+  async create(input: any) {
     const { studioId, serviceId, employeeId, durationInMinutes, price } = input;
-    const studioEmployeeService = diManager.get(SERVICE_TOKEN.STUDIO_EMPLOYEE);
-    const error =
+    const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+    const error: Error | null =
       isStringError(studioId, "studioId") ||
       isStringError(employeeId, "employeeId") ||
       isStringError(serviceId, "serviceId") ||
       isPositiveNumberError(durationInMinutes, "durationInMinutes") ||
       isPositiveNumberError(price, "price");
-    if (error) return Promise.reject(new Error(error));
+    if (error) throw error;
     const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
       employeeId,
-      studioId
+      studioId,
     );
-    if (!employeeInStudio)
-      return Promise.reject(new Error("Employee not in studio"));
-    const serviceExisted = await isServiceExisted(serviceId);
-    if (!serviceExisted) return Promise.reject(new Error("Service not found"));
+    if (!employeeInStudio) throw newError(ErrorEnum.NotFound);
+    const service = await Service.findByPk(serviceId);
+    if (!service) throw newError(ErrorEnum.NotFound);
 
-    const serviceEmployeeModel = this.getModel();
-
-    const serviceEmployee = await serviceEmployeeModel.create(input);
-    return Promise.resolve(serviceEmployee);
+    const serviceEmployee = await ServiceEmployee.create(input);
+    return serviceEmployee;
   }
 
-  async update(input) {
+  async update(input: any) {
     const { serviceId, employeeId, durationInMinutes, price } = input;
-    const model = this.getModel();
-    const results = await model.findAll({
+    const results = await ServiceEmployee.findAll({
       where: {
         employeeId: employeeId,
         serviceId: serviceId,
       },
     });
-    if (!results.length) return Promise.reject(new Error("Not found"));
+    if (!results.length) throw newError(ErrorEnum.NotFound);
     const serviceEmployee = results[0];
+    if (!serviceEmployee) throw newError(ErrorEnum.NotFound);
     serviceEmployee.durationInMinutes = durationInMinutes;
     serviceEmployee.price = price;
     await serviceEmployee.save();
-    return Promise.resolve(serviceEmployee);
+    return serviceEmployee;
   }
 
-  async delete(input, checkExistence = true) {
+  async delete(input: any, checkExistence = true) {
     const { serviceId, employeeId } = input;
-    const error = isStringError(serviceId) || isStringError(employeeId);
-    if (error) throw new Error(error);
-    const model = this.getModel();
-    const results = await model.findAll({
+    const error: Error | null =
+      isStringError(serviceId) || isStringError(employeeId);
+    if (error) throw error;
+
+    const results = await ServiceEmployee.findAll({
       where: {
         employeeId: employeeId,
         serviceId: serviceId,
       },
     });
-    if (!results.length && checkExistence) throw new Error("Not found");
+    if (!results.length && checkExistence) throw newError(ErrorEnum.NotFound);
     const serviceEmployee = results[0];
+    if (!serviceEmployee) throw newError(ErrorEnum.NotFound);
     await serviceEmployee.destroy();
     return true;
   }
