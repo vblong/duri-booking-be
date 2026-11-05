@@ -12,7 +12,7 @@ import { router as paymentTypeRoutes } from "./modules/payment_type/payment_type
 import { studioEmployeeRoutes } from "./src/modules/studio/studio-employee/studio-employee.routes.js";
 import { router as studioSettingsRoutes } from "./src/modules/studio-settings/studio-settings.routes.js";
 import { router as authRoutes } from "./src/modules/auth/auth_routes.js";
-import { router as bookingRoutes } from "./routes/booking_routes.js";
+import { router as bookingRoutes } from "./src/modules/booking/booking_routes.js";
 // import { router as paymentProviderPaypalRoutes } from "./modules/payment_provider_paypal/payment_provider_paypal.js";
 import { DependencyManager } from "./helper/dependency-injector/container.js";
 import { router as userRoutes } from "./modules/user/user_routes.js";

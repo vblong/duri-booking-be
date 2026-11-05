@@ -1,5 +1,4 @@
-import { defineBookingService } from "../modules/booking-service/booking_service_model.js";
-import { defineBooking } from "../modules/booking/booking_model.js";
+import { Booking, defineBooking } from "../src/modules/booking/booking_model.js";
 import {
   defineServiceCatalog,
   ServiceCatalog,
@@ -56,6 +55,7 @@ import {
 } from "../src/modules/studio-role/studio-role-permission.model.js";
 import { defineStudioEmployeeWorkingTime } from "../src/modules/studio-employee-working-time/studio-employee-working-time.model.js";
 import { defineStudio, Studio } from "../src/modules/studio/studio_model.js";
+import { BookingService, defineBookingService } from "../src/modules/booking/booking-service/booking_service_model.js";
 
 export let User = null;
 export let UserToken = null;
@@ -66,9 +66,9 @@ export let UserToken = null;
 // export let ServiceEmployee = null;
 // export let ServiceExtra = null;
 // export let ServiceExtraEmployee = null;
-export let Booking = null;
+// export let Booking = null;
 // export let BookingType = null;
-export let BookingService = null;
+// export let BookingService = null;
 export let StudioEmployee = null;
 // export let StudioEmployeeWorkingTime = null;
 export let PaymentType = null;
@@ -77,36 +77,48 @@ export let PaymentStudio = null;
 export let Payment = null;
 
 export function registerModels() {
+  // Auth/User
   defineRole(sequelize);
   User = defineUser(sequelize);
   defineUserRole(sequelize);
   models["User"] = User;
   UserToken = defineUserToken(sequelize);
   models["UserToken"] = UserToken;
+
+  // Studio
   defineStudio(sequelize);
   defineStudioRole(sequelize);
   defineStudioRolePermission(sequelize);
   defineStudioSetting(sequelize);
+
+  // Service
   defineServiceCatalog(sequelize);
   defineServiceGroup(sequelize);
   defineService(sequelize);
-  defineServiceEmployee(sequelize);
+  defineServiceEmployee(sequelize);  
   defineServiceExtra(sequelize);
-
   defineServiceExtraEmployee(sequelize);
+  
+  // Booking
   defineBookingType(sequelize);
-  Booking = defineBooking(sequelize);
-  models["Booking"] = Booking;
-  BookingService = defineBookingService(sequelize);
-  models["BookingService"] = BookingService;
+  defineBooking(sequelize);  
+  defineBookingService(sequelize);
+
+  // Subscription
   defineSubscriptionPlan(sequelize);
   defineSubscriptionUser(sequelize);
   defineSubscriptionUserHistory(sequelize);
+
+  // Resource
   defineResource(sequelize);
   defineServiceResource(sequelize);
+
+  // Service Resource
   defineNotificationPrerences(sequelize);
   defineWaitList(sequelize);
   defineWaitListService(sequelize);
+
+  // Customer
   defineCustomer(sequelize);
   defineCustomerProfile(sequelize);
   defineCustomerNote(sequelize);

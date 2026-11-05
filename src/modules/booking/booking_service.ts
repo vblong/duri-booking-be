@@ -1,59 +1,66 @@
-import { Op, where } from "sequelize";
+import { Temporal } from "@js-temporal/polyfill";
+import { Op } from "sequelize";
 import { v4 as uuidv4 } from "uuid";
-import { pool } from "../../db/db.js";
-import { Booking, BookingService, User } from "../../db/model_registry.js";
+import { pool } from "../../../db/db.js";
+import { User } from "../../../db/model_registry.js";
 import {
   convertTZ,
   date2DBString,
   DBString2Date,
   germanString2Date,
   getISOWeekDate,
-} from "../../helper/date_helper.js";
+} from "../../../helper/date_helper.js";
 import {
   isArrayEmptyError,
   isArrayError,
   isBooleanError,
   isPositiveNumberError,
   isStringError,
-} from "../../helper/endpoint_validator.js";
-import { diManager, diManagerV2 } from "../../main.js";
-import { EventTypes } from "../../src/modules/events/event-types.js";
-import { insertBookingService } from "../booking-service/booking_service_service.js";
-import { BaseService } from "../core/base-service.js";
-import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
-import { getUserById } from "../user/user_service.js";
-import { LANGUAGE } from "../../src/enums/language.enum.js";
-import { ErrorEnum, newError } from "../../src/modules/errors/error.enum.js";
-import { Customer } from "../../src/modules/customers/customer/customer.model.js";
+} from "../../../helper/endpoint_validator.js";
+import { diManager, diManagerV2 } from "../../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { getUserById } from "../../../modules/user/user_service.js";
+import { LANGUAGE } from "../../enums/language.enum.js";
+import { BookingType } from "../booking-type/booking-type.model.js";
 import {
   CustomerSystemTag,
   CustomerTagType,
-} from "../../src/modules/customers/customer-tag/customer-tag.model.js";
-import { Temporal } from "@js-temporal/polyfill";
-import { Studio } from "../../src/modules/studio/studio_model.js";
-import { BookingType } from "../../src/modules/booking-type/booking-type.model.js";
+} from "../customers/customer-tag/customer-tag.model.js";
+import { Customer } from "../customers/customer/customer.model.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { EventTypes } from "../events/event-types.js";
+import { Studio } from "../studio/studio_model.js";
+import { BookingService } from "./booking-service/booking_service_model.js";
+import { BookingServiceService } from "./booking-service/booking_service_service.js";
+import {
+  Booking,
+  BookingPaymentStatus,
+  BookingStatus,
+} from "./booking_model.js";
+import { ServiceExtraService } from "../service/service-extra/service_extra.service.js";
+import { ServiceService } from "../service/service/service_service.js";
+import { StudioEmployeeWorkingTimeService } from "../studio-employee-working-time/studio-employee-working-time.service.js";
+import { StudioEmployeeService } from "../studio/studio-employee/studio-employee.service.js";
 
-export class BookingManagementService extends BaseService {
-  async getById(id) {
+export class BookingManagementService {
+  async getById(id: string) {
     try {
-      const model = this.getModel();
-      const booking = await model.findByPk(id, { raw: true });
+      const booking = await Booking.findByPk(id, { raw: true });
       return booking ?? null;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
   async getByCustomerId(
-    actorId,
-    customerId,
-    pageIndex,
-    pageSize,
-    status,
-    deep,
+    actorId: string,
+    customerId: string,
+    pageIndex: number,
+    pageSize: number,
+    status: string,
+    deep: boolean,
   ) {
     try {
-      const model = this.getModel();
       const cus = await Customer.findByPk(customerId, { raw: true });
       if (!cus) throw newError(ErrorEnum.NotFound);
 
@@ -63,7 +70,7 @@ export class BookingManagementService extends BaseService {
         cus.storeId,
       );
       if (!canManage) throw newError(ErrorEnum.Prohibited);
-      let { count, rows } = await model.findAndCountAll({
+      let { count, rows } = await Booking.findAndCountAll({
         where: {
           customerId,
           status,
@@ -76,10 +83,11 @@ export class BookingManagementService extends BaseService {
       const totalItems = count;
       const totalPages = Math.ceil(totalItems / pageSize);
 
+      let rowsDTO: any = rows;
       // deep
       if (deep) {
-        const bookingServiceService = diManager.get(
-          SERVICE_TOKEN.BOOKING_SERVICE_SERVICE,
+        const bookingServiceService = diManagerV2.get(
+          DiToken.BOOKING_SERVICE_SERVICE,
         );
         // get services
         const serviceCatalogs = await Promise.all(
@@ -101,7 +109,7 @@ export class BookingManagementService extends BaseService {
           .filter((e) => e !== null)
           .map((e) => e?.get({ plain: true }));
         let users = await Promise.all(
-          rows.map((b) => User.findByPk(b.employeeId, { raw: true })),
+          rows.map((b) => (User as any).findByPk(b.employeeId, { raw: true })),
         );
         users = users.map((u) => ({
           ...u,
@@ -111,19 +119,19 @@ export class BookingManagementService extends BaseService {
         // get studio (TODO)
 
         // aggregate data
-        rows = rows.map((r) => {
+        rowsDTO = rows.map((r) => {
           const scArr = serviceCatalogs.find((sca) =>
-            sca.some((a) => a.bookingId === r.id),
+            sca.some((a: any) => a.bookingId === r.id),
           );
           return {
             ...r,
             serviceCatalogs: scArr,
             employee: users.find((u) => u.id === r.employeeId),
           };
-        });
+        });      
       }
       return {
-        data: rows,
+        data: rowsDTO,
         meta: {
           totalItems,
           totalPages,
@@ -131,18 +139,22 @@ export class BookingManagementService extends BaseService {
           pageSize,
         },
       };
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async changeEmployee(bookingId, employeeId, actor, sendNotification) {
+  async changeEmployee(
+    bookingId: string,
+    employeeId: string,
+    actor: any,
+    sendNotification: boolean,
+  ) {
     try {
-      const model = this.getModel();
       const canManage = await this.canManageBooking(bookingId, actor.id);
       if (!canManage) throw new Error("Can't manage booking");
 
-      const booking = await model.findByPk(bookingId);
+      const booking = await Booking.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
       const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
@@ -177,7 +189,7 @@ export class BookingManagementService extends BaseService {
       booking.employeeId = employeeId;
       await booking.save();
       if (sendNotification === true) {
-        let bookingEmailObj = booking.get({ plain: true });
+        let bookingEmailObj: any = booking.get({ plain: true });
         bookingEmailObj = {
           ...bookingEmailObj,
           studio: { ...studio.get({ plain: true }) },
@@ -194,17 +206,16 @@ export class BookingManagementService extends BaseService {
       }
 
       return booking;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 
-  async canManageBooking(bookingId, actorId) {
+  async canManageBooking(bookingId: string, actorId: string) {
     try {
-      const model = this.getModel();
       const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
-      const booking = await model.findByPk(bookingId);
+      const booking = await Booking.findByPk(bookingId);
       if (!booking) throw new Error("Booking not found");
 
       const bookingType = await bookingTypeService.getById(
@@ -215,14 +226,28 @@ export class BookingManagementService extends BaseService {
         bookingType.studioId,
       );
       return canManage;
-    } catch (err) {
+    } catch (err: any) {
       throw new Error(err);
     }
   }
 }
 
 // ADMIN
-export async function create(input) {
+export async function create(input: {
+  name: string;
+  email: string;
+  phone: string;
+  notes: string;
+  bookingTime: string;
+  bookingEndTime?: string;
+  customerId: number;
+  serviceIds: string[];
+  employeeId: string;
+  bookingTypeId: string;
+  sendEmail: boolean;
+  createdBy: string;
+  language: string;
+}) {
   try {
     let {
       name,
@@ -258,7 +283,7 @@ export async function create(input) {
 
       if (internal) error = isStringError(bookingEndTime, "bookingEndTime");
     }
-    if (error) throw new Error(error);
+    if (error) throw error;
 
     // Validate employee
     const employee = await getUserById(employeeId);
@@ -285,21 +310,21 @@ export async function create(input) {
         "Booking end time must be provided for this booking type",
       );
 
-    // Get startTime and endTime (as Date objects)
+    // Get startTime and endTime
     const startTime = germanString2Date(bookingTime);
-    let endTime = null;
+    let endTime = germanString2Date(bookingTime);
     if (bookingEndTime) {
       endTime = germanString2Date(bookingEndTime); // set endtime as manual provided time
     } else {
-      endTime = germanString2Date(bookingTime);
-      endTime.setMinutes(startTime.getMinutes() + totalDuration); // set endTime based on services duration
+      // set endTime based on services duration
+      endTime.setMinutes(startTime.getMinutes() + totalDuration);
     }
 
     // Validate that endTime is larger than startTime
     if (endTime <= startTime)
       throw new Error("Booking end time must be larger than booking time");
 
-    const spansDifferentDays = (a, b) => {
+    const spansDifferentDays = (a: Date, b: Date) => {
       return (
         a.getFullYear() !== b.getFullYear() ||
         a.getMonth() !== b.getMonth() ||
@@ -371,22 +396,31 @@ export async function create(input) {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: date2DBString(startTime),
-      bookingEndTime: date2DBString(endTime),
+      bookingTime: date2DBString(startTime) as any,
+      bookingEndTime: date2DBString(endTime) as any,
       bookingDurationInMinutes: finalTotalDuration,
       bookingTotalPrice: totalPrice,
       paymentType: "Vor Ort",
-      paymentStatus: "pending",
+      paymentStatus: BookingPaymentStatus.PENDING,
       employeeId: employeeId,
       bookingTypeId: bookingTypeId,
       createdBy: createdBy,
       dynamicEmployee: false,
+      agree_newsletter: false,
     });
 
-    await insertBookingService(generatedBookingId, serviceIds);
+    const bookingServiceService: BookingServiceService = diManagerV2.get(
+      DiToken.BOOKING_SERVICE_SERVICE,
+    );
+    await bookingServiceService.insertBookingService(
+      generatedBookingId,
+      serviceIds,
+    );
     if (sendEmail) {
-      const sService = diManagerV2.get(DiToken.SERVICE);
-      const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+      const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+      const seService: ServiceExtraService = diManagerV2.get(
+        DiToken.SERVICE_EXTRA,
+      );
 
       let serviceLists = await sService.getByIds(serviceIds);
       let serviceExtraLists = await seService.getByIds(serviceIds);
@@ -419,13 +453,27 @@ export async function create(input) {
       eventBusService.emit(EventTypes.Booking.Created, emailBookingObj);
     }
     return true;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
 // CLIENT
-export async function createBooking(input) {
+export async function createBooking(input: {
+  name: string;
+  email: string;
+  phone: string;
+  notes: string;
+  bookingTime: string;
+  customerId: number;
+  serviceIds: string[];
+  employeeId: string;
+  bookingTypeId: string;
+  dynamicEmployee: boolean;
+  language: string;
+  createdBy: string;
+  agree_newsletter: boolean;
+}) {
   try {
     let {
       name,
@@ -452,10 +500,9 @@ export async function createBooking(input) {
       isArrayError(serviceIds, "serviceIds") ||
       isArrayEmptyError(serviceIds, "serviceIds");
 
-    if (error) throw new Error(error);
-    const studioEmployeeWorkingTimeService = diManagerV2.get(
-      DiToken.StudioEmployeeWorkingTime,
-    );
+    if (error) throw error;
+    const studioEmployeeWorkingTimeService: StudioEmployeeWorkingTimeService =
+      diManagerV2.get(DiToken.StudioEmployeeWorkingTime);
     const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const bookingType = await bookingTypeService.getById(bookingTypeId);
     if (bookingType.flexibleTime || bookingType.internal)
@@ -484,7 +531,13 @@ export async function createBooking(input) {
     if (!shift) throw new Error("Outside business hours");
     const openingParts = shift.startTime?.split(":");
     const closingParts = shift.endTime?.split(":");
-    if (openingParts.length !== 3 || closingParts.length !== 3)
+    if (
+      !bookingTimeParts[0] ||
+      !openingParts[0] ||
+      !openingParts[1] ||
+      !closingParts[0] ||
+      !closingParts[1]
+    )
       throw new Error("Error extracting business hours");
     const storeOpeningTime = new Date(bookingTimeParts[0]);
     storeOpeningTime.setHours(Number.parseInt(openingParts[0]));
@@ -496,8 +549,10 @@ export async function createBooking(input) {
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
     if (!employee) throw new Error("Employee not found");
-    const sService = diManagerV2.get(DiToken.SERVICE);
-    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+    const seService: ServiceExtraService = diManagerV2.get(
+      DiToken.SERVICE_EXTRA,
+    );
     const servicesData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
@@ -512,14 +567,13 @@ export async function createBooking(input) {
       servicesData.totalDuration + serviceExtrasData.totalDuration;
     const startTime = DBString2Date(bookingTime);
     const endTime = DBString2Date(bookingTime);
-    endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+    endTime.setMinutes(endTime.getMinutes() + totalDuration);
     if (startTime < storeOpeningTime || endTime > storeClosingTime)
       throw new Error("Outside business hours");
 
     // Set start time to opening time
-    const now = new Date();
-    const nowBerlin = convertTZ(now, "Europe/Berlin");
-    if (startTime < nowBerlin) throw new Error("Time is in the past");
+    const now = convertTZ(new Date(), "Europe/Berlin");
+    if (startTime < now) throw new Error("Time is in the past");
 
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
@@ -609,7 +663,7 @@ export async function createBooking(input) {
       bookingDurationInMinutes: totalDuration,
       bookingTotalPrice: totalPrice,
       paymentType: "Vor Ort",
-      paymentStatus: "pending",
+      paymentStatus: BookingPaymentStatus.PENDING,
       employeeId: employeeId,
       bookingTypeId: bookingTypeId,
       dynamicEmployee: dynamicEmployee ?? false,
@@ -666,7 +720,7 @@ export async function createBooking(input) {
       await userService.updatePhoneNumber(createdBy, phone, false);
     }
     return booking;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
@@ -679,10 +733,10 @@ export async function createBooking(input) {
  * @returns true | false
  */
 export async function isBookingTimeConflict(
-  bookingTime,
-  totalDurationInMinutes,
-  employeeId,
-  studioId,
+  bookingTime: string,
+  totalDurationInMinutes: number,
+  employeeId: string,
+  studioId: string,
 ) {
   try {
     const bookingTimeDate = DBString2Date(bookingTime);
@@ -690,10 +744,9 @@ export async function isBookingTimeConflict(
     bookingEndTimeDate.setUTCMinutes(
       bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes,
     );
-    const dayStart = new Date(bookingTime);
-    dayStart.setUTCHours(0, 0, 0, 0);
-    const dayEnd = new Date(bookingTime);
-    dayEnd.setUTCHours(23, 59, 59, 0);
+    const bookingDate = bookingTime.split(" ")[0];
+    const dayStart = new Date(`${bookingDate} 00:00`);
+    const dayEnd = new Date(`${bookingDate} 23:59:59`);
 
     // Application booking types
     const bookingTypes = (
@@ -720,16 +773,16 @@ export async function isBookingTimeConflict(
       existingBookings,
     );
     return conflicted;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
 function getOverlapBookings(
-  givenStart,
-  givenDuration,
-  existingBookings,
-  excludeIds,
+  givenStart: Date,
+  givenDuration: number,
+  existingBookings: any[],
+  excludeIds: Set<string>,
 ) {
   const givenEnd = new Date(givenStart.getTime() + givenDuration * 60_000); // convert minutes to ms
   const res = existingBookings.filter((booking) => {
@@ -743,7 +796,11 @@ function getOverlapBookings(
   return res;
 }
 
-function isConflicting(givenStart, givenDuration, existingBookings) {
+function isConflicting(
+  givenStart: Date,
+  givenDuration: number,
+  existingBookings: any[],
+) {
   const givenEnd = new Date(givenStart.getTime() + givenDuration * 60_000); // convert minutes to ms
 
   return existingBookings.some((booking) => {
@@ -757,7 +814,10 @@ function isConflicting(givenStart, givenDuration, existingBookings) {
   });
 }
 
-export async function cancelBooking(id, sendEmailNotification) {
+export async function cancelBooking(
+  id: string,
+  sendEmailNotification: boolean,
+) {
   try {
     let booking = await Booking.findByPk(id);
     if (!booking) throw newError(ErrorEnum.NotFound);
@@ -769,7 +829,9 @@ export async function cancelBooking(id, sendEmailNotification) {
     });
     if (!bookingType) throw new Error("Can't find booking type");
 
-    const employee = await User.findByPk(booking.employeeId, { raw: true });
+    const employee = await (User as any).findByPk(booking.employeeId, {
+      raw: true,
+    });
     if (!employee) throw new Error("Can't find employee");
 
     const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
@@ -777,27 +839,27 @@ export async function cancelBooking(id, sendEmailNotification) {
       booking.bookingTypeId,
     );
 
-    booking.status = "cancel";
+    booking.status = BookingStatus.CANCEL;
     await booking.save();
 
-    booking = {
+    const bookingDTO: any = {
       ...booking.get({ plain: true }),
       employee,
       studio: studio.get({ plain: true }),
     };
 
     // Send email
-    if (!booking.internal && sendEmailNotification) {
+    if (!bookingDTO.internal && sendEmailNotification) {
       const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
-      eventBusService.emit(EventTypes.Booking.Cancelled, booking);
+      eventBusService.emit(EventTypes.Booking.Cancelled, bookingDTO);
     }
-    return booking;
-  } catch (err) {
+    return bookingDTO;
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
-export async function bookingEditAdmin(input) {
+export async function bookingEditAdmin(input: any) {
   try {
     const { employeeId } = input;
     const error =
@@ -807,12 +869,14 @@ export async function bookingEditAdmin(input) {
         "bookingDurationInMinutes",
       ) ||
       isBooleanError(input.sendNotification, "sendNotification");
-    if (error) throw new Error(error);
+    if (error) throw error;
     const booking = await Booking.findByPk(input.id);
-    const formatMySQLDate = (mysqlDate) => {
+    if (!booking) throw newError(ErrorEnum.NotFound);
+
+    const formatMySQLDate = (mysqlDate: any) => {
       const date = new Date(mysqlDate); // Sequelize gives '2025-09-03T08:15:00.000Z'
 
-      const pad = (n) => n.toString().padStart(2, "0");
+      const pad = (n: number) => n.toString().padStart(2, "0");
 
       const year = date.getFullYear();
       const month = pad(date.getMonth() + 1);
@@ -824,14 +888,14 @@ export async function bookingEditAdmin(input) {
     };
     const oldBookingTime = formatMySQLDate(booking.bookingTime);
 
-    if (!booking) throw new Error("Not found");
-
     const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       booking.bookingTypeId,
     );
 
-    const employee = await User.findByPk(employeeId ?? booking.employeeId);
+    const employee = await (User as any).findByPk(
+      employeeId ?? booking.employeeId,
+    );
     const bookingTime = input.bookingTime;
     const customerNotes = input.customerNotes ?? "";
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
@@ -841,8 +905,10 @@ export async function bookingEditAdmin(input) {
       startTime.getMinutes() + booking.bookingDurationInMinutes,
     );
 
-    booking.bookingTime = date2DBString(startTime);
-    booking.bookingEndTime = date2DBString(endTime);
+    booking.bookingTime = startTime;
+    booking.bookingEndTime = endTime;
+    // booking.bookingTime = date2DBString(startTime);
+    // booking.bookingEndTime = date2DBString(endTime);
     booking.customerNotes = customerNotes;
     if (employeeId) booking.employeeId = employeeId;
     const updatedBooking = await booking.save();
@@ -866,27 +932,26 @@ export async function bookingEditAdmin(input) {
       });
     }
     return updatedBooking;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
 export async function getAvailableTimeslots(
-  excludeBookingIds,
-  dateStr,
-  totalDuration,
-  studioId,
-  employeeId,
-  requiredResources,
+  excludeBookingIds: string[],
+  dateStr: string,
+  totalDuration: number,
+  studioId: string,
+  employeeId: string,
+  requiredResources: any,
 ) {
   try {
     let result = {
       slots: [],
       existingBookings: 0,
     };
-    const studioEmployeeWorkingTimeService = diManagerV2.get(
-      DiToken.StudioEmployeeWorkingTime,
-    );
+    const studioEmployeeWorkingTimeService: StudioEmployeeWorkingTimeService =
+      diManagerV2.get(DiToken.StudioEmployeeWorkingTime);
     const dayStart = new Date(dateStr);
     dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(dateStr);
@@ -937,6 +1002,8 @@ export async function getAvailableTimeslots(
     );
     const interval = 15;
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
+    if (!onlyDate) throw newError(ErrorEnum.BadRequest);
+
     const weekDate = getISOWeekDate(dateStr);
     const shift = (
       await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
@@ -950,7 +1017,12 @@ export async function getAvailableTimeslots(
     if (!shift) return result;
     const openingParts = shift.startTime?.split(":");
     const closingParts = shift.endTime?.split(":");
-    if (openingParts.length !== 3 || closingParts.length !== 3)
+    if (
+      !openingParts[0] ||
+      !openingParts[1] ||
+      !closingParts[0] ||
+      !closingParts[1]
+    )
       throw new Error("Error extracting business hours");
     const storeOpeningTime = new Date(onlyDate);
     storeOpeningTime.setUTCHours(Number.parseInt(openingParts[0]));
@@ -958,7 +1030,7 @@ export async function getAvailableTimeslots(
     const storeClosingTime = new Date(onlyDate);
     storeClosingTime.setUTCHours(Number.parseInt(closingParts[0]));
     storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
-    let foundSlots = [];
+    let foundSlots: any = [];
 
     // filter out bookings outside business hours
     // i.e: bookings that were created by store managers
@@ -988,11 +1060,15 @@ export async function getAvailableTimeslots(
     // Then set startTime to the end of that booking and increase current booking index
     if (bookings.length) {
       const firstBooking = bookings[0];
-      const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
-      if (firstBookingStartTime.getTime() < startTime.getTime()) {
-        const firstBookingEndTime = new Date(`${firstBooking.bookingEndTime}Z`);
-        startTime.setTime(firstBookingEndTime.getTime());
-        bookingIdx = bookingIdx + 1;
+      if (firstBooking) {
+        const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
+        if (firstBookingStartTime.getTime() < startTime.getTime()) {
+          const firstBookingEndTime = new Date(
+            `${firstBooking.bookingEndTime}Z`,
+          );
+          startTime.setTime(firstBookingEndTime.getTime());
+          bookingIdx = bookingIdx + 1;
+        }
       }
     }
 
@@ -1005,47 +1081,55 @@ export async function getAvailableTimeslots(
 
       if (bookings.length && bookingIdx < bookings.length) {
         const currBooking = bookings[bookingIdx];
-        const bookingStart = new Date(`${currBooking.bookingTime}Z`);
-        const bookingEnd = new Date(bookingStart);
-        bookingEnd.setUTCMinutes(
-          bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes,
-        );
-        const conflict = !(
-          endTime.getTime() <= bookingStart.getTime() ||
-          startTime.getTime() >= bookingEnd.getTime()
-        );
-        if (bookingEnd.getTime() < startTime.getTime()) {
-          bookingIdx += 1;
-          continue;
-        }
+        if (currBooking) {
+          const bookingStart = new Date(`${currBooking.bookingTime}Z`);
+          const bookingEnd = new Date(bookingStart);
+          bookingEnd.setUTCMinutes(
+            bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes,
+          );
+          const conflict = !(
+            endTime.getTime() <= bookingStart.getTime() ||
+            startTime.getTime() >= bookingEnd.getTime()
+          );
+          if (bookingEnd.getTime() < startTime.getTime()) {
+            bookingIdx += 1;
+            continue;
+          }
 
-        // If it's conflict with current booking then
-        // set next startTime to the end of that booking's end time
-        // and increase current examined booking index by 1
-        if (conflict) {
-          startTime.setTime(bookingEnd.getTime());
-          bookingIdx += 1;
-        } else {
-          // If it's not conflicted and not in the past, push to result
-          if (startTime > nowBerlin) foundSlots.push(startTime.toISOString());
-          if (bookings.length && bookingIdx - 1 >= 0) {
-            const prevBooking = bookings[bookingIdx - 1];
-            const prevBookingStart = new Date(`${prevBooking.bookingTime}Z`);
-            const prevBookingEnd = new Date(prevBookingStart);
-            prevBookingEnd.setUTCMinutes(
-              prevBookingEnd.getUTCMinutes() +
-              prevBooking.bookingDurationInMinutes,
-            );
-            if (startTime.getTime() === prevBookingEnd.getTime()) {
-              startTime.setUTCMinutes(startTime.getUTCMinutes() + interval * 2);
+          // If it's conflict with current booking then
+          // set next startTime to the end of that booking's end time
+          // and increase current examined booking index by 1
+          if (conflict) {
+            startTime.setTime(bookingEnd.getTime());
+            bookingIdx += 1;
+          } else {
+            // If it's not conflicted and not in the past, push to result
+            if (startTime > nowBerlin) foundSlots.push(startTime.toISOString());
+            if (bookings.length && bookingIdx - 1 >= 0) {
+              const prevBooking = bookings[bookingIdx - 1];
+              if (prevBooking) {
+                const prevBookingStart = new Date(
+                  `${prevBooking.bookingTime}Z`,
+                );
+                const prevBookingEnd = new Date(prevBookingStart);
+                prevBookingEnd.setUTCMinutes(
+                  prevBookingEnd.getUTCMinutes() +
+                    prevBooking.bookingDurationInMinutes,
+                );
+                if (startTime.getTime() === prevBookingEnd.getTime()) {
+                  startTime.setUTCMinutes(
+                    startTime.getUTCMinutes() + interval * 2,
+                  );
+                } else {
+                  startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
+                }
+              }
             } else {
               startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
             }
-          } else {
-            startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
-          }
-          if (startTime.getTime() === bookingEnd.getTime()) {
-            startTime.setUTCMinutes(startTime.getUTCMinutes() + 30);
+            if (startTime.getTime() === bookingEnd.getTime()) {
+              startTime.setUTCMinutes(startTime.getUTCMinutes() + 30);
+            }
           }
         }
       } else {
@@ -1079,19 +1163,19 @@ export async function getAvailableTimeslots(
           allBookings,
         );
       foundSlots = foundSlots.filter(
-        (slot) => slotsUnqualifiedForMaximumResources.has(slot) === false,
+        (slot: any) => slotsUnqualifiedForMaximumResources.has(slot) === false,
       );
     }
 
     // Final check if any found slots conflicts with existing bookings
     const allBookingsByEmployee = allBookings.filter(
-      (e) => e.employeeId === employeeId,
+      (e: any) => e.employeeId === employeeId,
     );
-    const afterFiltered = foundSlots.filter((e) => {
+    const afterFiltered = foundSlots.filter((e: any) => {
       const slotTime = new Date(e);
       const slotEndTime = new Date(e);
       slotEndTime.setUTCMinutes(slotEndTime.getUTCMinutes() + totalDuration);
-      return allBookingsByEmployee.every((b) => {
+      return allBookingsByEmployee.every((b: any) => {
         const conflict =
           b.bookingTime < slotEndTime && slotTime < b.bookingEndTime;
         return conflict === false;
@@ -1100,12 +1184,12 @@ export async function getAvailableTimeslots(
 
     result.slots = afterFiltered;
     return result;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
-function fixAvailableSlotTime(foundSlots, timezone, localTime) {
+function fixAvailableSlotTime(foundSlots: string[], timezone: string, localTime: Date) {
   const nowInSalonTimezone = Temporal.Instant.from(localTime.toISOString())
     .toZonedDateTimeISO(timezone)
     .toPlainDateTime();
@@ -1124,13 +1208,13 @@ function fixAvailableSlotTime(foundSlots, timezone, localTime) {
 }
 
 export async function filterTimeslotsByAvailableResources(
-  slots,
-  studioId,
-  totalDuration,
-  dateStr,
-  bookingTypeIds,
-  requiredResources,
-  allBookings,
+  slots: any,
+  studioId: string,
+  totalDuration: number,
+  dateStr: string,
+  bookingTypeIds: string[],
+  requiredResources: any,
+  allBookings: any,
 ) {
   try {
     const results = new Set();
@@ -1145,10 +1229,10 @@ export async function filterTimeslotsByAvailableResources(
         bookingTypeIds,
       );
     }
-    const usedResourcesCache = {};
+    const usedResourcesCache: any = {};
     for (let slot of slots) {
-      let overlappedBookings = [];
-      let excludeOverlappedIds = new Set();
+      let overlappedBookings: any[] = [];
+      let excludeOverlappedIds = new Set<string>();
       const overlapped = getOverlapBookings(
         new Date(slot),
         totalDuration,
@@ -1165,7 +1249,7 @@ export async function filterTimeslotsByAvailableResources(
       if (overlappedBookings.length) {
         //  usedResources store the data of the resource and its quantity
         //  to understand number of resources being used by all overlappedBookings
-        let usedResources = {};
+        let usedResources: any = {};
 
         // for each booking, query for their used resources
         for (let ob of overlappedBookings) {
@@ -1210,18 +1294,18 @@ export async function filterTimeslotsByAvailableResources(
       }
     }
     return results;
-  } catch (err) {
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
 export async function getAllBookingByStudioDate(
-  studioId,
-  dateStr,
-  bookingTypeIds,
+  studioId: string,
+  dateStr: string,
+  bookingTypeIds: string[],
 ) {
   try {
-    const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+    const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
     const employeesOfStudio =
       await studioEmployeeService.getByStudioId(studioId);
     const employeeIds = employeesOfStudio.map((e) => e.relationShip.employeeId);
@@ -1233,7 +1317,7 @@ export async function getAllBookingByStudioDate(
     dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(dateStr);
     dayEnd.setUTCHours(23, 59, 59, 0);
-    let [bookings] = await pool.execute(
+    let [bookings]: any = await pool.execute(
       `
         SELECT *
         FROM booking
@@ -1243,24 +1327,24 @@ export async function getAllBookingByStudioDate(
         AND employeeId IN (${employeeIdsPlaceholders}) AND bookingTypeId IN (${bookingTypeIdsPlaceholders})
       `,
       [dayEnd, dayStart, ...employeeIds, ...bookingTypeIds],
-    );
-    bookings = bookings.map((e) => ({
+    );    
+    const bookingsDTO = bookings.map((e: any) => ({
       ...e,
       bookingTime: new Date(e.bookingTime?.replace(" ", "T") + ".000Z"),
       bookingEndTime: new Date(e.bookingEndTime?.replace(" ", "T") + ".000Z"),
     }));
-    return bookings;
-  } catch (err) {
+    return bookingsDTO;
+  } catch (err: any) {
     throw new Error(err);
   }
 }
 
 export async function getMyBookings(
-  userId,
-  pageSize,
-  pageIndex,
-  sortBy,
-  sortOrder,
+  userId: string,
+  pageSize: number,
+  pageIndex: number,
+  sortBy: string,
+  sortOrder: string,
 ) {
   try {
     // let assignedStudios = await Studio.findAll({});
@@ -1300,17 +1384,17 @@ export async function getMyBookings(
     });
 
     // aggregate
-    bookings = bookings.map((e) => {
+    const bookingsDTO = bookings.map((e) => {
       const bookingType = bookingTypes.find((f) => f.id === e.bookingTypeId);
-      const studio = studios.find((f) => f.id === bookingType.studioId);
+      const studio = studios.find((f) => f.id === bookingType?.studioId);
       return {
         ...e,
-        bookingType: bookingType,
-        studio: studio,
+        bookingType: bookingType ?? null,
+        studio: studio ?? null,
       };
     });
-    return bookings;
-  } catch (err) {
+    return bookingsDTO;
+  } catch (err: any) {
     throw new Error(err);
   }
 }

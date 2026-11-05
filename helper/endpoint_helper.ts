@@ -1,20 +1,20 @@
-export function endpointBoolean(res, result = false) {
+export function endpointBoolean(res: any, result = false) {
   if (result) return endpointSuccess(res);
   return endpointBadRequest(res);
 }
 
-export function endpointSuccess(res, message = "success") {
+export function endpointSuccess(res: any, message = "success") {
   return res.status(200).json({ message: message });
 }
-export function endpointBadRequest(res, message = "bad request") {
+export function endpointBadRequest(res: any, message = "bad request") {
   return res.status(400).json({ message: message });
 }
 
 export function endpointError(
-  res,
-  error = null | Error,
+  res: any,
+  error: Error | null,
   message = "An error has occured",
 ) {
   if (error) return res.status(500).json({ message: error.message });
-  return res.status(500 > json({ message: message }));
+  return res.status(500).json({ message: message });
 }

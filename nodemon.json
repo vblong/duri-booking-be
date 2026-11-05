@@ -1,6 +1,6 @@
 {
   "watch": [".", "modules", "migrations", "helper", "db", "src"],
   "ext": "ts,js,json",
-  "ignore": ["dist"],
+  "ignore": ["dist", "node_modules", ".git", "*.d.ts"],
   "exec": "npm run build && ts-node -r dotenv/config dist/main.js development"
 }

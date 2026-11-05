@@ -32,6 +32,8 @@ import { ServiceCatalogService } from "../../service/service-catalog/service_cat
 import { ServiceGroupService } from "../../service/service-group/service-groups_service.js";
 import { ServiceExtraService } from "../../service/service-extra/service_extra.service.js";
 import { ServiceService } from "../../service/service/service_service.js";
+import { BookingServiceService } from "../../booking/booking-service/booking_service_service.js";
+import { BookingManagementService } from "../../booking/booking_service.js";
 
 type Constructor<T> = new (...args: any[]) => T;
 
@@ -44,7 +46,9 @@ export class DependencyManagerV2 {
 
   private initialRegister() {
     this.register(DiToken.Auth, AuthService);
+    this.register(DiToken.BOOKING, BookingManagementService);
     this.register(DiToken.BOOKING_TYPE, BookingTypeService);
+    this.register(DiToken.BOOKING_SERVICE_SERVICE, BookingServiceService);
     this.register(DiToken.ROLE, RoleService);
     this.register(DiToken.USER_TOKEN, UserTokenService);
     this.register(DiToken.USER_ROLE, UserRoleService);

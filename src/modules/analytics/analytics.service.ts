@@ -1,13 +1,14 @@
-import { col, fn, literal, Op } from "sequelize";
-import { Booking, BookingService } from "../../../db/model_registry.js";
-import { ErrorEnum, newError } from "../errors/error.enum.js";
-import { diManager, diManagerV2 } from "../../../main.js";
-import { DiToken } from "../../../modules/core/service-token.js";
 import PDFDocument from "pdfkit";
-import { t } from "../translation/translate.service.js";
-import { Studio } from "../studio/studio_model.js";
+import { col, fn, literal, Op } from "sequelize";
+import { diManagerV2 } from "../../../main.js";
+import { DiToken } from "../../../modules/core/service-token.js";
 import { BookingType } from "../booking-type/booking-type.model.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
 import { Service } from "../service/service/service_model.js";
+import { Studio } from "../studio/studio_model.js";
+import { t } from "../translation/translate.service.js";
+import { BookingService } from "../booking/booking-service/booking_service_model.js";
+import { Booking } from "../booking/booking_model.js";
 
 export class AnalyticsService {
     async statsOverview(studioId: string, from: Date, to: Date) {
@@ -30,8 +31,13 @@ export class AnalyticsService {
                 bookingTypeId: defaultBookingType.id,
             };
 
-            const kpiQuery = (Booking as any).findAll({
-                where,
+            const kpiQuery = Booking.findAll({
+                where: {
+                    createdAt: {[Op.between]: [from, to],
+                },
+                status: "open",
+                bookingTypeId: defaultBookingType.id,
+                },
                 attributes: [
                     [fn("SUM", col("bookingTotalPrice")), "totalRevenue"],
                     [fn("COUNT", col("id")), "bookingCount"],
@@ -39,7 +45,7 @@ export class AnalyticsService {
                 raw: true,
             });
 
-            const uniqueCustomersQuery = (Booking as any).count({
+            const uniqueCustomersQuery = Booking.count({
                 where: {
                     ...where,
                     customerId: {
@@ -71,10 +77,10 @@ export class AnalyticsService {
             });
 
             // top service
-            const topServiceQuery = (BookingService as any).findAll({
+            const topServiceQuery = BookingService.findAll({
                 include: [
                     {
-                        model: Booking,
+                        model: Booking as any,
                         where,
                         attributes: [],
                     },

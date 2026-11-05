@@ -1,25 +1,27 @@
-import { col, fn, Op, where } from "sequelize";
+import { col, fn, Op } from "sequelize";
+import { Constants } from "../../../../consts.js";
+import { sequelize } from "../../../../db/sequelize.js";
+import { convertTZ } from "../../../../helper/date_helper.js";
+import { normalizePhone } from "../../../../helper/phone_helper.js";
 import { diManager, diManagerV2 } from "../../../../main.js";
 import {
     DiToken,
     SERVICE_TOKEN,
 } from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
-import { Customer } from "../customer/customer.model.js";
-import { CustomerProfile } from "./customer-profile.model.js";
-import { Booking, BookingService } from "../../../../db/model_registry.js";
 import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
-import { convertTZ } from "../../../../helper/date_helper.js";
+import { Service } from "../../service/service/service_model.js";
 import { CustomerTagMap } from "../customer-tag/customer-tag-map.model.js";
-import { sequelize } from "../../../../db/sequelize.js";
 import {
     CustomerSystemTag,
     CustomerTag,
 } from "../customer-tag/customer-tag.model.js";
-import { Constants } from "../../../../consts.js";
-import { normalizePhone } from "../../../../helper/phone_helper.js";
-import { Service } from "../../service/service/service_model.js";
+import { Customer } from "../customer/customer.model.js";
+import { CustomerProfile } from "./customer-profile.model.js";
+import { BookingService } from "../../booking/booking-service/booking_service_model.js";
+import { Booking } from "../../booking/booking_model.js";
+import { BookingManagementService } from "../../booking/booking_service.js";
 
 export class CustomerProfileService {
     registerEventListeners() {
@@ -82,7 +84,7 @@ export class CustomerProfileService {
 
     async updateProfileWithBooking(bookingId: string) {
         try {
-            const bookingService = diManager.get(SERVICE_TOKEN.BOOKING);
+            const bookingService: BookingManagementService = diManagerV2.get(DiToken.BOOKING);
             const booking = await bookingService.getById(bookingId);
             if (!booking) throw newError(ErrorEnum.NotFound);
 
@@ -94,7 +96,7 @@ export class CustomerProfileService {
 
             if (!profile) throw newError(ErrorEnum.NotFound);
             // Calculate employee id
-            const favEmployeeId = await (Booking as any)?.findAll({
+            const favEmployeeId = await Booking.findAll({
                 where: {
                     customerId: booking.customerId,
                     dynamicEmployee: false,
@@ -108,11 +110,11 @@ export class CustomerProfileService {
                 limit: 1,
                 raw: true,
             });
-            if (favEmployeeId.length)
+            if (favEmployeeId?.[0]?.employeeId)
                 profile.favEmployeeId = favEmployeeId[0]?.employeeId;
 
             // Calculate favorite serviceId
-            const allBookings = await (Booking as any).findAll({
+            const allBookings = await Booking.findAll({
                 where: {
                     customerId: booking.customerId,
                 },
@@ -121,7 +123,7 @@ export class CustomerProfileService {
             });
 
             // serviceId in booking-service table can be an entry in table service or serviceExtra
-            let allServices = await (BookingService as any).findAll({
+            let allServices = await BookingService.findAll({
                 where: {
                     bookingId: { [Op.in]: allBookings.map((b: any) => b.id) },
                 },
@@ -147,7 +149,7 @@ export class CustomerProfileService {
             const serviceCounts: { [key: string]: number } = {};
             for (const s of allServices) {
                 serviceCounts[s.serviceId] = (serviceCounts[s.serviceId] ?? 0) + 1;
-                const currentServiceCounts = serviceCounts[s.serviceid] ?? 1;
+                const currentServiceCounts = serviceCounts[s.serviceId] ?? 1;
 
                 if (currentServiceCounts >= maxBookedServiceId) {
                     maxBookedServiceId = serviceCounts[s.serviceId] ?? 0;
@@ -180,7 +182,7 @@ export class CustomerProfileService {
 
     async updateProfileCancelCount(bookingId: string, bookingEventObj: any) {
         try {
-            const bookingService = diManager.get(SERVICE_TOKEN.BOOKING);
+            const bookingService: BookingManagementService = diManagerV2.get(DiToken.BOOKING);
             const booking = await bookingService.getById(bookingId);
             if (!booking) throw newError(ErrorEnum.NotFound);
 

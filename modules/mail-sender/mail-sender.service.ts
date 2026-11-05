@@ -5,7 +5,6 @@ import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
 import { Constants } from "../../consts.js";
-import { Booking } from "../../db/model_registry.js";
 import {
   formatMinutes,
   timeString2TimezoneDate,
@@ -29,6 +28,7 @@ import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import { NotificationPreferencesService } from "../../src/modules/notification-preferences/notification-preferences.service.js";
 import { StudioSettingsService } from "../../src/modules/studio-settings/studio-settings.service.js";
 import { StudioSetting } from "../../src/modules/studio-settings/studio-settings.model.js";
+import { Booking } from "../../src/modules/booking/booking_model.js";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -395,7 +395,7 @@ export class MailSenderService {
     // Create .ics file
     let attachments = [];
     // Retrieve the sequelized booking
-    const sqlBooking = await (Booking as any)?.findByPk(booking.id, {
+    const sqlBooking = await Booking.findByPk(booking.id, {
       raw: true,
     });
 

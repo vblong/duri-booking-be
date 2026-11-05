@@ -8,6 +8,7 @@ export const sequelize = new Sequelize(
   process.env.DB_PASSWORD,
   {
     host: "localhost",
+    port: Number(process.env.DB_PORT) || 3306,
     dialect: "mysql",
   },
 );

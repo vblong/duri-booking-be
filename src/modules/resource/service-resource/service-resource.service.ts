@@ -1,8 +1,9 @@
 import { Op } from "sequelize";
-import { diManager } from "../../../../main.js";
-import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
+import { diManagerV2 } from "../../../../main.js";
+import { DiToken } from "../../../../modules/core/service-token.js";
 import { Resource } from "../resource.model.js";
 import { ServiceResource } from "./service-resource.model.js";
+import { BookingServiceService } from "../../booking/booking-service/booking_service_service.js";
 
 export class ServiceResourceService {
     async getRequiredResourcesByServiceId(
@@ -73,8 +74,8 @@ export class ServiceResourceService {
 
     async getUsedResourcesByBooking(bookingId: string) {
         try {
-            const bookingServiceService = diManager.get(
-                SERVICE_TOKEN.BOOKING_SERVICE_SERVICE,
+            const bookingServiceService: BookingServiceService = diManagerV2.get(
+                DiToken.BOOKING_SERVICE_SERVICE,
             );
             const bookingServices = await bookingServiceService.getByBookingId(
                 bookingId,
