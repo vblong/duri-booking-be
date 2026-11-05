@@ -119,10 +119,12 @@ export function defineBooking(sequelize: Sequelize) {
       bookingDurationInMinutes: DataTypes.INTEGER,
       bookingTotalPrice: DataTypes.INTEGER,
       paymentType: DataTypes.STRING,
-      paymentStatus: DataTypes.ENUM("open", "pending", "error", "complete"),
+      paymentStatus: {
+        type: DataTypes.ENUM(...Object.values(BookingPaymentStatus)),
+      },
       status: {
-        type: DataTypes.ENUM("open", "cancel"),
-        defaultValue: "open",
+        type: DataTypes.ENUM(...Object.values(BookingStatus)),
+        defaultValue: BookingStatus.OPEN,
       },
       createdAt: DataTypes.DATE,
       updatedAt: DataTypes.DATE,
@@ -150,13 +152,7 @@ export function defineBooking(sequelize: Sequelize) {
         defaultValue: "de",
       },
       cancellationReason: {
-        type: DataTypes.ENUM(
-          "price",
-          "schedule_conflict",
-          "found_alternative",
-          "no_longer_needed",
-          "other",
-        ),
+        type: DataTypes.ENUM(...Object.values(BookingCancellationReason)),
         allowNull: true,
       },
       cancellationNote: {

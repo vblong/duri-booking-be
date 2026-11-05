@@ -41,6 +41,11 @@ import { ServiceExtraService } from "../service/service-extra/service_extra.serv
 import { ServiceService } from "../service/service/service_service.js";
 import { StudioEmployeeWorkingTimeService } from "../studio-employee-working-time/studio-employee-working-time.service.js";
 import { StudioEmployeeService } from "../studio/studio-employee/studio-employee.service.js";
+import { BookingTypeService } from "../booking-type/booking-type.service.js";
+import { ServiceResourceService } from "../resource/service-resource/service-resource.service.js";
+import { StudioService } from "../studio/studio_service.js";
+import { CustomerProfileService } from "../customers/customer-profile/customer-profile.service.js";
+import { CustomerService } from "../customers/customer/customer.service.js";
 
 export class BookingManagementService {
   async getById(id: string) {
@@ -64,7 +69,9 @@ export class BookingManagementService {
       const cus = await Customer.findByPk(customerId, { raw: true });
       if (!cus) throw newError(ErrorEnum.NotFound);
 
-      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(
+        DiToken.STUDIO_EMPLOYEE,
+      );
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
         cus.storeId,
@@ -86,7 +93,7 @@ export class BookingManagementService {
       let rowsDTO: any = rows;
       // deep
       if (deep) {
-        const bookingServiceService = diManagerV2.get(
+        const bookingServiceService: BookingServiceService = diManagerV2.get(
           DiToken.BOOKING_SERVICE_SERVICE,
         );
         // get services
@@ -95,7 +102,9 @@ export class BookingManagementService {
         );
 
         // get employees
-        const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+        const studioEmployeeService: StudioEmployeeService = diManagerV2.get(
+          DiToken.STUDIO_EMPLOYEE,
+        );
         const employees = (
           await Promise.all(
             rows.map((b) =>
@@ -128,7 +137,7 @@ export class BookingManagementService {
             serviceCatalogs: scArr,
             employee: users.find((u) => u.id === r.employeeId),
           };
-        });      
+        });
       }
       return {
         data: rowsDTO,
@@ -155,24 +164,24 @@ export class BookingManagementService {
       if (!canManage) throw new Error("Can't manage booking");
 
       const booking = await Booking.findByPk(bookingId);
-      if (!booking) throw new Error("Booking not found");
+      if (!booking) throw newError(ErrorEnum.NotFound);
 
-      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+      const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studio = await bookingTypeService.getStudioByBookingType(
         booking.bookingTypeId,
       );
 
-      if (!studio) throw new Error("Studio not found");
+      if (!studio) throw newError(ErrorEnum.NotFound);
 
-      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const newEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(studio.id, employeeId);
-      if (!newEmployeeRelationship) throw new Error("Employee not found");
+      if (!newEmployeeRelationship) throw newError(ErrorEnum.NotFound);
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const oldEmployee = await userService.getUserById(booking.employeeId);
       const employee = await userService.getUserById(employeeId);
-      if (!employee) throw new Error("Employee not existed");
+      if (!employee) throw newError(ErrorEnum.NotFound);
 
       const oldEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(
@@ -213,14 +222,16 @@ export class BookingManagementService {
 
   async canManageBooking(bookingId: string, actorId: string) {
     try {
-      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
-      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+      const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const booking = await Booking.findByPk(bookingId);
-      if (!booking) throw new Error("Booking not found");
+      if (!booking) throw newError(ErrorEnum.NotFound);
 
       const bookingType = await bookingTypeService.getById(
         booking.bookingTypeId,
       );
+      if(!bookingType) throw newError(ErrorEnum.NotFound);
+
       const canManage = await studioEmployeeService.canManageStudio(
         actorId,
         bookingType.studioId,
@@ -264,9 +275,9 @@ export async function create(input: {
       createdBy,
       language,
     } = input;
-    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const bookingType = await bookingTypeService.getById(bookingTypeId);
-    if (!bookingType) throw new Error("Can't find booking type");
+    if (!bookingType) throw newError(ErrorEnum.NotFound);
 
     const flexibleTime = bookingType?.flexibleTime;
     const internal = bookingType?.internal;
@@ -287,11 +298,11 @@ export async function create(input: {
 
     // Validate employee
     const employee = await getUserById(employeeId);
-    if (!employee) throw new Error("Can't find employee");
+    if (!employee) throw newError(ErrorEnum.NotFound);
 
     // Get totalPrice & totalDuration
-    const sService = diManagerV2.get(DiToken.SERVICE);
-    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+    const seService: ServiceExtraService = diManagerV2.get(DiToken.SERVICE_EXTRA);
     const serviceData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
@@ -312,11 +323,12 @@ export async function create(input: {
 
     // Get startTime and endTime
     const startTime = germanString2Date(bookingTime);
-    let endTime = germanString2Date(bookingTime);
+    let endTime = null;
     if (bookingEndTime) {
       endTime = germanString2Date(bookingEndTime); // set endtime as manual provided time
     } else {
       // set endTime based on services duration
+      endTime = germanString2Date(bookingTime);
       endTime.setMinutes(startTime.getMinutes() + totalDuration);
     }
 
@@ -347,14 +359,15 @@ export async function create(input: {
     // Get studio
     const studio =
       await bookingTypeService.getStudioByBookingType(bookingTypeId);
+    if (!studio) throw newError(ErrorEnum.NotFound);
 
-    const studioService = diManagerV2.get(DiToken.STUDIO);
+    const studioService: StudioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studio.id);
     if (!validStudio) throw new Error("Studio error: Invalid subscription");
 
     // Create/fetch customer
-    const customerService = diManagerV2.get(DiToken.CUSTOMER);
-    const customerProfileService = diManagerV2.get(DiToken.CUSTOMER_PROFILE);
+    const customerService: CustomerService = diManagerV2.get(DiToken.CUSTOMER);
+    const customerProfileService: CustomerProfileService = diManagerV2.get(DiToken.CUSTOMER_PROFILE);
     let cus;
     if (!customerId) {
       // if phone is provided
@@ -396,8 +409,10 @@ export async function create(input: {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: date2DBString(startTime) as any,
-      bookingEndTime: date2DBString(endTime) as any,
+      bookingTime: date2DBString(startTime) as any,   // original
+      bookingEndTime: date2DBString(endTime) as any,  // original
+      // bookingTime: startTime,
+      // bookingEndTime: endTime,
       bookingDurationInMinutes: finalTotalDuration,
       bookingTotalPrice: totalPrice,
       paymentType: "Vor Ort",
@@ -510,7 +525,7 @@ export async function createBooking(input: {
 
     const studioId = bookingType.studioId;
     let studio = await Studio.findByPk(studioId, { raw: true });
-    if (!studio) throw new Error("Studio not found");
+    if (!studio) throw newError(ErrorEnum.NotFound);
 
     const studioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studioId);
@@ -548,7 +563,7 @@ export async function createBooking(input: {
 
     serviceIds = [...new Set(serviceIds)];
     const employee = await getUserById(employeeId);
-    if (!employee) throw new Error("Employee not found");
+    if (!employee) throw newError(ErrorEnum.NotFound);
     const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
     const seService: ServiceExtraService = diManagerV2.get(
       DiToken.SERVICE_EXTRA,
@@ -567,13 +582,14 @@ export async function createBooking(input: {
       servicesData.totalDuration + serviceExtrasData.totalDuration;
     const startTime = DBString2Date(bookingTime);
     const endTime = DBString2Date(bookingTime);
-    endTime.setMinutes(endTime.getMinutes() + totalDuration);
+    endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
     if (startTime < storeOpeningTime || endTime > storeClosingTime)
       throw new Error("Outside business hours");
 
     // Set start time to opening time
-    const now = convertTZ(new Date(), "Europe/Berlin");
-    if (startTime < now) throw new Error("Time is in the past");
+    const now = new Date();
+    const nowBerlin = convertTZ(now, "Europe/Berlin");
+    if (startTime < nowBerlin) throw new Error("Time is in the past");
 
     const bookingTimeConflicted = await isBookingTimeConflict(
       bookingTime,
@@ -584,8 +600,8 @@ export async function createBooking(input: {
     if (bookingTimeConflicted) throw new Error("Booking time conflicted");
 
     // Get all required resources from the provided serviceIds
-    const serviceResourceService = diManagerV2.get(
-      SERVICE_TOKEN.SERVICE_RESOURCE,
+    const serviceResourceService: ServiceResourceService = diManagerV2.get(
+      DiToken.SERVICE_RESOURCE,
     );
     const requiredResources =
       await serviceResourceService.getRequiredResourceByServiceIds(serviceIds);
@@ -607,9 +623,9 @@ export async function createBooking(input: {
     }
 
     // Create/fetch customer
-    const customerService = diManagerV2.get(SERVICE_TOKEN.CUSTOMER);
+    const customerService = diManagerV2.get(DiToken.CUSTOMER);
     const customerProfileService = diManagerV2.get(
-      SERVICE_TOKEN.CUSTOMER_PROFILE,
+      DiToken.CUSTOMER_PROFILE,
     );
     let cus;
     if (!customerId) {
@@ -658,8 +674,10 @@ export async function createBooking(input: {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: startTime,
-      bookingEndTime: endTime,
+      bookingTime: startTime,   // original
+      bookingEndTime: endTime,  // original
+      // bookingTime: date2DBString(startTime) as any,
+      // bookingEndTime: date2DBString(endTime) as any,
       bookingDurationInMinutes: totalDuration,
       bookingTotalPrice: totalPrice,
       paymentType: "Vor Ort",
@@ -744,9 +762,10 @@ export async function isBookingTimeConflict(
     bookingEndTimeDate.setUTCMinutes(
       bookingEndTimeDate.getUTCMinutes() + totalDurationInMinutes,
     );
-    const bookingDate = bookingTime.split(" ")[0];
-    const dayStart = new Date(`${bookingDate} 00:00`);
-    const dayEnd = new Date(`${bookingDate} 23:59:59`);
+    const dayStart = new Date(bookingTime);
+    dayStart.setUTCHours(0, 0, 0, 0);
+    const dayEnd = new Date(bookingTime);
+    dayEnd.setUTCHours(23, 59, 59, 0);
 
     // Application booking types
     const bookingTypes = (
@@ -767,7 +786,7 @@ export async function isBookingTimeConflict(
       },
       raw: true,
     });
-    const conflicted = await isConflicting(
+    const conflicted = isConflicting(
       bookingTimeDate,
       totalDurationInMinutes,
       existingBookings,
@@ -822,29 +841,30 @@ export async function cancelBooking(
     let booking = await Booking.findByPk(id);
     if (!booking) throw newError(ErrorEnum.NotFound);
 
-    if (booking.status === "cancel") throw new Error("Already cancelled");
+    if (booking.status === "cancel") throw newError(ErrorEnum.BadRequest);
 
     const bookingType = await BookingType.findByPk(booking.bookingTypeId, {
       raw: true,
     });
-    if (!bookingType) throw new Error("Can't find booking type");
+    if (!bookingType) throw newError(ErrorEnum.NotFound);
 
-    const employee = await (User as any).findByPk(booking.employeeId, {
-      raw: true,
-    });
-    if (!employee) throw new Error("Can't find employee");
+    const employee = await (User as any).findByPk(booking.employeeId);
+    if (!employee) throw newError(ErrorEnum.NotFound);
 
-    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingTypeService: BookingTypeService = diManagerV2.get(
+      DiToken.BOOKING_TYPE,
+    );
     const studio = await bookingTypeService.getStudioByBookingType(
       booking.bookingTypeId,
     );
+    if (!studio) throw newError(ErrorEnum.NotFound);
 
     booking.status = BookingStatus.CANCEL;
     await booking.save();
 
     const bookingDTO: any = {
       ...booking.get({ plain: true }),
-      employee,
+      employee: employee.get({ plain: true }),
       studio: studio.get({ plain: true }),
     };
 
@@ -959,6 +979,7 @@ export async function getAvailableTimeslots(
 
     // Get studio
     const studio = await Studio.findByPk(studioId, { raw: true });
+    if(!studio) throw newError(ErrorEnum.NotFound);
 
     // Application booking types
     const bookingTypes = (
@@ -1189,7 +1210,14 @@ export async function getAvailableTimeslots(
   }
 }
 
-function fixAvailableSlotTime(foundSlots: string[], timezone: string, localTime: Date) {
+// Here foundSlots are string like 2024-06-05T10:00:00Z, which is 10:00 UTC,
+// But we mean 10:00 localtime, for example 10:00 Berlin time, which is 09:00 UTC
+// So we need to remove the "Z" at the end of the string to interpret it as local time
+function fixAvailableSlotTime(
+  foundSlots: string[],
+  timezone: string,
+  localTime: Date,
+) {
   const nowInSalonTimezone = Temporal.Instant.from(localTime.toISOString())
     .toZonedDateTimeISO(timezone)
     .toPlainDateTime();
@@ -1219,8 +1247,8 @@ export async function filterTimeslotsByAvailableResources(
   try {
     const results = new Set();
     // Validate and filter out found slots over available equipments
-    const serviceResourceService = diManagerV2.get(
-      SERVICE_TOKEN.SERVICE_RESOURCE,
+    const serviceResourceService: ServiceResourceService = diManagerV2.get(
+      DiToken.SERVICE_RESOURCE,
     );
     if (!allBookings || allBookings?.length === 0) {
       allBookings = await getAllBookingByStudioDate(
@@ -1305,7 +1333,9 @@ export async function getAllBookingByStudioDate(
   bookingTypeIds: string[],
 ) {
   try {
-    const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+    const studioEmployeeService: StudioEmployeeService = diManagerV2.get(
+      DiToken.STUDIO_EMPLOYEE,
+    );
     const employeesOfStudio =
       await studioEmployeeService.getByStudioId(studioId);
     const employeeIds = employeesOfStudio.map((e) => e.relationShip.employeeId);
@@ -1327,7 +1357,7 @@ export async function getAllBookingByStudioDate(
         AND employeeId IN (${employeeIdsPlaceholders}) AND bookingTypeId IN (${bookingTypeIdsPlaceholders})
       `,
       [dayEnd, dayStart, ...employeeIds, ...bookingTypeIds],
-    );    
+    );
     const bookingsDTO = bookings.map((e: any) => ({
       ...e,
       bookingTime: new Date(e.bookingTime?.replace(" ", "T") + ".000Z"),

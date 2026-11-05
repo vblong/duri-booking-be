@@ -1,6 +1,7 @@
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { StudioService } from "../studio/studio_service.js";
 import { BookingType } from "./booking-type.model.js";
 
 export class BookingTypeService {
@@ -30,7 +31,7 @@ export class BookingTypeService {
     try {
       const bookingType = await this.getById(id);
       if (!bookingType) throw newError(ErrorEnum.NotFound);
-      const studioService = diManagerV2.get(DiToken.STUDIO);
+      const studioService: StudioService = diManagerV2.get(DiToken.STUDIO);
       const studio = await studioService.getById(bookingType.studioId);
       return studio;
     } catch (err: any) {

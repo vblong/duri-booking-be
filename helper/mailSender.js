@@ -1,12 +1,11 @@
-import dayjs from "dayjs";
 import { createEvent as icsCreateEvent } from "ics";
+import { DateTime } from "luxon";
 import nodemailer from "nodemailer";
 import { Constants } from "../consts.js";
 import { pool } from "../db/db.js";
-import { diManager, diManagerV2 } from "../main.js";
-import { DiToken, SERVICE_TOKEN } from "../modules/core/service-token.js";
-import { convertTZ, formatMinutes } from "./date_helper.js";
-import { DateTime } from "luxon";
+import { diManagerV2 } from "../main.js";
+import { DiToken } from "../modules/core/service-token.js";
+import { formatMinutes } from "./date_helper.js";
 
 export const DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
 

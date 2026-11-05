@@ -41,6 +41,12 @@ import {
   getMyBookings,
 } from "./booking_service.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { StudioService } from "../studio/studio_service.js";
+import { ServiceResourceService } from "../resource/service-resource/service-resource.service.js";
+import { BookingTypeService } from "../booking-type/booking-type.service.js";
+import { ServiceService } from "../service/service/service_service.js";
+import { ServiceExtraService } from "../service/service-extra/service_extra.service.js";
+import { EventBusService } from "../events/event-bus.service.js";
 
 export const router = express.Router();
 
@@ -62,7 +68,6 @@ router.get("/booking/my", authenticateToken, async (req: any, res) => {
   }
 });
 
-
 // PUBLIC Endpoint
 // Todo make bookingTime epoch instead of string
 router.post("/booking-edit/:id", async (req: any, res) => {
@@ -73,10 +78,11 @@ router.post("/booking-edit/:id", async (req: any, res) => {
       SELECT * FROM booking WHERE id = ?`,
       [id],
     );
-    if (bookings?.length === 0)   return endpointError(res, newError(ErrorEnum.NotFound));
+    if (bookings?.length === 0)
+      return endpointError(res, newError(ErrorEnum.NotFound));
     const { bookingTime, employeeId } = req.body;
     if (!bookingTime) {
-            return endpointBadRequest(res, "bookingTime required");
+      return endpointBadRequest(res, "bookingTime required");
     }
 
     const startTime = new Date(`${bookingTime}Z`);
@@ -89,10 +95,11 @@ router.post("/booking-edit/:id", async (req: any, res) => {
     if (!bookingEmployeeId)
       return endpointBadRequest(res, "Can't find team member");
 
-    const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
     const studio = await bookingTypeService.getStudioByBookingType(
       bookings[0].bookingTypeId,
     );
+    if(!studio) return endpointError(res, newError(ErrorEnum.NotFound));
 
     // Validate booking time input format
     const parts = bookingTime.split(" ");
@@ -173,8 +180,8 @@ router.post("/booking-edit/:id", async (req: any, res) => {
       raw: true,
     });
 
-    const sService = diManagerV2.get(DiToken.SERVICE);
-    const seService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
+    const seService: ServiceExtraService = diManagerV2.get(DiToken.SERVICE_EXTRA);
     const serviceIds = bookingService.map((e) => e.serviceId);
     const servicesData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
@@ -188,9 +195,10 @@ router.post("/booking-edit/:id", async (req: any, res) => {
     const totalPrice = servicesData.totalPrice + serviceExtrasData.totalPrice;
     const totalDuration =
       servicesData.totalDuration + serviceExtrasData.totalDuration;
-    const [employees]: any = await pool.execute(`SELECT * FROM user WHERE id = ?`, [
-      employeeId,
-    ]);
+    const [employees]: any = await pool.execute(
+      `SELECT * FROM user WHERE id = ?`,
+      [employeeId],
+    );
     const booking = {
       ...bookings[0],
       totalPrice,
@@ -233,7 +241,7 @@ router.post("/booking-edit/:id", async (req: any, res) => {
     // );
 
     // Send emails
-    const eventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
+    const eventBusService: EventBusService = diManagerV2.get(SERVICE_TOKEN.EVENT_BUS);
     eventBusService.emit(EventTypes.Booking.Rescheduled, {
       booking,
       oldTimeStr: booking.bookingTime,
@@ -241,13 +249,12 @@ router.post("/booking-edit/:id", async (req: any, res) => {
       oldEmployeeId: bookingEmployeeId,
       newEmployeeId: employeeId,
     });
-    res.status(200).json({ message: "success", booking: id });
+    return res.status(200).json({ message: "success", booking: id });
   } catch (err: any) {
     console.log("Edit booking failed", err);
     return endpointError(res, err);
   }
 });
-
 
 // PUBLIC Endpoint
 router.post("/available-timeslots", async (req: any, res) => {
@@ -262,30 +269,40 @@ router.post("/available-timeslots", async (req: any, res) => {
       isStringError(studioId, "studioId");
     if (error) return endpointError(res, error);
 
-    const studioService = diManagerV2.get(DiToken.STUDIO);
+    const studioService: StudioService = diManagerV2.get(DiToken.STUDIO);
     const validStudio = await studioService.studioValid(studioId);
     if (!validStudio) return res.json([]);
 
     // Validate services & serviceExtras:
     // - not internal
     // - must be existed
-    const serviceObjs = await Service.findAll({
+    const services = await Service.findAll({
       where: { id: { [Op.in]: serviceIds } },
+      raw: true,
     });
-    const serviceExtraObjs = await ServiceExtra.findAll({
+    const serviceExtras = await ServiceExtra.findAll({
       where: { id: { [Op.in]: serviceIds } },
+      raw: true,
     });
-    const services = serviceObjs.map((e) => e.get({ plain: true }));
-    const serviceExtras = serviceExtraObjs.map((e) => e.get({ plain: true }));
     if (services.length + serviceExtras.length === 0) {
       return res.status(400).json({ error: "No valid services/extras found" });
     }
 
+    // Get all required resources from the provided serviceIds
+    const serviceResourceService = diManagerV2.get(DiToken.SERVICE_RESOURCE);
+    const requiredResources: ServiceResourceService =
+      await serviceResourceService.getRequiredResourceByServiceIds(serviceIds);
+
+    const studio = await Studio.findByPk(studioId);
+    if (!studio) return endpointError(res, newError(ErrorEnum.NotFound));
+    /** END INPUT VALIDATION */
+
     // Validate if they are assigned to the employee
-    const serviceEmployeeService = diManagerV2.get(DiToken.SERVICE_EMPLOYEE);
-    const serviceExtraEmployeeService = diManagerV2.get(
-      DiToken.SERVICE_EXTRA_EMPLOYEE,
+    const serviceEmployeeService: ServiceEmployeeService = diManagerV2.get(
+      DiToken.SERVICE_EMPLOYEE,
     );
+    const serviceExtraEmployeeService: ServiceExtraEmployeeService =
+      diManagerV2.get(DiToken.SERVICE_EXTRA_EMPLOYEE);
     const results = [];
     for (const employeeId of employeeIds) {
       const se = await serviceEmployeeService.getByServicesEmployees(
@@ -309,18 +326,6 @@ router.post("/available-timeslots", async (req: any, res) => {
       const seeMap: any = {};
       for (const e of se) seMap[e.serviceId] = e;
       for (const e of see) seeMap[e.serviceExtraId] = e;
-      const studio = await Studio.findByPk(studioId);
-      if (!studio) return endpointError(res, new Error("Studio not found"));
-      /** END INPUT VALIDATION */
-
-      // Get all required resources from the provided serviceIds
-      const serviceResourceService = diManagerV2.get(
-        SERVICE_TOKEN.SERVICE_RESOURCE,
-      );
-      const requiredResources =
-        await serviceResourceService.getRequiredResourceByServiceIds(
-          serviceIds,
-        );
 
       const totalDuration =
         services.reduce(
@@ -434,10 +439,10 @@ router.post("/getBookingById", async (req: any, res: any) => {
       }
     }
 
-    let studio: any;
+    let studio: Studio | null = null;
     if (bookings.length) {
       const userService = diManager.get(SERVICE_TOKEN.USER);
-      const bookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+      const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
       const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
 
       const booking = bookings[0];
@@ -445,6 +450,7 @@ router.post("/getBookingById", async (req: any, res: any) => {
       studio = await bookingTypeService.getStudioByBookingType(
         booking?.bookingTypeId,
       );
+      if(!studio) return endpointError(res, newError(ErrorEnum.NotFound));
       studioEmployee = await studioEmployeeService.getByStudioEmployee(
         studio.id,
         employee.id,
@@ -587,7 +593,9 @@ router.get(
       const actor = req.user;
       const { id } = req.params;
       const { pageIndex, pageSize, deep, status } = req.query;
-      const bookingService: BookingManagementService = diManagerV2.get(DiToken.BOOKING);
+      const bookingService: BookingManagementService = diManagerV2.get(
+        DiToken.BOOKING,
+      );
       const bookings = await bookingService.getByCustomerId(
         actor.id,
         id,
@@ -603,6 +611,7 @@ router.get(
   },
 );
 
+// TODO Deprecated Frontend does not use
 router.post(
   "/getBookingByDate",
   authenticateToken,
@@ -744,42 +753,46 @@ router.post(
           raw: true,
         });
       bookings = bookings.map((booking: any) => {
-        const serviceIdsOfBooking = new Set(mapBookingServices
-          .filter((mbs) => mbs.bookingId === booking.id)
-          .map((siob) => siob.serviceId));
+        const serviceIdsOfBooking = new Set(
+          mapBookingServices
+            .filter((mbs) => mbs.bookingId === booking.id)
+            .map((siob) => siob.serviceId),
+        );
         const servicesOfBooking = allServices.filter((service) =>
           serviceIdsOfBooking.has(service.id),
         );
-        const serviceGroupIdsOfBooking = new Set(servicesOfBooking.map(
-          (sob) => sob.serviceGroupId,
-        ));
+        const serviceGroupIdsOfBooking = new Set(
+          servicesOfBooking.map((sob) => sob.serviceGroupId),
+        );
         const serviceGroupsOfBooking = allServiceGroups.filter((sg) =>
           serviceGroupIdsOfBooking.has(sg.id),
         );
-        const serviceCatalogIdsOfBooking = new Set(serviceGroupsOfBooking.map(
-          (sg) => sg.serviceCatalogId,
-        ));
+        const serviceCatalogIdsOfBooking = new Set(
+          serviceGroupsOfBooking.map((sg) => sg.serviceCatalogId),
+        );
         let serviceCatalogsOfBooking = allServiceCatalogs.filter((sc) =>
           serviceCatalogIdsOfBooking.has(sc.id),
         );
         // reconstructing
-        const serviceCatalogsOfBookingDTO = serviceCatalogsOfBooking.map((sc) => {
-          const filteredServiceGroups = serviceGroupsOfBooking
-            .filter((sg) => sg.serviceCatalogId === sc.id)
-            .map((sg) => {
-              const filteredServices = servicesOfBooking.filter(
-                (s) => s.serviceGroupId === sg.id,
-              );
-              return {
-                ...sg,
-                services: filteredServices,
-              };
-            });
-          return {
-            ...sc,
-            serviceGroups: filteredServiceGroups,
-          };
-        });
+        const serviceCatalogsOfBookingDTO = serviceCatalogsOfBooking.map(
+          (sc) => {
+            const filteredServiceGroups = serviceGroupsOfBooking
+              .filter((sg) => sg.serviceCatalogId === sc.id)
+              .map((sg) => {
+                const filteredServices = servicesOfBooking.filter(
+                  (s) => s.serviceGroupId === sg.id,
+                );
+                return {
+                  ...sg,
+                  services: filteredServices,
+                };
+              });
+            return {
+              ...sc,
+              serviceGroups: filteredServiceGroups,
+            };
+          },
+        );
 
         const mapBookingEmployee = employees
           .filter((employee: any) => employee.id === booking.employeeId)
@@ -831,9 +844,8 @@ router.post(
       const { bookingId, employeeId } = req.params;
       const { sendNotification } = req.body;
       const actor = req.user;
-      const bookingManagementService: BookingManagementService = await diManagerV2.get(
-        DiToken.BOOKING,
-      );
+      const bookingManagementService: BookingManagementService =
+        await diManagerV2.get(DiToken.BOOKING);
       const result = await bookingManagementService.changeEmployee(
         bookingId,
         employeeId,

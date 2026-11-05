@@ -40,23 +40,23 @@ export class MailSenderService {
       SERVICE_TOKEN.EVENT_BUS,
     );
     eventBusService.on(EventTypes.Booking.Created, (data) => {
-      this.sendBookingConfirmationEmail(data);
-      this.sendBookingConfirmationEmailEmployee(data);
+      void this.sendBookingConfirmationEmail(data);
+      void this.sendBookingConfirmationEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
-      this.sendBookingCancellationEmail(data);
-      this.sendBookingCancellationEmailEmployee(data);
+      void this.sendBookingCancellationEmail(data);
+      void this.sendBookingCancellationEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
-      this.sendBookingRescheduleEmail(data);
-      this.sendBookingRescheduleEmailEmployee(data);
+      void this.sendBookingRescheduleEmail(data);
+      void this.sendBookingRescheduleEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) => {
-      this.sendBookingEmployeeChangedEmail(data);
-      this.sendBookingEmployeeChangedEmail(data, true);
+      void this.sendBookingEmployeeChangedEmail(data);
+      void this.sendBookingEmployeeChangedEmail(data, true);
     });
   }
 

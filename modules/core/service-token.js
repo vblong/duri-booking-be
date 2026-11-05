@@ -39,6 +39,7 @@ export const SERVICE_TOKEN = {
 
 export const DiToken = { ...SERVICE_TOKEN };
 
+// TODO Deprecated: no more usage (only diManager v1 which is also deprecated)
 export const SERVICE_MODEL_TOKEN = {
   USER: "User",
   BOOKING_TYPE: "BookingType",
