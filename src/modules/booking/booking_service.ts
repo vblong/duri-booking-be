@@ -69,14 +69,6 @@ export class BookingManagementService {
       const cus = await Customer.findByPk(customerId, { raw: true });
       if (!cus) throw newError(ErrorEnum.NotFound);
 
-      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(
-        DiToken.STUDIO_EMPLOYEE,
-      );
-      const canManage = await studioEmployeeService.canManageStudio(
-        actorId,
-        cus.storeId,
-      );
-      if (!canManage) throw newError(ErrorEnum.Prohibited);
       let { count, rows } = await Booking.findAndCountAll({
         where: {
           customerId,
@@ -160,9 +152,6 @@ export class BookingManagementService {
     sendNotification: boolean,
   ) {
     try {
-      const canManage = await this.canManageBooking(bookingId, actor.id);
-      if (!canManage) throw new Error("Can't manage booking");
-
       const booking = await Booking.findByPk(bookingId);
       if (!booking) throw newError(ErrorEnum.NotFound);
 
@@ -220,27 +209,27 @@ export class BookingManagementService {
     }
   }
 
-  async canManageBooking(bookingId: string, actorId: string) {
-    try {
-      const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
-      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
-      const booking = await Booking.findByPk(bookingId);
-      if (!booking) throw newError(ErrorEnum.NotFound);
+  // async canManageBooking(bookingId: string, actorId: string) {
+  //   try {
+  //     const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+  //     const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+  //     const booking = await Booking.findByPk(bookingId);
+  //     if (!booking) throw newError(ErrorEnum.NotFound);
 
-      const bookingType = await bookingTypeService.getById(
-        booking.bookingTypeId,
-      );
-      if(!bookingType) throw newError(ErrorEnum.NotFound);
+  //     const bookingType = await bookingTypeService.getById(
+  //       booking.bookingTypeId,
+  //     );
+  //     if(!bookingType) throw newError(ErrorEnum.NotFound);
 
-      const canManage = await studioEmployeeService.canManageStudio(
-        actorId,
-        bookingType.studioId,
-      );
-      return canManage;
-    } catch (err: any) {
-      throw new Error(err);
-    }
-  }
+  //     const canManage = await studioEmployeeService.canManageStudio(
+  //       actorId,
+  //       bookingType.studioId,
+  //     );
+  //     return canManage;
+  //   } catch (err: any) {
+  //     throw new Error(err);
+  //   }
+  // }
 }
 
 // ADMIN

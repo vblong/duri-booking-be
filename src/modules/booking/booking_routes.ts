@@ -47,6 +47,8 @@ import { BookingTypeService } from "../booking-type/booking-type.service.js";
 import { ServiceService } from "../service/service/service_service.js";
 import { ServiceExtraService } from "../service/service-extra/service_extra.service.js";
 import { EventBusService } from "../events/event-bus.service.js";
+import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioPermission } from "../studio-role/studio-permission.js";
 
 export const router = express.Router();
 
@@ -569,10 +571,12 @@ router.delete("/booking-cancle/:id", async (req, res) => {
   }
 });
 
+// Create booking
 router.post(
-  "/make-booking-admin",
+  "/studio/:studioId/booking",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_CREATE]),
   async (req: any, res) => {
     try {
       const input = { ...req.body, createdBy: req?.user?.id };
@@ -584,10 +588,29 @@ router.post(
   },
 );
 
-router.get(
-  "/booking/customer/:id",
+//  Create non-customer binding booking (e.g block, vacation)
+router.post(
+  "/studio/:studioId/booking/other",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_CREATE_OTHER]),
+  async (req: any, res) => {
+    try {
+      const input = { ...req.body, createdBy: req?.user?.id };
+      const result = await create(input);
+      return endpointBoolean(res, result);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
+
+// Read bookings by customer ID
+router.get(
+  "/studio/:studioId/booking/customer/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.CUSTOMER_HISTORY_READ]),
   async (req: any, res) => {
     try {
       const actor = req.user;
@@ -611,78 +634,12 @@ router.get(
   },
 );
 
-// TODO Deprecated Frontend does not use
-router.post(
-  "/getBookingByDate",
-  authenticateToken,
-  authorizeRoles(["admin", "employee", "manager"]),
-  async (req: any, res) => {
-    try {
-      const { date } = req.body; // Expecting date in 'YYYY-MM-DD' format
-
-      if (!date) {
-        return res.status(400).json({ error: "Date is required" });
-      }
-
-      // Define the start and end of the day for the given date
-      const startDate = `${date} 00:00:00`;
-      const endDate = `${date} 23:59:59`;
-
-      // Query bookings within the date range using raw SQL
-      let [bookings]: any = await pool.execute(
-        "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ?",
-        [startDate, endDate],
-      );
-      const bookingIds = bookings.map((e: any) => e.id);
-      const bookingServices: BookingService[] = await BookingService.findAll({
-        where: { bookingId: bookingIds },
-        raw: true,
-      });
-      const allServices = await Service.findAll({
-        where: { id: bookingServices.map((e: any) => e.serviceId) },
-        raw: true,
-      });
-      const employees: any[] = await (User as any).findAll({
-        where: { id: bookings.map((booking: any) => booking.employeeId) },
-        raw: true,
-      });
-      bookings = bookings.map((booking: any) => {
-        const mapBookingServices = new Set(
-          bookingServices
-            .filter((bs) => bs.bookingId === booking.id)
-            .map((bs) => bs.serviceId),
-        );
-        const bookedServices = allServices.filter((service) =>
-          mapBookingServices.has(service.id),
-        );
-        const mapBookingEmployee = employees
-          .filter((employee) => employee.id === booking.employeeId)
-          ?.map((employee) => {
-            return {
-              ...employee,
-              password: null,
-              role: null,
-              address: null,
-            };
-          })?.[0];
-        return {
-          ...booking,
-          services: bookedServices,
-          employee: mapBookingEmployee,
-        };
-      });
-      return res.json({ success: true, bookings });
-    } catch (error: any) {
-      console.error("Error fetching bookings:", error);
-      return endpointError(res, error);
-    }
-  },
-);
 
 router.post(
-  "/getBookingByDates",
+  "/studio/:studioId/getBookingByDates",
   authenticateToken,
   authorizeRoles(["admin", "employee", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_READ]),
   async (req: any, res) => {
     try {
       const { from, to, employeeId, studioId } = req.body; // Expecting date in 'YYYY-MM-DD' format
@@ -820,10 +777,11 @@ router.post(
   },
 );
 
-router.post(
-  "/booking-edit-admin/:id",
+router.put(
+  "/studio/:studioId/booking/:id",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_TIME_MANAGE]),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -835,10 +793,27 @@ router.post(
   },
 );
 
-router.post(
-  "/booking-edit/:bookingId/employee/:employeeId",
+router.put(
+  "/studio/:studioId/booking/:id/note",
   authenticateToken,
   authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_NOTE_MANAGE]),
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      const result = await bookingEditAdmin({ ...req.body, id });
+      return res.json(result);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
+
+router.put(
+  "/studio/:studioId/booking/:bookingId/employee/:employeeId",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_EMPLOYEE_MANAGE]),
   async (req: any, res) => {
     try {
       const { bookingId, employeeId } = req.params;
@@ -858,3 +833,71 @@ router.post(
     }
   },
 );
+
+// TODO Deprecated Frontend does not use
+// router.post(
+//   "/getBookingByDate",
+//   authenticateToken,
+//   authorizeRoles(["admin", "employee", "manager"]),
+//   async (req: any, res) => {
+//     try {
+//       const { date } = req.body; // Expecting date in 'YYYY-MM-DD' format
+
+//       if (!date) {
+//         return res.status(400).json({ error: "Date is required" });
+//       }
+
+//       // Define the start and end of the day for the given date
+//       const startDate = `${date} 00:00:00`;
+//       const endDate = `${date} 23:59:59`;
+
+//       // Query bookings within the date range using raw SQL
+//       let [bookings]: any = await pool.execute(
+//         "SELECT * FROM booking WHERE bookingTime BETWEEN ? AND ?",
+//         [startDate, endDate],
+//       );
+//       const bookingIds = bookings.map((e: any) => e.id);
+//       const bookingServices: BookingService[] = await BookingService.findAll({
+//         where: { bookingId: bookingIds },
+//         raw: true,
+//       });
+//       const allServices = await Service.findAll({
+//         where: { id: bookingServices.map((e: any) => e.serviceId) },
+//         raw: true,
+//       });
+//       const employees: any[] = await (User as any).findAll({
+//         where: { id: bookings.map((booking: any) => booking.employeeId) },
+//         raw: true,
+//       });
+//       bookings = bookings.map((booking: any) => {
+//         const mapBookingServices = new Set(
+//           bookingServices
+//             .filter((bs) => bs.bookingId === booking.id)
+//             .map((bs) => bs.serviceId),
+//         );
+//         const bookedServices = allServices.filter((service) =>
+//           mapBookingServices.has(service.id),
+//         );
+//         const mapBookingEmployee = employees
+//           .filter((employee) => employee.id === booking.employeeId)
+//           ?.map((employee) => {
+//             return {
+//               ...employee,
+//               password: null,
+//               role: null,
+//               address: null,
+//             };
+//           })?.[0];
+//         return {
+//           ...booking,
+//           services: bookedServices,
+//           employee: mapBookingEmployee,
+//         };
+//       });
+//       return res.json({ success: true, bookings });
+//     } catch (error: any) {
+//       console.error("Error fetching bookings:", error);
+//       return endpointError(res, error);
+//     }
+//   },
+// );

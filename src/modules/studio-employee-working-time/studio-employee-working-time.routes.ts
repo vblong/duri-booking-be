@@ -3,17 +3,17 @@ import {
     authenticateToken,
     authorizeRoles,
 } from "../../../helper/authentication.js";
-import { diManager, diManagerV2 } from "../../../main.js";
 import {
     endpointBadRequest,
     endpointError,
     endpointSuccess,
 } from "../../../helper/endpoint_helper.js";
+import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
-import { StudioEmployeeWorkingTimeService } from "./studio-employee-working-time.service.js";
+import { ErrorEnum } from "../errors/error.enum.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
 import { StudioPermission } from "../studio-role/studio-permission.js";
-import { ErrorEnum } from "../errors/error.enum.js";
+import { StudioEmployeeWorkingTimeService } from "./studio-employee-working-time.service.js";
 
 export const studioEmployeeWorkingTimeRoutes = express.Router();
 

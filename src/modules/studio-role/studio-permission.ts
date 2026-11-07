@@ -6,11 +6,14 @@ export const StudioPermission = {
 
   // booking
   BOOKING_READ: "booking.read",
-  BOOKING_DEFAULT_CREATE: "booking.default.create",
+  BOOKING_READ_OTHER: "booking.read.other",
+  BOOKING_CREATE: "booking.create",
+  BOOKING_CREATE_OTHER: "booking.create.other",
   BOOKING_TIME_MANAGE: "booking.time.manage",
+  BOOKING_NOTE_MANAGE: "booking.note.manage",
   BOOKING_EMPLOYEE_MANAGE: "booking.employee.manage",
-  BOOKING_UPDATEDAT_READ: "booking.updatedat.read",
-  BOOKING_CANCELLATION_MANAGE: "booking.cancellation.manage",
+  BOOKING_UPDATEDAT_READ: "booking.updatedat.read", // By commenting this permission, no one can see the last updated time of the booking. Safer in terms of tax office issues
+  // BOOKING_CANCELLATION_MANAGE: "booking.cancellation.manage",  // By commenting this permission, only owner can cancel booking. This is safer in terms of tax office issues
   BOOKING_WAITLIST_READ: "booking.waitlist.read",
   BOOKING_WAITLIST_MANAGE: "booking.waitlist.manage",
 
@@ -64,10 +67,13 @@ export type StudioPermissionKey =
 export function defaultEmployeeRolePermissions() {
   return [
     StudioPermission.BOOKING_READ,
-
+    StudioPermission.BOOKING_CREATE_OTHER,
+    StudioPermission.BOOKING_NOTE_MANAGE,
+    
     StudioPermission.EMPLOYEE_INFO_READ,
     StudioPermission.EMPLOYEE_ROLE_READ,
-
+    
+    StudioPermission.CUSTOMER_BASIC_READ,
     StudioPermission.CUSTOMER_TAG_READ,
   ];
 }
