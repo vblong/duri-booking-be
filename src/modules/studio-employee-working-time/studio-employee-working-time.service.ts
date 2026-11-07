@@ -137,22 +137,6 @@ export class StudioEmployeeWorkingTimeService {
     }
   }
 
-  // async canManageStudioRelationship(studioEmployeeId: string, actorId: string) {
-  //     try {
-  //         const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
-  //         const relationship =
-  //             await studioEmployeeService.getById(studioEmployeeId);
-  //         const canManage = await studioEmployeeService.canManageStudio(
-  //             actorId,
-  //             relationship.studioId,
-  //         );
-
-  //         return canManage;
-  //     } catch (err: any) {
-  //         throw new Error(err);
-  //     }
-  // }
-
   async updateWorkingTime(input: StudioEmployeeWorkingTime) {
     try {
       const { id, studioEmployeeId, startTime, endTime, dayOfWeek } = input;

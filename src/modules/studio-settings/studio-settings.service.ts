@@ -70,17 +70,6 @@ export class StudioSettingsService {
     }
   }
 
-  // async canManageStudio(actorId: string, studioId: string) {
-  //   try {
-  //     const studioEmployeeService = diManager.get(
-  //       SERVICE_TOKEN.STUDIO_EMPLOYEE,
-  //     );
-  //     return await studioEmployeeService.canManageStudio(actorId, studioId);
-  //   } catch (err: any) {
-  //     throw new Error(err);
-  //   }
-  // }
-
   async getStudioSetting(studioId: string, key: string) {
     try {
       const setting = await StudioSetting.findOne({

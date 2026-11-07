@@ -1,16 +1,16 @@
 import express from "express";
+import { PaymentStudio } from "../../db/model_registry.js";
 import {
   authenticateToken,
   authorizeRoles,
 } from "../../helper/authentication.js";
-import { PaymentStudio } from "../../db/model_registry.js";
 import {
   endpointBadRequest,
   endpointError,
   endpointSuccess,
 } from "../../helper/endpoint_helper.js";
-import { diManager, diManagerV2 } from "../../main.js";
-import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
+import { diManagerV2 } from "../../main.js";
+import { DiToken } from "../core/service-token.js";
 
 export const router = express.Router();
 
@@ -74,14 +74,6 @@ router.put(
   async (req, res) => {
     try {
       const { paymentTypeId, studioId } = req.body;
-      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
-      const user = req.user;
-      let canManage = await studioEmployeeService.canManageStudio(
-        user.id,
-        studioId,
-      );
-      if (user.role === "admin") canManage = true;
-      if (!canManage) return endpointBadRequest(res, "Not permitted");
 
       const [paymentStudio] = await PaymentStudio.findAll({
         where: {

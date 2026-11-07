@@ -208,28 +208,6 @@ export class BookingManagementService {
       throw new Error(err);
     }
   }
-
-  // async canManageBooking(bookingId: string, actorId: string) {
-  //   try {
-  //     const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
-  //     const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
-  //     const booking = await Booking.findByPk(bookingId);
-  //     if (!booking) throw newError(ErrorEnum.NotFound);
-
-  //     const bookingType = await bookingTypeService.getById(
-  //       booking.bookingTypeId,
-  //     );
-  //     if(!bookingType) throw newError(ErrorEnum.NotFound);
-
-  //     const canManage = await studioEmployeeService.canManageStudio(
-  //       actorId,
-  //       bookingType.studioId,
-  //     );
-  //     return canManage;
-  //   } catch (err: any) {
-  //     throw new Error(err);
-  //   }
-  // }
 }
 
 // ADMIN

@@ -45,19 +45,20 @@ interface InvitationMetadata {
 export class StudioEmployeeService {
   async getOwnerOfStore(studioId: string) {
     try {
-      const ownerRelationship = await StudioEmployee.findOne({
-        where: {
-          studioId,
-          role: StudioEmployeeRole.OWNER,
-        },
-        raw: true,
-      });
-      if (!ownerRelationship) throw new Error("Owner not found");
+      const studio = await Studio.findByPk(studioId);
+      if (!studio) throw newError(ErrorEnum.NotFound);    
 
       const userService = diManager.get(SERVICE_TOKEN.USER);
       const ownerUser = await userService.getUserById(
-        ownerRelationship.employeeId,
+        studio.createdBy,
       );
+      const ownerRelationship = await StudioEmployee.findOne({
+        where: {
+          studioId,
+          employeeId: studio.createdBy,
+        }
+      })
+      if (!ownerRelationship) throw newError(ErrorEnum.NotFound);
 
       return {
         ...ownerUser,
@@ -133,26 +134,6 @@ export class StudioEmployeeService {
           relationShip: re?.get({ plain: true }) ?? {},
         };
       });
-    } catch (err: any) {
-      throw new Error(err);
-    }
-  }
-
-  async canManageStudio(employeeId: string, studioId: string) {
-    try {
-      const relationships = await StudioEmployee.findAll({
-        where: {
-          studioId: studioId,
-          employeeId: employeeId,
-        },
-      });
-      const relationship = relationships[0];
-      if (relationship) {
-        return [StudioEmployeeRole.OWNER, StudioEmployeeRole.MANAGER].includes(
-          relationship.role,
-        );
-      }
-      return false;
     } catch (err: any) {
       throw new Error(err);
     }
