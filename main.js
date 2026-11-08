@@ -54,6 +54,7 @@ import { serviceCatalogsRoutes } from "./src/modules/service/service-catalog/ser
 import { serviceGroupRoutes } from "./src/modules/service/service-group/service-groups_routes.js";
 import { serviceExtraRoutes } from "./src/modules/service/service-extra/service_extra.routes.js";
 import { serviceRoutes } from "./src/modules/service/service/service_routes.js";
+import { invalidJsonHandler } from "./src/modules/middlewares/invalid-json-handler.js";
 
 // Initialize Express App
 const DEFAULT_PORT = 3000;
@@ -63,15 +64,16 @@ const port = process.env.PORT || DEFAULT_PORT;
 app.use("/api/stripe/webhook", express.raw({ type: "application/json" }));
 
 // Middleware
-app.use(cookieParser());
-app.use(bodyParser.json());
-
+// cors must run before the body parser so that 400 responses still carry CORS headers
 app.use(
   cors({
     origin: process.env.CLIENT_URL,
     credentials: true,
   }),
 );
+app.use(cookieParser());
+app.use(bodyParser.json());
+app.use(invalidJsonHandler);
 app.use("/uploads", express.static("uploads"));
 
 // Routes
