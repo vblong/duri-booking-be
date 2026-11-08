@@ -14,11 +14,12 @@ export interface ServiceAttributes {
   serviceGroupId: string;
   enabled: boolean;
   internal: boolean;
+  color: string | null;
 }
 
 export type ServiceCreationAttributes = Optional<
   ServiceAttributes,
-  "createdAt" | "updatedAt" | "enabled" | "image" | "internal"
+  "createdAt" | "updatedAt" | "enabled" | "image" | "internal" | "color"
 >;
 
 export class Service
@@ -37,6 +38,7 @@ export class Service
   declare serviceGroupId: string;
   declare enabled: boolean;
   declare internal: boolean;
+  declare color: string | null;
 }
 
 export function defineService(sequelize: Sequelize) {
@@ -63,6 +65,7 @@ export function defineService(sequelize: Sequelize) {
         allowNull: false,
         defaultValue: false,
       },
+      color: { type: DataTypes.STRING(9), allowNull: true },
     },
     {
       sequelize,

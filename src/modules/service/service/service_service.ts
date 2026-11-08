@@ -26,6 +26,16 @@ import { ServiceEmployeeAttributes } from "../../studio/service-employee/service
 import { ServiceExtraEmployeeAttributes } from "../../studio/service-extra-employee/service-extra-employee.model.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+
+// undefined = leave unchanged, null/"" = clear
+function normalizeColor(color: unknown): string | null | undefined {
+  if (color === undefined) return undefined;
+  if (color === null || color === "") return null;
+  if (typeof color !== "string" || !HEX_COLOR_REGEX.test(color))
+    throw newError(ErrorEnum.BadRequest);
+  return color;
+}
 export class ServiceService {
   async getByStudio(studioId: string) {
     try {
@@ -313,6 +323,7 @@ export class ServiceService {
     durationInMinutes: number;
     serviceGroupId: string;
     createdBy: string;
+    color?: string | null;
   }) {
     try {
       const { name, price, durationInMinutes, createdBy, serviceGroupId } =
@@ -325,6 +336,7 @@ export class ServiceService {
         isStringError(createdBy, "createdBy") ||
         isStringError(serviceGroupId, "serviceGroupId");
       if (error) throw error;
+      const color = normalizeColor(input.color);
 
       const sg = await ServiceGroup.findByPk(serviceGroupId);
       if (!sg) throw newError(ErrorEnum.NotFound);
@@ -338,6 +350,7 @@ export class ServiceService {
 
       const newService = await Service.create({
         ...input,
+        ...(color !== undefined && { color }),
         sortOrder,
       });
       return newService;
@@ -353,6 +366,7 @@ export class ServiceService {
     price: number;
     durationInMinutes: number;
     sortOrder: number;
+    color?: string | null;
   }) {
     try {
       const { id, name, price, durationInMinutes, sortOrder } = input;
@@ -364,11 +378,15 @@ export class ServiceService {
         isPositiveNumberError(durationInMinutes, "durationInMinutes");
 
       if (error) throw error;
+      const color = normalizeColor(input.color);
 
       const service = await Service.findByPk(id);
       if (!service) throw newError(ErrorEnum.NotFound);
 
-      await service.update(input);
+      await service.update({
+        ...input,
+        ...(color !== undefined && { color }),
+      });
       return service;
     } catch (err: any) {
       throw new Error(err);
