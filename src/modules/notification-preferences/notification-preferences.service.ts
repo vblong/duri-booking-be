@@ -1,5 +1,5 @@
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { diManager, diManagerV2 } from "../../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import {
     NotificationChannel,
     NotificationEventType,
@@ -22,17 +22,8 @@ export class NotificationPreferencesService {
         }
     }
 
-    async getMyStudioNotis(actorId: string, studioId: string) {
+    async getMyStudioNotis(studioId: string) {
         try {
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
-
             const noti = await NotificationPreferences.findAll({
                 where: { studioId },
             });
@@ -77,7 +68,6 @@ export class NotificationPreferencesService {
     }
 
     async toggleStudio(
-        actorId: string,
         userId: string,
         studioId: string,
         event: NotificationEventType,
@@ -86,14 +76,7 @@ export class NotificationPreferencesService {
     ) {
         try {
             if (!studioId?.length) throw new Error("Cannot edit others property");
-            const studioEmployeeService = diManager.get(
-                SERVICE_TOKEN.STUDIO_EMPLOYEE,
-            );
-            const canManage = await studioEmployeeService.canManageStudio(
-                actorId,
-                studioId,
-            );
-            if (!canManage) throw new Error("Prohibited");
+            const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
             const employeeInStudio = await studioEmployeeService.isEmployeeInStudio(
                 userId,
                 studioId,

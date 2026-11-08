@@ -1,5 +1,5 @@
 import { Op, UniqueConstraintError } from "sequelize";
-import { Studio, StudioEmployee, User } from "../../../db/model_registry.js";
+import { User } from "../../../db/model_registry.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
 import { AvailableLanguages, LANGUAGE } from "../../enums/language.enum.js";
@@ -7,11 +7,15 @@ import { EventBusService } from "../events/event-bus.service.js";
 import { EventTypes } from "../events/event-types.js";
 import { t } from "../translation/translate.service.js";
 import {
+    StudioPermission,
     StudioPermissionKey,
     defaultEmployeeRolePermissions,
 } from "./studio-permission.js";
 import { StudioRolePermission } from "./studio-role-permission.model.js";
 import { StudioRole } from "./studio-role.model.js";
+import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { Studio } from "../studio/studio_model.js";
 
 function generateSlug(value: string): string {
     const slug = value
@@ -67,21 +71,28 @@ export class StudioRoleService {
         employeeId: string,
         studioId: string,
         permissionKey: StudioPermissionKey | string,
+        requestRelationshipId: string | null = null,
     ): Promise<boolean> {
         // The studio creator has full permissions
         // the employeeId is the account that created the studioId === root account
-        const studio = await (Studio as any).findByPk(studioId, {
+        const studio = await Studio.findByPk(studioId, {
             raw: true,
         });
+        if (!studio) throw newError(ErrorEnum.NotFound);
+
+        // Salon creator (root account of the studio) has access
         if (studio.createdBy === employeeId) return true;
 
-        const relationship = await (StudioEmployee as any).findOne({
+        const relationship = await StudioEmployee.findOne({
             where: { employeeId, studioId },
-            attributes: ["role", "studioRoleId"],
+            attributes: ["id", "role", "studioRoleId", "employeeId"],
             raw: true,
         });
 
         if (!relationship) return false;
+
+        // Member who requests their own data has access
+        if (relationship.id === requestRelationshipId) return true;
 
         if (relationship.studioRoleId) {
             const permission = await (StudioRolePermission as any).findOne({
@@ -112,13 +123,13 @@ export class StudioRoleService {
     }
 
     async getUserRoleInStudio(employeeId: string, studioId: string) {
-        const studio = await (Studio as any).findByPk(studioId, {
+        const studio = await Studio.findByPk(studioId, {
             attributes: ["id"],
             raw: true,
         });
         if (!studio) return null;
 
-        const relationship = await (StudioEmployee as any).findOne({
+        const relationship = await StudioEmployee.findOne({
             where: { employeeId, studioId },
             attributes: ["role", "studioRoleId"],
             raw: true,
@@ -300,7 +311,7 @@ export class StudioRoleService {
         if (!role) return false;
 
         await StudioRole.sequelize!.transaction(async (transaction) => {
-            await (StudioEmployee as any).update(
+            await StudioEmployee.update(
                 { studioRoleId: null },
                 { where: { studioRoleId: roleId }, transaction },
             );
@@ -321,12 +332,14 @@ export class StudioRoleService {
             const defaultRole = await this.getDefaultRole(studioId);
             if (!defaultRole) return;
 
-            const relationship = await (StudioEmployee as any).findOne({
+            const relationship = await StudioEmployee.findOne({
                 where: {
                     studioId,
                     employeeId,
                 },
             });
+
+            if (!relationship) throw newError(ErrorEnum.NotFound);
 
             relationship.studioRoleId = defaultRole.id;
             await relationship.save();
@@ -346,7 +359,7 @@ export class StudioRoleService {
 
     async resetAllStudiosRolesPermissions() {
         try {
-            const studios: any[] = await (Studio as any).findAll({
+            const studios: any[] = await Studio.findAll({
                 attributes: ["id", "createdBy"],
                 raw: true,
             });
@@ -382,7 +395,7 @@ export class StudioRoleService {
 
                     // Delete all existing roles of the studio before recreating the default one
                     if (existingRoleIds.length) {
-                        await (StudioEmployee as any).update(
+                        await StudioEmployee.update(
                             { studioRoleId: null },
                             {
                                 where: { studioRoleId: existingRoleIds },
@@ -418,7 +431,7 @@ export class StudioRoleService {
                         { transaction },
                     );
 
-                    await (StudioEmployee as any).update(
+                    await StudioEmployee.update(
                         { studioRoleId: role.id },
                         { where: { studioId: studio.id }, transaction },
                     );

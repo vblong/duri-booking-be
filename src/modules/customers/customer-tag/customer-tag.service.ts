@@ -1,6 +1,5 @@
 import { Op } from "sequelize";
-import { Studio } from "../../../../db/model_registry.js";
-import { diManager, diManagerV2 } from "../../../../main.js";
+import { diManagerV2 } from "../../../../main.js";
 import { SERVICE_TOKEN } from "../../../../modules/core/service-token.js";
 import { newError, ErrorEnum } from "../../errors/error.enum.js";
 import { EventBusService } from "../../events/event-bus.service.js";
@@ -14,6 +13,7 @@ import {
 import { CustomerProfile } from "../customer-profile/customer-profile.model.js";
 import { CustomerTagMapService } from "./customer-tag-map.service.js";
 import { Constants } from "../../../../consts.js";
+import { Studio } from "../../studio/studio_model.js";
 
 export class CustomerTagService {
     private readonly DEFAULT_SYSTEM_TAGS = Object.values(CustomerSystemTag);
@@ -90,7 +90,7 @@ export class CustomerTagService {
     // Migration purpose only: browse through all studios and findout if they don't have any system tag then create it
     async createAllStudiosSystemTag() {
         try {
-            const allStudios = await (Studio as any).findAll({ raw: true });
+            const allStudios = await Studio.findAll({ raw: true });
             for (const s of allStudios) {
                 this.createStoreSystemTag({ id: s.id });
             }
@@ -103,7 +103,7 @@ export class CustomerTagService {
     async createStoreSystemTag(studioEvent: any) {
         try {
             const id = studioEvent.id;
-            const studio = await (Studio as any).findByPk(id);
+            const studio = await Studio.findByPk(id);
             if (!studio) throw newError(ErrorEnum.NotFound);
 
             for (const tagName of this.DEFAULT_SYSTEM_TAGS) {

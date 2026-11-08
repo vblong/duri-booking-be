@@ -8,7 +8,7 @@ export class UserTokenService {
     userId: string,
     purpose: TokenType,
     ttlMs: number,
-    metadata: string
+    metadata: unknown
   ) {
     try {
       const token = crypto.randomBytes(32).toString("hex");
@@ -101,6 +101,21 @@ export class UserTokenService {
         if (result) return t;
       }
       return null;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  // Deletes tokens of the given type that expired more than `retentionDays` ago, including used ones
+  async deleteTokensExpiredBefore(type: TokenType, retentionDays: number) {
+    try {
+      const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+      return await UserToken.destroy({
+        where: {
+          type,
+          expiresAt: { [Op.lt]: cutoff },
+        },
+      });
     } catch (err: any) {
       throw new Error(err);
     }

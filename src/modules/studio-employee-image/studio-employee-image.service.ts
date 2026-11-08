@@ -1,20 +1,23 @@
 import { deleteFile } from "../../../helper/fileUpload.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { Studio } from "../studio/studio_model.js";
 import { StudioEmployeeImage } from "./studio-employee-image.model.js";
 
 export class StudioEmployeeImageService {
     async create(
         studioEmployeeId: string,
         filename: string,
-        storeId: string,
+        studioId: string,
         createdBy: string,
     ) {
         try {
+            const studio = await Studio.findByPk(studioId);
+            if (!studio) throw newError(ErrorEnum.NotFound);
             const entry = await StudioEmployeeImage.create({
                 image: filename,
                 studioEmployeeId,
                 createdBy,
-                storeId,
+                storeId: studioId,
             });
             return entry;
         } catch (err: any) {

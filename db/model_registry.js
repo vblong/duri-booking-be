@@ -1,31 +1,40 @@
-import { defineBookingService } from "../modules/booking-service/booking_service_model.js";
-import { defineBooking } from "../modules/booking/booking_model.js";
-import { defineServiceCatalog } from "../modules/service-catalog/service_catalog_model.js";
-import { defineServiceGroup } from "../modules/service-group/service_group_model.js";
-import { defineServiceExtra } from "../modules/service-extra/service_extra_model.js";
-import { defineService } from "../modules/service/service_model.js";
-import { defineStudio } from "../modules/studio/studio_model.js";
+import { Booking, defineBooking } from "../src/modules/booking/booking_model.js";
+import {
+  defineServiceCatalog,
+  ServiceCatalog,
+} from "../src/modules/service/service-catalog/service_catalog_model.js";
+import {
+  defineServiceGroup,
+  ServiceGroup,
+} from "../src/modules/service/service-group/service_group_model.js";
+import {
+  defineServiceExtra,
+  ServiceExtra,
+} from "../src/modules/service/service-extra/service_extra_model.js";
+import {
+  defineService,
+  Service,
+} from "../src/modules/service/service/service_model.js";
 import { defineUser } from "../modules/user/user_model.js";
 import { sequelize } from "./sequelize.js";
-import { defineStudioEmployee } from "../modules/studio-employee/studio-employee.model.js";
-import { defineBookingType } from "../modules/booking-type/booking-type.model.js";
+import { defineBookingType } from "../src/modules/booking-type/booking-type.model.js";
 import { definePaymentType } from "../modules/payment_type/payment_type.model.js";
 import { definePaymentMetadata } from "../modules/payment_metadata/payment_metadata.model.js";
 import { definePaymentStudio } from "../modules/payment_studio/payment_studio.model.js";
 import { definePayment } from "../modules/payment/payment.model.js";
-import { defineServiceEmployee } from "../modules/service-employee/service-employee.model.js";
-import { defineServiceExtraEmployee } from "../modules/service-extra-employee/service-extra-employee.model.js";
-import { defineStudioEmployeeWorkingTime } from "../modules/studio-employee-working-time/studio-employee-working-time.model.js";
+import { defineServiceEmployee } from "../src/modules/studio/service-employee/service-employee.model.js";
+import { defineServiceExtraEmployee } from "../src/modules/studio/service-extra-employee/service-extra-employee.model.js";
+
 import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
-import { defineStudioEmployee2 } from "../src/modules/studio-employee/studio-employee.model.js";
+import { defineStudioEmployee, StudioEmployee } from "../src/modules/studio/studio-employee/studio-employee.model.js";
 import { defineStudioSetting } from "../src/modules/studio-settings/studio-settings.model.js";
 import { defineSubscriptionPlan } from "../src/modules/subscription-plan/subscription-plan.model.js";
 import { defineSubscriptionUser } from "../src/modules/subscription-user/subscription-user.model.js";
 import { defineSubscriptionUserHistory } from "../src/modules/subscription-user-history/subscription-user-history.model.js";
 import { defineResource } from "../src/modules/resource/resource.model.js";
-import { defineServiceResource } from "../src/modules/service-resource/service-resource.model.js";
+import { defineServiceResource } from "../src/modules/resource/service-resource/service-resource.model.js";
 import { defineNotificationPrerences } from "../src/modules/notification-preferences/notification-preferences.model.js";
 import { defineWaitList } from "../src/modules/wait-list/wait-list.model.js";
 import { defineWaitListService } from "../src/modules/wait-list-services/wait-list-service.model.js";
@@ -44,64 +53,71 @@ import {
   defineStudioRolePermission,
   StudioRolePermission as StudioRolePermissionModel,
 } from "../src/modules/studio-role/studio-role-permission.model.js";
+import { defineStudioEmployeeWorkingTime } from "../src/modules/studio-employee-working-time/studio-employee-working-time.model.js";
+import { defineStudio, Studio } from "../src/modules/studio/studio_model.js";
+import { BookingService, defineBookingService } from "../src/modules/booking/booking-service/booking_service_model.js";
 
 export let User = null;
-export let UserToken = null;
-export let Studio = null;
-export let ServiceCatalog = null;
-export let ServiceGroup = null;
-export let Service = null;
-export let ServiceEmployee = null;
-export let ServiceExtra = null;
-export let ServiceExtraEmployee = null;
-export let Booking = null;
-export let BookingType = null;
-export let BookingService = null;
-export let StudioEmployee = null;
-export let StudioEmployeeWorkingTime = null;
+// export let UserToken = null;
+// export let Studio = null;
+// export let ServiceCatalog = null;
+// export let ServiceGroup = null;
+// export let Service = null;
+// export let ServiceEmployee = null;
+// export let ServiceExtra = null;
+// export let ServiceExtraEmployee = null;
+// export let Booking = null;
+// export let BookingType = null;
+// export let BookingService = null;
+// export let StudioEmployee = null;
+// export let StudioEmployeeWorkingTime = null;
 export let PaymentType = null;
 export let PaymentMetadata = null;
 export let PaymentStudio = null;
 export let Payment = null;
 
 export function registerModels() {
+  // Auth/User
   defineRole(sequelize);
   User = defineUser(sequelize);
   defineUserRole(sequelize);
   models["User"] = User;
-  UserToken = defineUserToken(sequelize);
-  models["UserToken"] = UserToken;
-  Studio = defineStudio(sequelize);
-  models["Studio"] = Studio;
+  defineUserToken(sequelize);
+
+  // Studio
+  defineStudio(sequelize);
   defineStudioRole(sequelize);
   defineStudioRolePermission(sequelize);
   defineStudioSetting(sequelize);
-  ServiceCatalog = defineServiceCatalog(sequelize);
-  models["ServiceCatalog"] = ServiceCatalog;
-  ServiceGroup = defineServiceGroup(sequelize);
-  models["ServiceGroup"] = ServiceGroup;
-  Service = defineService(sequelize);
-  models["Service"] = Service;
-  ServiceEmployee = defineServiceEmployee(sequelize);
-  models["ServiceEmployee"] = ServiceEmployee;
-  ServiceExtra = defineServiceExtra(sequelize);
-  models["ServiceExtra"] = ServiceExtra;
-  ServiceExtraEmployee = defineServiceExtraEmployee(sequelize);
-  models["ServiceExtraEmployee"] = ServiceExtraEmployee;
-  BookingType = defineBookingType(sequelize);
-  models["BookingType"] = BookingType;
-  Booking = defineBooking(sequelize);
-  models["Booking"] = Booking;
-  BookingService = defineBookingService(sequelize);
-  models["BookingService"] = BookingService;
+
+  // Service
+  defineServiceCatalog(sequelize);
+  defineServiceGroup(sequelize);
+  defineService(sequelize);
+  defineServiceEmployee(sequelize);  
+  defineServiceExtra(sequelize);
+  defineServiceExtraEmployee(sequelize);
+  
+  // Booking
+  defineBookingType(sequelize);
+  defineBooking(sequelize);  
+  defineBookingService(sequelize);
+
+  // Subscription
   defineSubscriptionPlan(sequelize);
   defineSubscriptionUser(sequelize);
   defineSubscriptionUserHistory(sequelize);
+
+  // Resource
   defineResource(sequelize);
   defineServiceResource(sequelize);
+
+  // Service Resource
   defineNotificationPrerences(sequelize);
   defineWaitList(sequelize);
   defineWaitListService(sequelize);
+
+  // Customer
   defineCustomer(sequelize);
   defineCustomerProfile(sequelize);
   defineCustomerNote(sequelize);
@@ -110,18 +126,13 @@ export function registerModels() {
   defineSubscriptionUserInvoice(sequelize);
   defineStudioEmployeeImage(sequelize);
 
-  /**
-   * @deprecated
-   * use defineStudioEmployee2 instead
-   */
-  StudioEmployee = defineStudioEmployee(sequelize);
-  models["StudioEmployee"] = StudioEmployee;
+  defineStudioEmployee(sequelize);
   StudioEmployee.belongsTo(StudioRoleModel, { foreignKey: "studioRoleId" });
   StudioRoleModel.hasMany(StudioEmployee, { foreignKey: "studioRoleId" });
-  // END deprecated
-  // defineStudioEmployee2(sequelize);
-  StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
-  models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
+
+  defineStudioEmployeeWorkingTime(sequelize);
+  // StudioEmployeeWorkingTime = defineStudioEmployeeWorkingTime(sequelize);
+  // models["StudioEmployeeWorkingTime"] = StudioEmployeeWorkingTime;
 
   PaymentType = definePaymentType(sequelize);
   PaymentMetadata = definePaymentMetadata(sequelize);

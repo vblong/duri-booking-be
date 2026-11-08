@@ -1,8 +1,8 @@
 import { User } from "../../../db/model_registry.js";
-import { diManager } from "../../../main.js";
-import { SERVICE_TOKEN } from "../../../modules/core/service-token.js";
+import { diManager, diManagerV2 } from "../../../main.js";
+import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
-import { StudioEmployee } from "../studio-employee/studio-employee.model.js";
+import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
 import { SubscriptionPlan } from "../subscription-plan/subscription-plan.model.js";
 import {
   SubscriptionUser,
@@ -63,9 +63,7 @@ export class SubscriptionUserService {
       if (!plan) throw new Error("Error extracting subscription plan");
       const features = JSON.parse(plan.features);
       const maxStudio = Number.parseInt(features?.maxStudio);
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const allStudios = await studioEmployeeService.getByEmployeeId(userId);
       const numOwnStudios = allStudios.reduce(
         (acc: number, curr: StudioEmployee) =>
@@ -114,9 +112,7 @@ export class SubscriptionUserService {
       const plan: SubscriptionPlan | null | undefined =
         await this.getBestPlan(userId);
       if (!plan) return true;
-      const studioEmployeeService = diManager.get(
-        SERVICE_TOKEN.STUDIO_EMPLOYEE,
-      );
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       const allEmployees = await studioEmployeeService.getByStudioId(studioId);
       const features = JSON.parse(plan.features);
       const maxEmployees = features?.maxEmployees ?? 0;

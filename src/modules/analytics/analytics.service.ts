@@ -1,21 +1,19 @@
-import { col, fn, literal, Op } from "sequelize";
-import {
-    Booking,
-    BookingService,
-    BookingType,
-    Service,
-    Studio,
-} from "../../../db/model_registry.js";
-import { ErrorEnum, newError } from "../errors/error.enum.js";
-import { diManager } from "../../../main.js";
-import { DiToken } from "../../../modules/core/service-token.js";
 import PDFDocument from "pdfkit";
+import { col, fn, literal, Op } from "sequelize";
+import { diManagerV2 } from "../../../main.js";
+import { DiToken } from "../../../modules/core/service-token.js";
+import { BookingType } from "../booking-type/booking-type.model.js";
+import { ErrorEnum, newError } from "../errors/error.enum.js";
+import { Service } from "../service/service/service_model.js";
+import { Studio } from "../studio/studio_model.js";
 import { t } from "../translation/translate.service.js";
+import { BookingService } from "../booking/booking-service/booking_service_model.js";
+import { Booking } from "../booking/booking_model.js";
 
 export class AnalyticsService {
     async statsOverview(studioId: string, from: Date, to: Date) {
         try {
-            const defaultBookingType = await (BookingType as any).findOne({
+            const defaultBookingType = await BookingType.findOne({
                 where: {
                     studioId,
                     default: true,
@@ -33,8 +31,13 @@ export class AnalyticsService {
                 bookingTypeId: defaultBookingType.id,
             };
 
-            const kpiQuery = (Booking as any).findAll({
-                where,
+            const kpiQuery = Booking.findAll({
+                where: {
+                    createdAt: {[Op.between]: [from, to],
+                },
+                status: "open",
+                bookingTypeId: defaultBookingType.id,
+                },
                 attributes: [
                     [fn("SUM", col("bookingTotalPrice")), "totalRevenue"],
                     [fn("COUNT", col("id")), "bookingCount"],
@@ -42,7 +45,7 @@ export class AnalyticsService {
                 raw: true,
             });
 
-            const uniqueCustomersQuery = (Booking as any).count({
+            const uniqueCustomersQuery = Booking.count({
                 where: {
                     ...where,
                     customerId: {
@@ -74,10 +77,10 @@ export class AnalyticsService {
             });
 
             // top service
-            const topServiceQuery = (BookingService as any).findAll({
+            const topServiceQuery = BookingService.findAll({
                 include: [
                     {
-                        model: Booking,
+                        model: Booking as any,
                         where,
                         attributes: [],
                     },
@@ -141,7 +144,7 @@ export class AnalyticsService {
         to: Date,
     ) {
         try {
-            const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+            const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
             const employees = await studioEmployeeService.getByStudioId(studioId);
 
             const revenues = await Promise.all(
@@ -201,14 +204,14 @@ export class AnalyticsService {
         language: string = "de",
     ) {
         try {
-            const defaultBookingType = await (BookingType as any).findOne({
+            const defaultBookingType = await BookingType.findOne({
                 where: {
                     studioId,
                     default: true,
                 },
                 raw: true,
             });
-            const studio = await (Studio as any).findByPk(studioId, { raw: true });
+            const studio = await Studio.findByPk(studioId, { raw: true });
             if (!defaultBookingType) throw newError(ErrorEnum.NotFound);
             from.setHours(0, 0, 0, 0);
             to.setHours(23, 59, 59, 0);
@@ -244,7 +247,7 @@ export class AnalyticsService {
                     booking?.bookingTotalPrice ?? 0;
             });
 
-            if (type === "csv") return await this.generateCsv(revPerDays, language);
+            if (type === "csv") return this.generateCsv(revPerDays, language);
             return await this.generateRevenuePdf(
                 revPerDays,
                 studio,
@@ -265,10 +268,10 @@ export class AnalyticsService {
         }).format(date);
     }
 
-    async generateCsv(
+    generateCsv(
         revPerDays: { [key: string]: any },
         language: string = "de",
-    ): Promise<string> {
+    ): string {
         const headers = Object.keys(revPerDays);
 
         const headerRow = [

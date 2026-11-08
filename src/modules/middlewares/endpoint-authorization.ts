@@ -30,9 +30,16 @@ export const authorizeStudioPermission = (
             const service: StudioRoleService = diManagerV2.get(
                 SERVICE_TOKEN.STUDIO_ROLE,
             );
+
+            const { studioEmployeeId } = req.params;
             const permissionResults = await Promise.all(
                 permissions.map((permission) =>
-                    service.hasPermission(actorId, studioId, permission),
+                    service.hasPermission(
+                        actorId,
+                        studioId,
+                        permission,
+                        studioEmployeeId,
+                    ),
                 ),
             );
             if (permissionResults.some((hasPermission) => !hasPermission)) {

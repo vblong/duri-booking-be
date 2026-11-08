@@ -1,5 +1,7 @@
 import { DataTypes } from "sequelize";
-import { Booking, PaymentType, Studio, User } from "../../db/model_registry.js";
+import {  PaymentType, User } from "../../db/model_registry.js";
+import { Studio } from "../../src/modules/studio/studio_model.js";
+import { Booking } from "../../src/modules/booking/booking_model.js";
 
 export function definePayment(sequelize) {
   return sequelize.define(
@@ -68,6 +70,6 @@ export function definePayment(sequelize) {
     {
       tableName: "payment",
       timestamps: true,
-    }
+    },
   );
 }

@@ -5,7 +5,6 @@ import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
 import { Constants } from "../../consts.js";
-import { Booking, Studio } from "../../db/model_registry.js";
 import {
   formatMinutes,
   timeString2TimezoneDate,
@@ -29,6 +28,7 @@ import { DiToken, SERVICE_TOKEN } from "../core/service-token.js";
 import { NotificationPreferencesService } from "../../src/modules/notification-preferences/notification-preferences.service.js";
 import { StudioSettingsService } from "../../src/modules/studio-settings/studio-settings.service.js";
 import { StudioSetting } from "../../src/modules/studio-settings/studio-settings.model.js";
+import { Booking } from "../../src/modules/booking/booking_model.js";
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
@@ -40,23 +40,23 @@ export class MailSenderService {
       SERVICE_TOKEN.EVENT_BUS,
     );
     eventBusService.on(EventTypes.Booking.Created, (data) => {
-      this.sendBookingConfirmationEmail(data);
-      this.sendBookingConfirmationEmailEmployee(data);
+      void this.sendBookingConfirmationEmail(data);
+      void this.sendBookingConfirmationEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
-      this.sendBookingCancellationEmail(data);
-      this.sendBookingCancellationEmailEmployee(data);
+      void this.sendBookingCancellationEmail(data);
+      void this.sendBookingCancellationEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
-      this.sendBookingRescheduleEmail(data);
-      this.sendBookingRescheduleEmailEmployee(data);
+      void this.sendBookingRescheduleEmail(data);
+      void this.sendBookingRescheduleEmailEmployee(data);
     });
 
     eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) => {
-      this.sendBookingEmployeeChangedEmail(data);
-      this.sendBookingEmployeeChangedEmail(data, true);
+      void this.sendBookingEmployeeChangedEmail(data);
+      void this.sendBookingEmployeeChangedEmail(data, true);
     });
   }
 
@@ -134,7 +134,7 @@ export class MailSenderService {
     const icsContent = await createICSBookingEvent(booking, "new");
 
     // Subject
-    const subject =     t(
+    const subject = t(
       booking.language || LANGUAGE.GERMAN,
       "email.bookingConfirmationSubject",
       { studioName: booking?.studio?.name ?? "" },
@@ -233,7 +233,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject =       t(
+      const subject = t(
         owner?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -329,7 +329,7 @@ export class MailSenderService {
       );
 
       // Subject
-      const subject =       t(
+      const subject = t(
         employee?.language || LANGUAGE.GERMAN,
         "email.bookingConfirmationAdminSubject",
       );
@@ -395,7 +395,7 @@ export class MailSenderService {
     // Create .ics file
     let attachments = [];
     // Retrieve the sequelized booking
-    const sqlBooking = await (Booking as any)?.findByPk(booking.id, {
+    const sqlBooking = await Booking.findByPk(booking.id, {
       raw: true,
     });
 
@@ -948,10 +948,7 @@ export class MailSenderService {
 
       // Subject
       const subjectKey = "email.bookingRescheduledAdminSubject";
-      const subject =       t(
-        employee?.language || LANGUAGE.GERMAN,
-        subjectKey,
-      );
+      const subject = t(employee?.language || LANGUAGE.GERMAN, subjectKey);
 
       // Recipient
       const recipient = [];
@@ -1158,10 +1155,7 @@ export class MailSenderService {
         password,
       },
     );
-    const subject =     t(
-      language || LANGUAGE.GERMAN,
-      "email.ResetRandomPassword",
-    );
+    const subject = t(language || LANGUAGE.GERMAN, "email.ResetRandomPassword");
 
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
@@ -1190,7 +1184,7 @@ export class MailSenderService {
         url,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.ForgetPasswordSubject",
     );
@@ -1221,10 +1215,7 @@ export class MailSenderService {
       language || LANGUAGE.GERMAN,
       { url, name },
     );
-    const subject =     t(
-      language || LANGUAGE.GERMAN,
-      "email.VerifyEmailSubject",
-    );
+    const subject = t(language || LANGUAGE.GERMAN, "email.VerifyEmailSubject");
     const mailOptions = {
       from: `"${process.env.GMAIL_NAME}" <${process.env.GMAIL_EMAIL}>`,
       to: recipient,
@@ -1251,7 +1242,7 @@ export class MailSenderService {
       { name: name ?? "" },
     );
 
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.EmailVerifiedSubject",
     );
@@ -1287,7 +1278,7 @@ export class MailSenderService {
         inviteUrl,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.storeInvitationSubject",
       { studioName },
@@ -1330,7 +1321,7 @@ export class MailSenderService {
         studioName: studioName,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.memberAcceptedSubject",
       {
@@ -1370,7 +1361,7 @@ export class MailSenderService {
         studioName,
       },
     );
-    const subject =     t(
+    const subject = t(
       language || LANGUAGE.GERMAN,
       "email.memberDeclinedSubject",
       {
@@ -1425,7 +1416,7 @@ export class MailSenderService {
 
   async getStoreOwner(storeId: string) {
     try {
-      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       return await studioEmployeeService.getOwnerOfStore(storeId);
     } catch (err: any) {
       throw new Error(err);
@@ -1434,7 +1425,7 @@ export class MailSenderService {
 
   async getStoreOwnerEmail(storeId: string) {
     try {
-      const studioEmployeeService = diManager.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
       return await studioEmployeeService.getOwnerEmail(storeId);
     } catch (err: any) {
       throw new Error(err);

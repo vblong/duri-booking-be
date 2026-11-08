@@ -5,7 +5,6 @@ import {
 } from "../../../helper/authentication.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
-import { StudioEmployee } from "../../../db/model_registry.js";
 import { StudioRole } from "./studio-role.model.js";
 import { StudioRoleService } from "./studio-role.service.js";
 import { StudioPermission } from "./studio-permission.js";
@@ -16,6 +15,7 @@ import {
 } from "../../../helper/endpoint_helper.js";
 import { ErrorEnum } from "../errors/error.enum.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
+import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
 
 export const studioRoleRoutes = express.Router();
 
@@ -59,7 +59,6 @@ studioRoleRoutes.get(
     "/studio/:studioId/roles",
     authenticateToken,
     authorizeRoles(["admin", "manager"]),
-    authorizeStudioPermission([StudioPermission.EMPLOYEE_ROLE_PERMISSION_READ]),
     async (req, res, next) => {
         try {
             const studioRoleService: StudioRoleService = diManagerV2.get(
@@ -212,7 +211,7 @@ studioRoleRoutes.put(
                 return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
 
-            const relationship = await (StudioEmployee as any).findOne({
+            const relationship = await StudioEmployee.findOne({
                 where: {
                     employeeId: req.params.employeeId,
                     studioId: req.params.studioId,

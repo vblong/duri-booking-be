@@ -8,8 +8,9 @@ export const sequelize = new Sequelize(
   process.env.DB_PASSWORD,
   {
     host: "localhost",
-    dialect: "mysql"
-  }
+    port: Number(process.env.DB_PORT) || 3306,
+    dialect: "mysql",
+  },
 );
 
 export async function syncDB() {
@@ -44,11 +45,11 @@ export async function runMigrations() {
     const migrations = await umzug.up();
     console.log(
       "Migrations run:",
-      migrations.map((m) => m.name)
+      migrations.map((m) => m.name),
     );
-    return Promise.resolve(true);
+    return true;
   } catch (err) {
     console.error("Migration error:", err);
-    return Promise.reject(new Error("Migration failed"));
+    throw new Error("Migration failed");
   }
 }

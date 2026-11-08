@@ -11,7 +11,7 @@ export const SERVICE_TOKEN = {
   STUDIO_SETTING: "StudioSettings",
   STUDIO_EMPLOYEE: "StudioEmployeeService",
   STUDIO_ROLE: "StudioRoleService",
-  STUDIO_EMPLOYEE_WORKING_TIME: "StudioEmployeeWorkingTime",
+  StudioEmployeeWorkingTime: "StudioEmployeeWorkingTime",
   StudioEmployeeImage: "StudioEmployeeImage",
   SERVICE_EMPLOYEE: "serviceEmployeeService",
   SERVICE_EXTRA_EMPLOYEE: "serviceExtraEmployeeService",
@@ -39,6 +39,7 @@ export const SERVICE_TOKEN = {
 
 export const DiToken = { ...SERVICE_TOKEN };
 
+// TODO Deprecated: no more usage (only diManager v1 which is also deprecated)
 export const SERVICE_MODEL_TOKEN = {
   USER: "User",
   BOOKING_TYPE: "BookingType",
