@@ -1,17 +1,16 @@
 import { Op } from "sequelize";
-import { StudioEmployee } from "../../../../db/model_registry.js";
 import {
   isPositiveNumberError,
   isStringError,
 } from "../../../../helper/endpoint_validator.js";
-import { diManager, diManagerV2 } from "../../../../main.js";
+import { StudioEmployee } from "../../studio/studio-employee/studio-employee.model.js";
+import { diManagerV2 } from "../../../../main.js";
 import {
-  DiToken,
-  SERVICE_TOKEN,
+  DiToken
 } from "../../../../modules/core/service-token.js";
-import { ServiceExtraEmployee } from "./service-extra-employee.model.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { ServiceExtra } from "../../service/service-extra/service_extra_model.js";
+import { ServiceExtraEmployee } from "./service-extra-employee.model.js";
 
 export class ServiceExtraEmployeeService {
   async getByServiceExtraId(serviceExtraId: string) {
@@ -28,7 +27,7 @@ export class ServiceExtraEmployeeService {
   }
 
   async getByStudioId(studioId: string) {
-    const employees = await (StudioEmployee as any).findAll({
+    const employees = await StudioEmployee.findAll({
       where: {
         studioId: studioId,
       },

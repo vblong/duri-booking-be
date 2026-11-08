@@ -28,7 +28,7 @@ import { defineServiceExtraEmployee } from "../src/modules/studio/service-extra-
 import { defineUserToken } from "../src/modules/user-token/user-token.model.js";
 import { defineRole } from "../src/modules/role/role.model.js";
 import { defineUserRole } from "../src/modules/user-role/user-role.model.js";
-import { defineStudioEmployee } from "../src/modules/studio/studio-employee/studio-employee.model.js";
+import { defineStudioEmployee, StudioEmployee } from "../src/modules/studio/studio-employee/studio-employee.model.js";
 import { defineStudioSetting } from "../src/modules/studio-settings/studio-settings.model.js";
 import { defineSubscriptionPlan } from "../src/modules/subscription-plan/subscription-plan.model.js";
 import { defineSubscriptionUser } from "../src/modules/subscription-user/subscription-user.model.js";
@@ -58,7 +58,7 @@ import { defineStudio, Studio } from "../src/modules/studio/studio_model.js";
 import { BookingService, defineBookingService } from "../src/modules/booking/booking-service/booking_service_model.js";
 
 export let User = null;
-export let UserToken = null;
+// export let UserToken = null;
 // export let Studio = null;
 // export let ServiceCatalog = null;
 // export let ServiceGroup = null;
@@ -69,7 +69,7 @@ export let UserToken = null;
 // export let Booking = null;
 // export let BookingType = null;
 // export let BookingService = null;
-export let StudioEmployee = null;
+// export let StudioEmployee = null;
 // export let StudioEmployeeWorkingTime = null;
 export let PaymentType = null;
 export let PaymentMetadata = null;
@@ -82,8 +82,7 @@ export function registerModels() {
   User = defineUser(sequelize);
   defineUserRole(sequelize);
   models["User"] = User;
-  UserToken = defineUserToken(sequelize);
-  models["UserToken"] = UserToken;
+  defineUserToken(sequelize);
 
   // Studio
   defineStudio(sequelize);
@@ -127,8 +126,7 @@ export function registerModels() {
   defineSubscriptionUserInvoice(sequelize);
   defineStudioEmployeeImage(sequelize);
 
-  StudioEmployee = defineStudioEmployee(sequelize);
-  models["StudioEmployee"] = StudioEmployee;
+  defineStudioEmployee(sequelize);
   StudioEmployee.belongsTo(StudioRoleModel, { foreignKey: "studioRoleId" });
   StudioRoleModel.hasMany(StudioEmployee, { foreignKey: "studioRoleId" });
 
