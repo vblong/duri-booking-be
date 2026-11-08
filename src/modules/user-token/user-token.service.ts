@@ -106,6 +106,21 @@ export class UserTokenService {
     }
   }
 
+  // Deletes tokens of the given type that expired more than `retentionDays` ago, including used ones
+  async deleteTokensExpiredBefore(type: TokenType, retentionDays: number) {
+    try {
+      const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+      return await UserToken.destroy({
+        where: {
+          type,
+          expiresAt: { [Op.lt]: cutoff },
+        },
+      });
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
   async cleanExpiredTokens() {
     try {
       await UserToken.destroy({

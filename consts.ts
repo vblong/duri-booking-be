@@ -4,6 +4,7 @@ export const Constants = {
   // ACCESS_TOKEN_TTL: 15, // 15 secs for testing
   REFRESH_TOKEN_TTL: 2_592_000_000, // 30 days
   STUDIO_MEMBER_TOKEN_TTL: 604_800_000, // 7 days,
+  EXPIRED_INVITATION_RETENTION_DAYS: 30, // unaccepted invitations are deleted this many days after expiry
   ROLE_MANAGER_LEVEL: 25,
   ROLE_CUSTOMER_LEVEL: 10,
   ROLE_OBSERVER_LEVEL: 1,

@@ -1,24 +1,24 @@
 import bcrypt from "bcrypt";
 import { Op } from "sequelize";
-import { User } from "../../../../db/model_registry.js";
 import { Constants } from "../../../../consts.js";
+import { User } from "../../../../db/model_registry.js";
 import { isStringError } from "../../../../helper/endpoint_validator.js";
 import { diManager, diManagerV2 } from "../../../../main.js";
-import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
 import {
   DiToken,
   SERVICE_TOKEN,
 } from "../../../../modules/core/service-token.js";
+import { MailSenderService } from "../../../../modules/mail-sender/mail-sender.service.js";
+import { LANGUAGE } from "../../../enums/language.enum.js";
+import { ErrorEnum, newError } from "../../errors/error.enum.js";
 import { EventBusService } from "../../events/event-bus.service.js";
 import { EventTypes } from "../../events/event-types.js";
-import { TokenType } from "../../user-token/user-token.model.js";
-import { UserRoleService } from "../../user-role/user-role.service.js";
-import { UserTokenService } from "../../user-token/user-token.service.js";
-import { StudioEmployee, StudioEmployeeRole } from "./studio-employee.model.js";
-import { Studio } from "../studio_model.js";
-import { ErrorEnum, newError } from "../../errors/error.enum.js";
-import { LANGUAGE } from "../../../enums/language.enum.js";
 import { ServiceService } from "../../service/service/service_service.js";
+import { UserRoleService } from "../../user-role/user-role.service.js";
+import { TokenType, UserToken } from "../../user-token/user-token.model.js";
+import { UserTokenService } from "../../user-token/user-token.service.js";
+import { Studio } from "../studio_model.js";
+import { StudioEmployee } from "./studio-employee.model.js";
 
 export interface StudioEmployeeActor {
   id: string;
@@ -266,10 +266,11 @@ export class StudioEmployeeService {
           actorFull.language,
         );
       }
-
-      // Create the relationship
+      
+      // Since the email existed, we only send the invitation email and do not create the relationship immediately
       if (userEmailExisted) return { relationship: {}, userEmailExisted };
 
+      // Create the relationship
       const relationship = await this.insertEmployee(
         user.id,
         studioId,
@@ -641,6 +642,78 @@ export class StudioEmployeeService {
       );
       if (!userToken) return null;
       return userToken;
+    } catch (err: any) {
+      throw new Error(err);
+    }
+  }
+
+  async getPendingInvitations(studioId: string) {
+    try {
+      const error = isStringError(studioId, "studioId");
+      if (error) throw new Error(String(error));
+
+      const now = new Date();
+      const tokens = await UserToken.findAll({
+        where: {
+          type: TokenType.STUDIO_MEMBER_INVITATION,
+          usedAt: null,
+          metadata: { [Op.like]: `%"studioId":"${studioId}"%` },
+        },
+        order: [["createdAt", "DESC"]],
+      });
+
+      const invitations = tokens
+        .map((t) => ({
+          token: t,
+          metadata: t.metadata
+            ? (JSON.parse(t.metadata) as InvitationMetadata & {
+                userEmailExisted?: boolean;
+              })
+            : null,
+        }))
+        .filter(({ metadata }) => metadata?.studioId === studioId);
+
+      const userIds = new Set<string>();
+      for (const { token, metadata } of invitations) {
+        userIds.add(token.userId);
+        if (metadata?.inviter) userIds.add(metadata.inviter);
+      }
+
+      const userService = diManager.get(SERVICE_TOKEN.USER);
+      const userModel = userService.getModel();
+      const users: any[] = await userModel.findAll({
+        where: { id: { [Op.in]: [...userIds] } },
+        attributes: ["id", "name", "email"],
+      });
+      const userById = new Map(users.map((u) => [u.id, u]));
+
+      const items = invitations.map(({ token, metadata }) => {
+        const invitee = userById.get(token.userId);
+        const inviter = metadata?.inviter
+          ? userById.get(metadata.inviter)
+          : undefined;
+        return {
+          id: token.id,
+          inviteeId: token.userId,
+          inviteeName: invitee?.name ?? null,
+          inviteeEmail: invitee?.email ?? null,
+          inviterId: metadata?.inviter ?? null,
+          inviterName: inviter?.name ?? null,
+          alias: metadata?.alias ?? null,
+          description: metadata?.description ?? null,
+          assignAllServices: metadata?.assignAllServices ?? false,
+          assignAllWorkingTimes: metadata?.assignAllWorkingTimes ?? false,
+          userEmailExisted: metadata?.userEmailExisted ?? false,
+          createdAt: token.createdAt,
+          expiresAt: token.expiresAt,
+          isExpired: token.expiresAt <= now,
+        };
+      });
+
+      return {
+        invitations: items,
+        expiredRetentionDays: Constants.EXPIRED_INVITATION_RETENTION_DAYS,
+      };
     } catch (err: any) {
       throw new Error(err);
     }

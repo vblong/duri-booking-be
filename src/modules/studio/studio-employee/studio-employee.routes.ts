@@ -245,6 +245,24 @@ studioEmployeeRoutes.post(
   },
 );
 
+// list pending (not yet accepted) invitations of a studio
+studioEmployeeRoutes.get(
+  "/studio/:studioId/studio-employee/invitations",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.EMPLOYEE_CREATE]),
+  async (req, res) => {
+    try {
+      const studioId = req.params.studioId as string;
+      const result =
+        await getStudioEmployeeService().getPendingInvitations(studioId);
+      return res.json(result);
+    } catch (err: any) {
+      return endpointError(res, err);
+    }
+  },
+);
+
 // link email to an existing employee
 studioEmployeeRoutes.post(
   "/studio/:studioId/studio-employee/link-email",

@@ -3,10 +3,12 @@ import { CustomerProfileService } from "../customers/customer-profile/customer-p
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
 import { deleteOldWaitListEntriesCron } from "./delete-old-waitlist.js";
+import { deleteExpiredInvitationsCron } from "./delete-expired-invitations.js";
 
 export function initCrons() {
     refreshProfilesCron();
     deleteOldWaitListEntriesCron();
+    deleteExpiredInvitationsCron();
 }
 
 let isRunning = false;
