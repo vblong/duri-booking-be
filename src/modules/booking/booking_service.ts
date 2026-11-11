@@ -145,6 +145,7 @@ export class BookingManagementService {
     }
   }
 
+  /** @deprecated Use changeBookingEmployeeV2 (booking_edit_v2.service.ts). Does not check the studio; to be removed. */
   async changeEmployee(
     bookingId: string,
     employeeId: string,
@@ -211,6 +212,7 @@ export class BookingManagementService {
 }
 
 // ADMIN
+/** @deprecated Use createBookingByManagerV2 (booking_create_v2.service.ts). Mixes host and UTC time, takes the studio from the body and finds customers across all studios; to be removed. */
 export async function create(input: {
   name: string;
   email: string;
@@ -441,6 +443,7 @@ export async function create(input: {
 }
 
 // CLIENT
+/** @deprecated Use createBookingV2 (booking_v2.service.ts). Depends on the host timezone; to be removed. */
 export async function createBooking(input: {
   name: string;
   email: string;
@@ -717,6 +720,7 @@ export async function createBooking(input: {
  * @param {*} employeeId: a 64base string
  * @returns true | false
  */
+/** @deprecated Conflicts are checked by createBookingV2. Depends on the host timezone; to be removed. */
 export async function isBookingTimeConflict(
   bookingTime: string,
   totalDurationInMinutes: number,
@@ -764,6 +768,7 @@ export async function isBookingTimeConflict(
   }
 }
 
+/** @deprecated Only used by the deprecated filterTimeslotsByAvailableResources (the V2 code uses hasEnoughResources); to be removed with it. */
 function getOverlapBookings(
   givenStart: Date,
   givenDuration: number,
@@ -782,6 +787,7 @@ function getOverlapBookings(
   return res;
 }
 
+/** @deprecated Only used by the deprecated createBooking / isBookingTimeConflict; to be removed with them. */
 function isConflicting(
   givenStart: Date,
   givenDuration: number,
@@ -800,6 +806,7 @@ function isConflicting(
   });
 }
 
+// TODO: the Booking.Cancelled event (which also updates the customer's cancel statistics) is only emitted when sendEmailNotification is true, so statistics depend on the email flag. Also bookingDTO.internal is never set (the booking has no such field), so the "not internal" check is always true and cancelling a vacation/block can send customer emails. Look it up from the booking type.
 export async function cancelBooking(
   id: string,
   sendEmailNotification: boolean,
@@ -846,6 +853,7 @@ export async function cancelBooking(
   }
 }
 
+/** @deprecated Use bookingEditAdminV2 (booking_edit_v2.service.ts). Depends on the host timezone; to be removed. */
 export async function bookingEditAdmin(input: any) {
   try {
     const { employeeId } = input;
@@ -924,6 +932,7 @@ export async function bookingEditAdmin(input: any) {
   }
 }
 
+/** @deprecated Use getAvailableTimeslotsV2 (booking_v2.service.ts). Depends on the host timezone; to be removed. */
 export async function getAvailableTimeslots(
   excludeBookingIds: string[],
   dateStr: string,
@@ -1180,6 +1189,7 @@ export async function getAvailableTimeslots(
 // Here foundSlots are string like 2024-06-05T10:00:00Z, which is 10:00 UTC,
 // But we mean 10:00 localtime, for example 10:00 Berlin time, which is 09:00 UTC
 // So we need to remove the "Z" at the end of the string to interpret it as local time
+/** @deprecated Only used by the deprecated getAvailableTimeslots; to be removed with it. */
 function fixAvailableSlotTime(
   foundSlots: string[],
   timezone: string,
@@ -1202,6 +1212,7 @@ function fixAvailableSlotTime(
   });
 }
 
+/** @deprecated Use hasEnoughResources (slot_calculator.js) with loadResourceContext (booking_v2.service.ts), which checks peak usage instead of adding up overlapping bookings; to be removed. */
 export async function filterTimeslotsByAvailableResources(
   slots: any,
   studioId: string,
@@ -1294,6 +1305,7 @@ export async function filterTimeslotsByAvailableResources(
   }
 }
 
+/** @deprecated Only used by the deprecated availability code (V2 uses loadStudioBookingsForDay); cuts days at UTC midnight; to be removed. */
 export async function getAllBookingByStudioDate(
   studioId: string,
   dateStr: string,

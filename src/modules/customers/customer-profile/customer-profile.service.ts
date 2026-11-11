@@ -1,8 +1,13 @@
+import { Temporal } from "@js-temporal/polyfill";
 import { col, fn, Op } from "sequelize";
 import { Constants } from "../../../../consts.js";
 import { sequelize } from "../../../../db/sequelize.js";
 import { convertTZ } from "../../../../helper/date_helper.js";
 import { normalizePhone } from "../../../../helper/phone_helper.js";
+import {
+    dbValueToLocal,
+    nowInTimezone,
+} from "../../../../helper/studio_time.js";
 import { diManager, diManagerV2 } from "../../../../main.js";
 import {
     DiToken,
@@ -30,12 +35,12 @@ export class CustomerProfileService {
         );
         eventBusService.on(EventTypes.Booking.Created, (data) => {
             const id = data.generatedBookingId || data.id;
-            if (id) this.updateProfileWithBooking(id);
+            if (id) return this.updateProfileWithBooking(id);
         });
 
         eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
             const id = data.generatedBookingId || data.id;
-            if (id) this.updateProfileCancelCount(id, data);
+            if (id) return this.updateProfileCancelCountV2(id, data);
         });
     }
 
@@ -180,6 +185,7 @@ export class CustomerProfileService {
         }
     }
 
+    /** @deprecated Use updateProfileCancelCountV2. Compares a host-local Date with the stored wall-clock time, and zeroes the customer's totals (Math.min where Math.max was meant); to be removed. */
     async updateProfileCancelCount(bookingId: string, bookingEventObj: any) {
         try {
             const bookingService: BookingManagementService = diManagerV2.get(DiToken.BOOKING);
@@ -214,6 +220,56 @@ export class CustomerProfileService {
 
             await profile.save();
 
+            return profile;
+        } catch (err: any) {
+            throw new Error(err);
+        }
+    }
+
+    /**
+     * Replacement for updateProfileCancelCount. Differences:
+     * - "is the booking still upcoming" compares the studio's wall-clock time with the
+     *   stored wall-clock time; no host timezone is involved
+     * - cancelling an upcoming booking takes its amount and one visit off the totals but
+     *   never below 0. The old code used Math.min(x, 0) where it meant "not below 0", so
+     *   every such cancellation set the customer's total spent, visits and average to 0
+     *   (or negative), and the average divided by zero when no visit was left.
+     */
+    async updateProfileCancelCountV2(bookingId: string, bookingEventObj: any) {
+        try {
+            const bookingService: BookingManagementService = diManagerV2.get(DiToken.BOOKING);
+            const booking = await bookingService.getById(bookingId);
+            if (!booking) throw newError(ErrorEnum.NotFound);
+
+            if (!booking.customerId)
+                throw new Error("Can't find customer from booking");
+            const profile = await CustomerProfile.findOne({
+                where: { customerId: booking.customerId },
+            });
+            if (!profile) throw newError(ErrorEnum.NotFound);
+
+            profile.cancelCount = profile.cancelCount + 1;
+
+            const timezone = bookingEventObj?.studio?.timezone?.length
+                ? bookingEventObj.studio.timezone
+                : "Europe/Berlin";
+            const stillUpcoming =
+                Temporal.PlainDateTime.compare(
+                    nowInTimezone(timezone),
+                    dbValueToLocal(new Date(booking.bookingTime)),
+                ) < 0;
+            if (stillUpcoming) {
+                const spent = Math.max(
+                    Number(profile.totalSpent) - Number(booking.bookingTotalPrice),
+                    0,
+                );
+                const visits = Math.max(Number(profile.totalVisits) - 1, 0);
+                profile.totalSpent = spent;
+                profile.totalVisits = visits;
+                profile.avgSpent = visits > 0 ? spent / visits : 0;
+            }
+
+            await profile.save();
             return profile;
         } catch (err: any) {
             throw new Error(err);
@@ -396,6 +452,7 @@ export class CustomerProfileService {
         }
     }
 
+    // TODO(data loss): customers without a profile row are DELETED here (toBeDeleted), and bookings keep customerId NULL. Also almost every call below (resyncProfile, save, destroy, add/removeTag) is not awaited, so failures only show up as "Unhandled promise rejection" log lines. Decide whether a missing profile should be created instead, and await the work.
     async resyncProfiles() {
         try {
             const BATCH_SIZE = 100;
@@ -436,6 +493,7 @@ export class CustomerProfileService {
         }
     }
 
+    // TODO: compares the real current time with lastVisitAt, which is the studio's wall-clock time stored as UTC; the error is the studio's UTC offset (hours), so a loyal/churn threshold can flip up to a day early or late. Use studioDateDaysAgo / a studio-aware "now" from studio_time.js (also in customer-tag.service.ts updateCustomerSystemTags).
     dayDiffFromNow(date: Date) {
         const now = new Date();
         const diff = Math.abs(now.getTime() - date.getTime());

@@ -1,3 +1,4 @@
+import { UniqueConstraintError } from "sequelize";
 import { diManagerV2 } from "../../../../main.js";
 import { DiToken } from "../../../../modules/core/service-token.js";
 import { ErrorEnum, newError } from "../../errors/error.enum.js";
@@ -44,11 +45,20 @@ export class CustomerTagMapService {
             });
             if (tagMap) return tagMap;
 
-            tagMap = await CustomerTagMap.create({
-                customerId,
-                tagId,
-            });
-            return tagMap;
+            try {
+                return await CustomerTagMap.create({
+                    customerId,
+                    tagId,
+                });
+            } catch (err) {
+                // Two requests added the same tag at once; the tag exists, which is the goal
+                if (!(err instanceof UniqueConstraintError)) throw err;
+                const existing = await CustomerTagMap.findOne({
+                    where: { customerId, tagId },
+                });
+                if (!existing) throw err;
+                return existing;
+            }
         } catch (err: any) {
             throw new Error(err);
         }

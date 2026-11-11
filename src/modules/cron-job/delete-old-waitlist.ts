@@ -17,7 +17,7 @@ export function deleteOldWaitListEntriesCron() {
                 const waitListService: WaitListService = diManagerV2.get(
                     DiToken.WaitList,
                 );
-                await waitListService.deleteOldEntries();
+                await waitListService.deleteOldEntriesV2();
                 console.timeEnd("waitlist-job");
             } catch (err) {
                 console.error("Cron: Delete old wait list entries failed:", err);

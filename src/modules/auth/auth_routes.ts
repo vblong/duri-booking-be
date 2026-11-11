@@ -1,13 +1,12 @@
 import bcrypt from "bcrypt";
 import { randomBytes } from "crypto";
 import express from "express";
-import jwt from "jsonwebtoken";
 import { Constants } from "../../../consts.js";
 import { pool } from "../../../db/db.js";
 import {
   authenticateToken,
   authorizeRoles,
-  SECRET_KEY,
+  signToken,
 } from "../../../helper/authentication.js";
 import {
   endpointBadRequest,
@@ -42,9 +41,8 @@ async function generateToken(user: any) {
         name: e.name,
         id: e.id,
       }));
-    return jwt.sign(
+    return signToken(
       { id: user.id, email: user.email, role: user.role, roles: assignedRoles },
-      SECRET_KEY,
       {
         expiresIn: Constants.ACCESS_TOKEN_TTL,
       },

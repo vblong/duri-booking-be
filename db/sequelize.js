@@ -10,6 +10,7 @@ export const sequelize = new Sequelize(
     host: "localhost",
     port: Number(process.env.DB_PORT) || 3306,
     dialect: "mysql",
+    timezone: "+00:00",
   },
 );
 

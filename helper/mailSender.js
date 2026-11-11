@@ -59,19 +59,7 @@ export async function getRawBookingTime(bookingId) {
   }
 }
 
-export function getRawBookingTimeParts(inputStr) {
-  const parts = inputStr.split(" ");
-  const dateParts = parts[0].split("-");
-  const timeParts = parts[1].split(":");
-  return {
-    date: Number.parseInt(dateParts[2]),
-    month: Number.parseInt(dateParts[1]) - 1,
-    year: Number.parseInt(dateParts[0]),
-    hours: Number.parseInt(timeParts[0]),
-    minutes: Number.parseInt(timeParts[1]),
-    seconds: 0,
-  };
-}
+export { getRawBookingTimeParts } from "./date_helper.js";
 
 // timeStr format: YYYY-MM-DD HH:mm:ss
 export function dbString2TimezoneDate(timeStr, timezone) {

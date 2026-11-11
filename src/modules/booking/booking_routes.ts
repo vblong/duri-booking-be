@@ -40,6 +40,21 @@ import {
   getAvailableTimeslots,
   getMyBookings,
 } from "./booking_service.js";
+import {
+  BookingV2Error,
+  createBookingV2,
+  getAvailableTimeslotsV2,
+} from "./booking_v2.service.js";
+import {
+  bookingEditAdminV2,
+  bookingNoteEditAdminV2,
+  changeBookingEmployeeV2,
+  rescheduleBookingV2,
+} from "./booking_edit_v2.service.js";
+import {
+  createBookingByManagerV2,
+  type ManagerBookingKind,
+} from "./booking_create_v2.service.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
 import { StudioService } from "../studio/studio_service.js";
 import { ServiceResourceService } from "../resource/service-resource/service-resource.service.js";
@@ -71,7 +86,15 @@ router.get("/booking/my", authenticateToken, async (req: any, res) => {
 });
 
 // PUBLIC Endpoint
+// Answers a BookingV2Error with its own status (400 bad input, 409 concurrent change)
+function endpointBookingError(res: any, err: any) {
+  if (err instanceof BookingV2Error)
+    return res.status(err.status).json({ message: err.message });
+  return endpointError(res, err);
+}
+
 // Todo make bookingTime epoch instead of string
+/** @deprecated Use POST /v2/booking-edit/:id. Depends on the host timezone and skips resource checks; to be removed. */
 router.post("/booking-edit/:id", async (req: any, res) => {
   try {
     const { id } = req.params;
@@ -259,6 +282,22 @@ router.post("/booking-edit/:id", async (req: any, res) => {
 });
 
 // PUBLIC Endpoint
+// Customer reschedule. Same request/response contract as /booking-edit/:id, but with
+// the full set of booking rules (see rescheduleBookingV2).
+router.post("/v2/booking-edit/:id", async (req: any, res) => {
+  try {
+    const { id } = req.params;
+    const { bookingTime, employeeId } = req.body;
+    await rescheduleBookingV2(id, { bookingTime, employeeId });
+    return res.status(200).json({ message: "success", booking: id });
+  } catch (err: any) {
+    console.log("Edit booking failed", err);
+    return endpointBookingError(res, err);
+  }
+});
+
+// PUBLIC Endpoint
+/** @deprecated Use POST /v2/available-timeslots. Depends on the host timezone; to be removed. */
 router.post("/available-timeslots", async (req: any, res) => {
   try {
     /** INPUT VALIDATION */
@@ -363,6 +402,29 @@ router.post("/available-timeslots", async (req: any, res) => {
 });
 
 // PUBLIC Endpoint
+// Same request/response contract as /available-timeslots. Slot strings are
+// "YYYY-MM-DDTHH:mm:00.000Z" holding the studio's wall-clock time.
+router.post("/v2/available-timeslots", async (req: any, res) => {
+  try {
+    const { serviceIds, date, studioId, excludeBookingIds, employeeIds } =
+      req.body;
+    const results = await getAvailableTimeslotsV2({
+      serviceIds,
+      date,
+      studioId,
+      excludeBookingIds,
+      employeeIds,
+    });
+    return res.json(results);
+  } catch (error: any) {
+    if (error?.message === ErrorEnum.BadRequest)
+      return endpointBadRequest(res, "No valid services/extras found");
+    return endpointError(res, error);
+  }
+});
+
+// PUBLIC Endpoint
+/** @deprecated Use POST /v2/make-booking. Depends on the host timezone; to be removed. */
 router.post("/make-booking", tryExtractUser, async (req: any, res) => {
   try {
     let input = { ...req.body };
@@ -376,6 +438,25 @@ router.post("/make-booking", tryExtractUser, async (req: any, res) => {
     return res.json(result);
   } catch (error: any) {
     return endpointError(res, error);
+  }
+});
+
+// PUBLIC Endpoint
+// Same request/response contract as /make-booking. bookingTime is the studio's
+// wall-clock time, format "YYYY-MM-DD HH:mm".
+router.post("/v2/make-booking", tryExtractUser, async (req: any, res) => {
+  try {
+    let input = { ...req.body };
+    if (req.user) {
+      input = {
+        ...input,
+        createdBy: req?.user?.id,
+      };
+    }
+    const result = await createBookingV2(input);
+    return res.json(result);
+  } catch (error: any) {
+    return endpointBookingError(res, error);
   }
 });
 
@@ -572,6 +653,7 @@ router.delete("/booking-cancle/:id", async (req, res) => {
 });
 
 // Create booking
+/** @deprecated Use POST /v2/studio/:studioId/booking. Takes the studio from the body's booking type and finds customers across all studios; to be removed. */
 router.post(
   "/studio/:studioId/booking",
   authenticateToken,
@@ -589,6 +671,7 @@ router.post(
 );
 
 //  Create non-customer binding booking (e.g block, vacation)
+/** @deprecated Use POST /v2/studio/:studioId/booking/other. Same implementation as the one above; to be removed. */
 router.post(
   "/studio/:studioId/booking/other",
   authenticateToken,
@@ -603,6 +686,53 @@ router.post(
       return endpointError(res, err);
     }
   },
+);
+
+// Same body as the old create: bookingTypeId, bookingTime, employeeId and, depending on
+// the type, serviceIds or bookingEndTime, plus optional customerId, name, email, phone,
+// notes, language, sendEmail. Responds { message: "success", booking: <id> }.
+const managerCreateHandler = (kind: ManagerBookingKind) => async (req: any, res: any) => {
+  try {
+    const b = req.body ?? {};
+    const booking = await createBookingByManagerV2({
+      studioId: req.params.studioId,
+      kind,
+      bookingTypeId: b.bookingTypeId,
+      bookingTime: b.bookingTime,
+      bookingEndTime: b.bookingEndTime,
+      employeeId: b.employeeId,
+      serviceIds: b.serviceIds,
+      customerId: b.customerId,
+      name: b.name,
+      email: b.email,
+      phone: b.phone,
+      notes: b.notes,
+      language: b.language,
+      sendEmail: b.sendEmail,
+      createdBy: req.user?.id,
+    });
+    return res.json({ message: "success", booking: booking.id });
+  } catch (err: any) {
+    return endpointBookingError(res, err);
+  }
+};
+
+// Appointment with customer and services (default booking type)
+router.post(
+  "/v2/studio/:studioId/booking",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_CREATE]),
+  managerCreateHandler("customer"),
+);
+
+// Internal booking such as block or vacation (non-default booking type)
+router.post(
+  "/v2/studio/:studioId/booking/other",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_CREATE_OTHER]),
+  managerCreateHandler("other"),
 );
 
 // Read bookings by customer ID
@@ -635,6 +765,7 @@ router.get(
 );
 
 
+// TODO(security): the handler reads studioId from the request body instead of :studioId, so the BOOKING_READ check below applies to a different studio than the one queried. Use req.params.studioId. Also part of the studio-ownership check sweep (wait-list PUT/DELETE, cancelBooking is public by id).
 router.post(
   "/studio/:studioId/getBookingByDates",
   authenticateToken,
@@ -777,6 +908,7 @@ router.post(
   },
 );
 
+/** @deprecated Use PUT /v2/studio/:studioId/booking/:id. Depends on the host timezone and does not check the studio; to be removed. */
 router.put(
   "/studio/:studioId/booking/:id",
   authenticateToken,
@@ -793,6 +925,7 @@ router.put(
   },
 );
 
+/** @deprecated Use PUT /v2/studio/:studioId/booking/:id/note. This one also changes time and employee; to be removed. */
 router.put(
   "/studio/:studioId/booking/:id/note",
   authenticateToken,
@@ -809,6 +942,47 @@ router.put(
   },
 );
 
+// Manager moves a booking. Body: bookingTime ("dd.mm.yyyy HH:mm" or "YYYY-MM-DD HH:mm"),
+// sendNotification, optional employeeId and customerNotes. Only the start time changes;
+// the end is start + the booking's stored duration.
+router.put(
+  "/v2/studio/:studioId/booking/:id",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_TIME_MANAGE]),
+  async (req: any, res) => {
+    try {
+      const { id, studioId } = req.params;
+      const result = await bookingEditAdminV2({ ...req.body, id, studioId });
+      return res.json(result);
+    } catch (err: any) {
+      return endpointBookingError(res, err);
+    }
+  },
+);
+
+// Manager edits the note only. Body: customerNotes.
+router.put(
+  "/v2/studio/:studioId/booking/:id/note",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_NOTE_MANAGE]),
+  async (req: any, res) => {
+    try {
+      const { id, studioId } = req.params;
+      const result = await bookingNoteEditAdminV2({
+        id,
+        studioId,
+        customerNotes: req.body?.customerNotes,
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return endpointBookingError(res, err);
+    }
+  },
+);
+
+/** @deprecated Use PUT /v2/studio/:studioId/booking/:bookingId/employee/:employeeId. Does not check that the booking belongs to the studio; to be removed. */
 router.put(
   "/studio/:studioId/booking/:bookingId/employee/:employeeId",
   authenticateToken,
@@ -830,6 +1004,28 @@ router.put(
       return res.json(result);
     } catch (err: any) {
       return endpointError(res, err);
+    }
+  },
+);
+
+// Manager hands a booking to another team member. Body: sendNotification (boolean).
+router.put(
+  "/v2/studio/:studioId/booking/:bookingId/employee/:employeeId",
+  authenticateToken,
+  authorizeRoles(["admin", "manager"]),
+  authorizeStudioPermission([StudioPermission.BOOKING_EMPLOYEE_MANAGE]),
+  async (req: any, res) => {
+    try {
+      const { studioId, bookingId, employeeId } = req.params;
+      const result = await changeBookingEmployeeV2({
+        bookingId,
+        studioId,
+        employeeId,
+        sendNotification: req.body?.sendNotification,
+      });
+      return res.json(result);
+    } catch (err: any) {
+      return endpointBookingError(res, err);
     }
   },
 );

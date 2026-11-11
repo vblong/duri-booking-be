@@ -5,10 +5,7 @@ import handlebars from "handlebars";
 import fs from "node:fs";
 import path from "node:path";
 import { Constants } from "../../consts.js";
-import {
-  formatMinutes,
-  timeString2TimezoneDate,
-} from "../../helper/date_helper.js";
+import { formatMinutes } from "../../helper/date_helper.js";
 import {
   createICSBookingEvent,
   getBookingTimeWithTimezone,
@@ -35,29 +32,47 @@ dayjs.extend(timezone);
 export class MailSenderService {
   private readonly DAYJS_DE = "dddd, DD.MM.YYYY HH:mm";
 
+  // A stored wall-clock time ("YYYY-MM-DD HH:mm[:ss]", e.g. the old time of a rescheduled
+  // booking) is already the time to show. Parse and format it as UTC so no timezone shift
+  // happens, whatever timezone the server runs in. (The previous code converted it as if
+  // it were an instant, which showed it 1-2 hours late on a UTC server.)
+  private formatWallClock(timeStr: string): string | null {
+    const parsed = dayjs.utc(timeStr);
+    return parsed.isValid() ? parsed.format(this.DAYJS_DE) : null;
+  }
+
   register() {
     const eventBusService: EventBusService = diManagerV2.get(
       SERVICE_TOKEN.EVENT_BUS,
     );
-    eventBusService.on(EventTypes.Booking.Created, (data) => {
-      void this.sendBookingConfirmationEmail(data);
-      void this.sendBookingConfirmationEmailEmployee(data);
-    });
+    // One listener per action: each failure is logged on its own and none blocks another
+    eventBusService.on(EventTypes.Booking.Created, (data) =>
+      this.sendBookingConfirmationEmail(data),
+    );
+    eventBusService.on(EventTypes.Booking.Created, (data) =>
+      this.sendBookingConfirmationEmailEmployee(data),
+    );
 
-    eventBusService.on(EventTypes.Booking.Cancelled, (data) => {
-      void this.sendBookingCancellationEmail(data);
-      void this.sendBookingCancellationEmailEmployee(data);
-    });
+    eventBusService.on(EventTypes.Booking.Cancelled, (data) =>
+      this.sendBookingCancellationEmail(data),
+    );
+    eventBusService.on(EventTypes.Booking.Cancelled, (data) =>
+      this.sendBookingCancellationEmailEmployee(data),
+    );
 
-    eventBusService.on(EventTypes.Booking.Rescheduled, (data) => {
-      void this.sendBookingRescheduleEmail(data);
-      void this.sendBookingRescheduleEmailEmployee(data);
-    });
+    eventBusService.on(EventTypes.Booking.Rescheduled, (data) =>
+      this.sendBookingRescheduleEmail(data),
+    );
+    eventBusService.on(EventTypes.Booking.Rescheduled, (data) =>
+      this.sendBookingRescheduleEmailEmployee(data),
+    );
 
-    eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) => {
-      void this.sendBookingEmployeeChangedEmail(data);
-      void this.sendBookingEmployeeChangedEmail(data, true);
-    });
+    eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) =>
+      this.sendBookingEmployeeChangedEmail(data),
+    );
+    eventBusService.on(EventTypes.Booking.EmployeeChanged, (data) =>
+      this.sendBookingEmployeeChangedEmail(data, true),
+    );
   }
 
   renderTemplate(templateName: string, language: string, data: any) {
@@ -616,16 +631,8 @@ export class MailSenderService {
     const recipient = [owner?.email];
 
     // Old booking time
-    let oldBookingTime = null;
-    if (oldTimeStr) {
-      const timezonedOldBookingTime = timeString2TimezoneDate(
-        oldTimeStr,
-        studio?.timezone,
-      );
-      oldBookingTime = dayjs(timezonedOldBookingTime)
-        .tz(booking.studio.timezone)
-        .format(this.DAYJS_DE);
-    }
+    let oldBookingTime: string | null = null;
+    if (oldTimeStr) oldBookingTime = this.formatWallClock(oldTimeStr);
 
     // Time
     const timezonedTime = await getBookingTimeWithTimezone(
@@ -767,16 +774,8 @@ export class MailSenderService {
     } else recipient.push(booking.customerEmail);
 
     // Old booking time
-    let oldBookingTime = null;
-    if (oldTimeStr) {
-      const timezonedOldBookingTime = timeString2TimezoneDate(
-        oldTimeStr,
-        studio?.timezone,
-      );
-      oldBookingTime = dayjs(timezonedOldBookingTime)
-        .tz(booking.studio.timezone)
-        .format(this.DAYJS_DE);
-    }
+    let oldBookingTime: string | null = null;
+    if (oldTimeStr) oldBookingTime = this.formatWallClock(oldTimeStr);
 
     // Time
     const timezonedTime = await getBookingTimeWithTimezone(
@@ -962,16 +961,8 @@ export class MailSenderService {
         recipient.push(oldEmployee.email);
 
       // Old booking time
-      let oldBookingTime = null;
-      if (oldTimeStr) {
-        const timezonedOldBookingTime = timeString2TimezoneDate(
-          oldTimeStr,
-          studio?.timezone,
-        );
-        oldBookingTime = dayjs(timezonedOldBookingTime)
-          .tz(booking.studio.timezone)
-          .format(this.DAYJS_DE);
-      }
+      let oldBookingTime: string | null = null;
+      if (oldTimeStr) oldBookingTime = this.formatWallClock(oldTimeStr);
 
       // Old employee name
       let oldEmployeeName = null;

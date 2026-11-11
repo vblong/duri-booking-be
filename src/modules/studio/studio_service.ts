@@ -17,9 +17,9 @@ export class StudioService {
   registerEventListeners() {
     const eventBusService = diManagerV2.get(DiToken.EVENT_BUS);
 
-    eventBusService.on(EventTypes.Store.Created, (data: any) => {
-      this.createStoreDefaultRoles(data);
-    });
+    eventBusService.on(EventTypes.Store.Created, (data: any) =>
+      this.createStoreDefaultRoles(data),
+    );
   }
 
   async getMyStudios(employeeId: string) {

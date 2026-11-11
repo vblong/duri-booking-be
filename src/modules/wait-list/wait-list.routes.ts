@@ -6,6 +6,7 @@ import {
 import {
     endpointBoolean,
     endpointError,
+    endpointStatusError,
 } from "../../../helper/endpoint_helper.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken, SERVICE_TOKEN } from "../../../modules/core/service-token.js";
@@ -63,6 +64,7 @@ waitListRoutes.post("/wait-list", async (req, res) => {
 });
 
 // get by studio and date ranges
+/** @deprecated Use POST /v2/studio/:studioId/wait-list. Reads studioId from the body instead of the URL the permission was checked for, and takes the UTC date of the instants it is sent; to be removed. */
 waitListRoutes.post(
     "/studio/:studioId/wait-list",
     authenticateToken,
@@ -89,7 +91,36 @@ waitListRoutes.post(
     },
 );
 
+// get by studio and date ranges. Body: statuses, dateFrom, dateTo ("YYYY-MM-DD" or an ISO
+// date-time, read in the studio's timezone, both inclusive), includeFlexible.
+waitListRoutes.post(
+    "/v2/studio/:studioId/wait-list",
+    authenticateToken,
+    authorizeRoles(["admin", "manager"]),
+    authorizeStudioPermission([StudioPermission.BOOKING_WAITLIST_READ]),
+    async (req: any, res) => {
+        try {
+            const { studioId } = req.params;
+            const { statuses, dateFrom, dateTo, includeFlexible } = req.body ?? {};
+            const waitListService: WaitListService = diManagerV2.get(
+                DiToken.WaitList,
+            );
+            const entries = await waitListService.getByStudioV2(
+                studioId,
+                statuses,
+                dateFrom,
+                dateTo,
+                includeFlexible,
+            );
+            return res.json(entries);
+        } catch (err: any) {
+            return endpointStatusError(res, err);
+        }
+    },
+);
+
 // update
+// TODO(security): the entry is not checked to belong to :studioId, so a manager of any studio can change another studio's entry by id. Same for delete below. Needs the studio check sweep (see getBookingByDates).
 waitListRoutes.put(
     "/studio/:studioId/wait-list/:id",
     authenticateToken,
@@ -111,6 +142,7 @@ waitListRoutes.put(
 );
 
 // delete
+// TODO(security): see the update route above, the entry is not checked to belong to :studioId.
 waitListRoutes.delete(
     "/studio/:studioId/wait-list/:id",
     authenticateToken,

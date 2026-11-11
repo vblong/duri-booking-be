@@ -23,13 +23,13 @@ export class CustomerTagService {
             SERVICE_TOKEN.EVENT_BUS,
         );
 
-        eventBusService.on(EventTypes.Booking.Created, (data) => {
-            this.updateCustomerSystemTags(data);
-        });
+        eventBusService.on(EventTypes.Booking.Created, (data) =>
+            this.updateCustomerSystemTags(data),
+        );
 
-        eventBusService.on(EventTypes.Store.Created, (data) => {
-            this.createStoreSystemTag(data);
-        });
+        eventBusService.on(EventTypes.Store.Created, (data) =>
+            this.createStoreSystemTag(data),
+        );
     }
 
     async getMyStudios(actorId: string, studioId: string) {
@@ -92,7 +92,7 @@ export class CustomerTagService {
         try {
             const allStudios = await Studio.findAll({ raw: true });
             for (const s of allStudios) {
-                this.createStoreSystemTag({ id: s.id });
+                await this.createStoreSystemTag({ id: s.id });
             }
             return true;
         } catch (err: any) {
@@ -174,15 +174,16 @@ export class CustomerTagService {
             const newTag = storeTags.find((t) => t.name === CustomerSystemTag.NEW);
             if (!vipTag || !loyalTag || !churnRiskTag || !newTag) {
                 // skip calculation this time and will
-                this.createStoreSystemTag({ id: storeId });
+                await this.createStoreSystemTag({ id: storeId });
                 return;
             }
 
+            // TODO: lastVisit is studio wall-clock time stored as UTC but "now" is the real time, so the day thresholds below are off by the studio's UTC offset (see dayDiffFromNow in customer-profile.service.ts).
             const vipRequiredVisits = Constants.CUSTOMER.VIP_REQUIRED_VISITS;
             const churnRiskThreshold =
                 Constants.CUSTOMER.CHURN_RISK_LAST_VISIT_LARGER_THAN;
             const loyalThreshold = Constants.CUSTOMER.LOYAL_LAST_VISIT_WITHIN_DAYS;
-            sortByTotalSpent.forEach(async (c: any, idx: number) => {
+            const updateCustomerTags = async (c: any, idx: number) => {
                 const totalVisits = Number.parseInt(c?.profile?.totalVisits ?? "0");
                 // Update new tag
                 if (totalVisits === 1) {
@@ -220,7 +221,23 @@ export class CustomerTagService {
                         await customerTagMapService.removeTag(c.id, loyalTag.id);
                     }
                 }
-            });
+            };
+
+            // A few customers at a time (the DB pool is small). Every customer is handled on
+            // its own: one failure neither stops the others nor goes unnoticed. This used to
+            // be forEach(async ...), which dropped the promises so any failure here ended
+            // the whole process.
+            const BATCH_SIZE = 5;
+            for (let i = 0; i < sortByTotalSpent.length; i += BATCH_SIZE) {
+                const batch = sortByTotalSpent.slice(i, i + BATCH_SIZE);
+                const results = await Promise.allSettled(
+                    batch.map((c: any, j: number) => updateCustomerTags(c, i + j)),
+                );
+                for (const result of results) {
+                    if (result.status === "rejected")
+                        console.error("Updating a customer's system tags failed", result.reason);
+                }
+            }
 
             return;
         } catch (err: any) {

@@ -1,5 +1,6 @@
 export const Constants = {
   EURO_SYMBOL: "€",
+  // TODO(security): this is milliseconds, but jsonwebtoken reads a number as SECONDS, so access tokens live ~19 years (7000 days). Used as expiresIn in auth_routes.ts. Fix: pass ACCESS_TOKEN_TTL / 1000 there. Only new tokens get the short life; existing ones stay valid until JWT_SECRET is rotated or the legacy secret is disabled.
   ACCESS_TOKEN_TTL: 604_800_000, // 7 days
   // ACCESS_TOKEN_TTL: 15, // 15 secs for testing
   REFRESH_TOKEN_TTL: 2_592_000_000, // 30 days

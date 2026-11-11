@@ -97,6 +97,7 @@ export class StudioEmployeeWorkingTimeService {
 
   // employeeId & studioId: uuid
   // datetime: Date object
+  /** @deprecated Reads the shift with host-local Date setters. V2 uses getEmployeeShift (booking_v2.service.ts); to be removed. */
   async isTimeOutsideShift(
     studioId: string,
     employeeId: string,

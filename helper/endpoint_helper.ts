@@ -1,3 +1,5 @@
+import { StatusError } from "../src/modules/errors/status-error.js";
+
 export function endpointBoolean(res: any, result = false) {
   if (result) return endpointSuccess(res);
   return endpointBadRequest(res);
@@ -17,4 +19,11 @@ export function endpointError(
 ) {
   if (error) return res.status(500).json({ message: error.message });
   return res.status(500).json({ message: message });
+}
+
+// Answers a StatusError with its own status (400 bad input, 404, ...), anything else as 500
+export function endpointStatusError(res: any, error: Error | null) {
+  if (error instanceof StatusError)
+    return res.status(error.status).json({ message: error.message });
+  return endpointError(res, error);
 }

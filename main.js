@@ -1,4 +1,5 @@
 import "./env.js"; // Make sure this line is always at the top
+import "./helper/install_process_safety.js"; // keep this second: logs unhandled rejections instead of exiting
 import bodyParser from "body-parser";
 import cors from "cors";
 import express from "express";
@@ -120,7 +121,12 @@ console.log("Args:", process.argv);
 
 // Database
 registerModels();
-syncDB();
+// Fire-and-forget as before, but a failure must still stop the process: the global
+// unhandledRejection handler would otherwise let a half initialised server run on.
+syncDB().catch((err) => {
+  console.error("Database sync failed, stopping", err);
+  process.exit(1);
+});
 
 // Configure dayjs
 dayjs.extend(customParseFormat);
@@ -155,17 +161,25 @@ try {
 
   // Sync Database and Start Server
   app.listen(port, ADDR, async () => {
-    await initializeDatabase(); // todo deprecated this
+    // A server that could not finish starting (no event listeners, no crons, no roles)
+    // must stop, not run on half initialised: the global unhandledRejection handler
+    // would otherwise hide the failure.
+    try {
+      await initializeDatabase(); // todo deprecated this
 
-    registerEventListeners();
+      registerEventListeners();
 
-    initTranslation();
+      initTranslation();
 
-    initCrons();
+      initCrons();
 
-    initRoles();
+      await initRoles();
 
-    console.log(`Server is running on http://${ADDR}:${port}`);
+      console.log(`Server is running on http://${ADDR}:${port}`);
+    } catch (err) {
+      console.error("Failed to finish starting Duri Booking, stopping", err);
+      process.exit(1);
+    }
   });
 } catch (err) {
   console.error(`Failed to start Duri Booking`, err);

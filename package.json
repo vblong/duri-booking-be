@@ -49,7 +49,7 @@
     "build": "tsc",
     "dev": "nodemon",
     "socket-scan": "socket scan create .",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node scripts/run-tests.mjs"
   },
   "type": "module",
   "version": "1.0.0"

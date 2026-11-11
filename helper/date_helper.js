@@ -1,8 +1,21 @@
+// Input: "YYYY-MM-DD HH:mm[:ss]"
+export function getRawBookingTimeParts(inputStr) {
+  const parts = inputStr.split(" ");
+  const dateParts = parts[0].split("-");
+  const timeParts = parts[1].split(":");
+  return {
+    date: Number.parseInt(dateParts[2]),
+    month: Number.parseInt(dateParts[1]) - 1,
+    year: Number.parseInt(dateParts[0]),
+    hours: Number.parseInt(timeParts[0]),
+    minutes: Number.parseInt(timeParts[1]),
+    seconds: 0,
+  };
+}
+
 // Input: dd.mm.yyyy hh:mm
-
-import { getRawBookingTimeParts } from "./mailSender.js";
-
 // Output: Date object
+/** @deprecated Builds a UTC Date and callers then mix it with host-local setters. Use parseGermanDateTime from studio_time.js; to be removed. */
 export function germanString2Date(input) {
   const [datePart, timePart] = input.split(" ");
   const [day, month, year] = datePart.split(".").map(Number);
@@ -18,6 +31,7 @@ export function germanString2Date(input) {
 
 // Input: Date object
 // Output: hh.MM.yyyy HH:mm
+/** @deprecated Unused. Use localToGermanString from studio_time.js; to be removed. */
 export function date2GermanString(date) {
   const pad = (n) => n.toString().padStart(2, "0");
 
@@ -33,6 +47,7 @@ export function date2GermanString(date) {
 
 // Input: Date object
 // output: a string fit database
+/** @deprecated Reads a Date with UTC getters, which only matches DBString2Date on a UTC host. Use localToDbString / localToDbValue from studio_time.js; to be removed. */
 export function date2DBString(date) {
   const pad = (n) => n.toString().padStart(2, "0");
 
@@ -47,6 +62,7 @@ export function date2DBString(date) {
 }
 
 // eg: 2025-07-10 14:30 to Date
+/** @deprecated Builds the Date in the host timezone. Use parseLocalDateTime from studio_time.js. To be removed. */
 export function DBString2Date(timeString) {
   const [datePart, timePart] = timeString.split(" ");
   const [year, month, day] = datePart.split("-").map(Number);
@@ -58,6 +74,7 @@ export function DBString2Date(timeString) {
 
 /**
  *
+ * @deprecated Parses and reads in the host timezone. Use parseLocalDate + dayName from studio_time.js. To be removed.
  * @param {*} dateString : example: "2025-07-29"
  * @returns
  */
@@ -139,6 +156,7 @@ export function compareHours(time1, time2) {
   return 0;
 }
 
+/** @deprecated Unused; cuts days at UTC midnight. Use studioDayInstants / dayRange from studio_time.js if needed again; to be removed. */
 export function splitIntoDailyRanges(startTime, endTime) {
   const result = [];
 
@@ -176,6 +194,7 @@ export function splitIntoDailyRanges(startTime, endTime) {
   return result;
 }
 
+/** @deprecated Returns a Date shifted into the host timezone. Use nowInTimezone from studio_time.js. To be removed. */
 export function convertTZ(date, tzString) {
   return new Date(
     (typeof date === "string" ? new Date(date) : date).toLocaleString("en-US", {
@@ -184,6 +203,7 @@ export function convertTZ(date, tzString) {
   );
 }
 
+/** @deprecated Builds a host-local Date and callers then treat it as an instant, which is off by the studio's UTC offset on any server not in the studio's timezone. For display use dayjs.utc(timeStr) on the stored wall-clock string; to be removed. */
 export function timeString2TimezoneDate(timeStr, timezone) {
   const datetime = convertTZ(new Date(), timezone);
   const timeParts = getRawBookingTimeParts(timeStr);
@@ -192,6 +212,7 @@ export function timeString2TimezoneDate(timeStr, timezone) {
   return datetime;
 }
 
+/** @deprecated Unused; mixes host-local and UTC getters. Use the Temporal fields of studio_time.js values; to be removed. */
 export function getDateParts(date, utc = false) {
   const day = utc ? date.getUTCDate() : date.getDate();
   const month = utc ? date.getUTCMonth() : date.getMonth();

@@ -10,12 +10,21 @@ export const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
+  timezone: "Z", // serialize Date parameters as UTC, same as Sequelize
   typeCast: function (field, next) {
     if (field.type === "DATETIME" || field.type === "TIMESTAMP") {
       return field.string(); // Return as a string instead of a Date object
     }
     return next();
   },
+});
+
+// TIMESTAMP columns are converted with the session timezone. Sequelize sets +00:00 for
+// its own connections; do the same here so raw queries never depend on the server setting.
+pool.pool.on("connection", (connection) => {
+  connection.query("SET time_zone = '+00:00'", (err) => {
+    if (err) console.error("Could not set DB session time zone", err);
+  });
 });
 
 // Ensure the users table exists

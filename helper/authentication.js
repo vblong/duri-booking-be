@@ -1,8 +1,9 @@
-import jwt from "jsonwebtoken";
 import { User } from "../db/model_registry.js";
 import { Role } from "../src/modules/role/role.model.js";
 import { UserRole } from "../src/modules/user-role/user-role.model.js";
-export const SECRET_KEY = "your_secret_key";
+import { verifyToken } from "./token.js";
+
+export { SECRET_KEY, signToken, verifyToken } from "./token.js";
 
 export const tryExtractUser = (req, res, next) => {
   let token = req.headers["authorization"];
@@ -18,10 +19,12 @@ export const tryExtractUser = (req, res, next) => {
     token = parts[0];
   }
 
-  jwt.verify(token, SECRET_KEY, (err, user) => {
-    req.user = user;
-    next();
-  });
+  try {
+    req.user = verifyToken(token);
+  } catch {
+    req.user = undefined;
+  }
+  next();
 };
 
 export const authenticateToken = async (req, res, next) => {
@@ -37,7 +40,7 @@ export const authenticateToken = async (req, res, next) => {
   }
 
   try {
-    const payload = jwt.verify(token, SECRET_KEY);
+    const payload = verifyToken(token);
 
     const user = await User?.findByPk(payload.id);
     if (!user) {

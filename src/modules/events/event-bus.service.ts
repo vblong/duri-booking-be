@@ -1,4 +1,5 @@
 import EventEmitter from "node:events";
+import { guardListener } from "../../../helper/safe_listener.js";
 
 export class EventBusService {
     private readonly emitter = new EventEmitter();
@@ -7,7 +8,14 @@ export class EventBusService {
         this.emitter.emit(event, data);
     }
 
-    on(event: string, listener: (data?: any) => void) {
-        this.emitter.on(event, listener);
+    // A failing listener is logged with its event name and affects nobody else. Async
+    // listeners must return their promise so the failure can be caught here.
+    on(event: string, listener: (data?: any) => unknown) {
+        this.emitter.on(
+            event,
+            guardListener(listener, (err: unknown) =>
+                console.error(`Event listener for ${event} failed`, err),
+            ),
+        );
     }
 }
