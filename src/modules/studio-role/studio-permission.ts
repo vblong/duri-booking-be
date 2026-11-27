@@ -13,7 +13,7 @@ export const StudioPermission = {
   BOOKING_NOTE_MANAGE: "booking.note.manage",
   BOOKING_EMPLOYEE_MANAGE: "booking.employee.manage",
   BOOKING_UPDATEDAT_READ: "booking.updatedat.read", // By commenting this permission, no one can see the last updated time of the booking. Safer in terms of tax office issues
-  // BOOKING_CANCELLATION_MANAGE: "booking.cancellation.manage",  // By commenting this permission, only owner can cancel booking. This is safer in terms of tax office issues
+  BOOKING_CANCELLATION_MANAGE: "booking.cancellation.manage", // Allows a role to cancel/delete a booking. Not granted to the default employee role
   BOOKING_WAITLIST_READ: "booking.waitlist.read",
   BOOKING_WAITLIST_MANAGE: "booking.waitlist.manage",
 
