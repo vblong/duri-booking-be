@@ -139,7 +139,24 @@ router.post(
   authorizeRoles(["admin"]),
   async (req, res) => {
     try {
-      const { priceId, userId } = req.body;
+      const { priceId, userId, trialPeriodDays: trialDaysInput } = req.body;
+
+      let trialPeriodDays = 30;
+      if (
+        trialDaysInput !== undefined &&
+        trialDaysInput !== null &&
+        trialDaysInput !== ""
+      ) {
+        const parsed = Number(trialDaysInput);
+        if (!Number.isInteger(parsed) || parsed < 0 || parsed > 180) {
+          return endpointBadRequest(
+            res,
+            "trialPeriodDays must be an integer between 0 and 180",
+          );
+        }
+        trialPeriodDays = parsed;
+      }
+
       const stripeService: StripeService = diManagerV2.get(
         SERVICE_TOKEN.STRIPE,
       );
@@ -155,6 +172,9 @@ router.post(
         line_items: [{ price: priceId, quantity: 1 }],
         subscription_data: {
           metadata: { user_id: userId },
+          ...(trialPeriodDays > 0
+            ? { trial_period_days: trialPeriodDays }
+            : {}),
         },
         metadata: {
           user_id: userId,

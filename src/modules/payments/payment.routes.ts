@@ -1,6 +1,7 @@
 import express from "express";
 import { authenticateToken } from "../../../helper/authentication.js";
 import {
+  endpointBadRequest,
   endpointBoolean,
   endpointError,
 } from "../../../helper/endpoint_helper.js";
@@ -90,7 +91,22 @@ router.post(
           process.env.STRIPE_WEBHOOK_SECRET!,
         );
       } catch (err: any) {
-        return endpointError(req, err);
+        // Invalid signature: reject without asking Stripe to retry.
+        return endpointBadRequest(res, err?.message);
+      }
+
+      const data: any = event.data.object;
+
+      // Manually created Stripe payment links (e.g. extra services) are not
+      // linked to an app account. Stripe still delivers their events here, so
+      // ignore any event that does not carry an app user_id. Otherwise these
+      // events would throw (missing plan/user) or insert orphan invoices.
+      const userId =
+        data?.metadata?.user_id ??
+        data?.parent?.subscription_details?.metadata?.user_id;
+      if (!userId) {
+        console.log(`Stripe event ${event.type} ignored: no user_id metadata`);
+        return res.json({ received: true, ignored: true });
       }
 
       switch (event.type) {
@@ -98,11 +114,11 @@ router.post(
           console.log("====== TODO customer.created");
           break;
         case "checkout.session.completed":
-          subscriptionUserService.onCheckoutSessionCompleted(event.data.object);
+          await subscriptionUserService.onCheckoutSessionCompleted(data);
           break;
 
         case "invoice.paid":
-          suInvoiceService.onInvoicePaid(event.data.object);
+          await suInvoiceService.onInvoicePaid(data);
           break;
 
         case "invoice.payment_failed":
@@ -110,24 +126,18 @@ router.post(
 
           break;
         case "customer.subscription.created":
-          subscriptionUserService.onCustomerSubscriptionCreated(
-            event.data.object,
-          );
+          await subscriptionUserService.onCustomerSubscriptionCreated(data);
           break;
         case "customer.subscription.updated":
-          subscriptionUserService.onCustomerSubscriptionUpdated(
-            event.data.object,
-          );
+          await subscriptionUserService.onCustomerSubscriptionUpdated(data);
           break;
 
         case "customer.subscription.deleted":
-          subscriptionUserService.onCustomerSubscriptionDeleted(
-            event.data.object,
-          );
+          await subscriptionUserService.onCustomerSubscriptionDeleted(data);
           break;
       }
 
-      res.json({ received: true });
+      return res.json({ received: true });
     } catch (err: any) {
       console.log("Some thing here?", err);
       return endpointError(res, err);
