@@ -53,6 +53,10 @@ import {
   defineStudioRolePermission,
   StudioRolePermission as StudioRolePermissionModel,
 } from "../src/modules/studio-role/studio-role-permission.model.js";
+import {
+  defineStudioSupportAccess,
+  StudioSupportAccess,
+} from "../src/modules/support-access/support-access.model.js";
 import { defineStudioEmployeeWorkingTime } from "../src/modules/studio-employee-working-time/studio-employee-working-time.model.js";
 import { defineStudio, Studio } from "../src/modules/studio/studio_model.js";
 import { BookingService, defineBookingService } from "../src/modules/booking/booking-service/booking_service_model.js";
@@ -88,6 +92,7 @@ export function registerModels() {
   defineStudio(sequelize);
   defineStudioRole(sequelize);
   defineStudioRolePermission(sequelize);
+  defineStudioSupportAccess(sequelize);
   defineStudioSetting(sequelize);
 
   // Service
@@ -149,6 +154,16 @@ export function registerModels() {
     foreignKey: "studioRoleId",
   });
   StudioRolePermissionModel.belongsTo(StudioRoleModel, {
+    foreignKey: "studioRoleId",
+  });
+
+  StudioSupportAccess.belongsTo(Studio, { foreignKey: "studioId" });
+  StudioSupportAccess.belongsTo(User, { foreignKey: "userId", as: "user" });
+  StudioSupportAccess.belongsTo(User, {
+    foreignKey: "grantedBy",
+    as: "grantor",
+  });
+  StudioSupportAccess.belongsTo(StudioRoleModel, {
     foreignKey: "studioRoleId",
   });
 

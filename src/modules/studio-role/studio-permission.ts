@@ -77,3 +77,11 @@ export function defaultEmployeeRolePermissions() {
     StudioPermission.CUSTOMER_TAG_READ,
   ];
 }
+
+/**
+ * Temporary support accounts (global role "moderator") get the full permission
+ * set. The scope is always limited to the studio they were granted access to.
+ */
+export function supportRolePermissions(): StudioPermissionKey[] {
+  return Object.values(StudioPermission);
+}

@@ -6,6 +6,9 @@ import { uuid } from "../../../helper/uuid_helper.js";
 import { EventTypes } from "../events/event-types.js";
 import { defaultEmployeeRolePermissions } from "../studio-role/studio-permission.js";
 import { Studio } from "./studio_model.js";
+import { StudioRole } from "../studio-role/studio-role.model.js";
+import { SUPPORT_ROLE_SLUG } from "../support-access/support-access.constants.js";
+import type { SupportAccessService } from "../support-access/support-access.service.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
 import { StudioCreateDTO } from "./StudioCreateDTO.js";
 import {
@@ -28,7 +31,32 @@ export class StudioService {
       const relationships = (
         await studioEmployeeService.getByEmployeeId(employeeId)
       ).map((e: any) => e.get({ plain: true }));
-      const workAtStudioIds = relationships.map((e: any) => e.studioId);
+
+      // A support account only sees the studio while its grant is alive.
+      const supportAccessService: SupportAccessService = diManagerV2.get(
+        DiToken.SUPPORT_ACCESS,
+      );
+      const activeSupportStudioIds = new Set(
+        await supportAccessService.activeStudioIdsForUser(employeeId),
+      );
+      const supportRoleIds = new Set(
+        (
+          (await StudioRole.findAll({
+            where: { slug: SUPPORT_ROLE_SLUG },
+            attributes: ["id"],
+            raw: true,
+          })) as { id: string }[]
+        ).map((role) => role.id),
+      );
+      const visibleRelationships = relationships.filter(
+        (relationship: any) =>
+          !supportRoleIds.has(relationship.studioRoleId) ||
+          activeSupportStudioIds.has(relationship.studioId),
+      );
+
+      const workAtStudioIds = visibleRelationships.map(
+        (e: any) => e.studioId,
+      );
       let studios = (
         await Studio.findAll({
           where: {
@@ -40,7 +68,8 @@ export class StudioService {
       ).map((e) => e.get({ plain: true }));
       studios = studios.map((e) => ({
         ...e,
-        relationship: relationships.find((f: any) => f.studioId === e.id) ?? {},
+        relationship:
+          visibleRelationships.find((f: any) => f.studioId === e.id) ?? {},
       }));
       return studios;
     } catch (err: any) {

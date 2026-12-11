@@ -1,4 +1,4 @@
-import { Op, UniqueConstraintError } from "sequelize";
+import { Op, QueryTypes, UniqueConstraintError } from "sequelize";
 import { User } from "../../../db/model_registry.js";
 import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
@@ -16,6 +16,8 @@ import { StudioRole } from "./studio-role.model.js";
 import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
 import { ErrorEnum, newError } from "../errors/error.enum.js";
 import { Studio } from "../studio/studio_model.js";
+import { SUPPORT_ROLE_SLUG } from "../support-access/support-access.constants.js";
+import type { SupportAccessService } from "../support-access/support-access.service.js";
 
 function generateSlug(value: string): string {
     const slug = value
@@ -39,8 +41,9 @@ async function generateUniqueSlug(
     excludedRoleId?: string,
 ): Promise<string> {
     const baseSlug = generateSlug(value);
-    let slug = baseSlug;
-    let suffix = 1;
+    // The support role slug is reserved and managed by SupportAccessService.
+    let slug = baseSlug === SUPPORT_ROLE_SLUG ? `${baseSlug}-1` : baseSlug;
+    let suffix = slug === baseSlug ? 1 : 2;
 
     while (
         await StudioRole.findOne({
@@ -91,19 +94,47 @@ export class StudioRoleService {
 
         if (!relationship) return false;
 
-        // Member who requests their own data has access
-        if (relationship.id === requestRelationshipId) return true;
+        // Member who requests their own data has access, but a support account
+        // must lose that access as soon as its grant expires.
+        if (relationship.id === requestRelationshipId) {
+            return !(await this.hasExpiredSupportAccess(studioId, employeeId));
+        }
 
         if (relationship.studioRoleId) {
-            const permission = await (StudioRolePermission as any).findOne({
-                where: {
-                    studioRoleId: relationship.studioRoleId,
-                    permissionKey,
-                    granted: true,
+            // The support role ("duri-support") only grants permissions while an
+            // active studio_support_access row exists. This denies access on
+            // expiry even before the cleanup cron runs.
+            const permissionRows = (await StudioRolePermission.sequelize!.query(
+                `SELECT p.id
+                 FROM studio_role_permission p
+                 INNER JOIN studio_role r ON r.id = p.studioRoleId
+                 LEFT JOIN studio_support_access a
+                   ON a.studioId = :studioId AND a.userId = :employeeId
+                 WHERE p.studioRoleId = :studioRoleId
+                   AND p.permissionKey = :permissionKey
+                   AND p.granted = 1
+                   AND (
+                     r.slug <> :supportRoleSlug
+                     OR (
+                       a.id IS NOT NULL
+                       AND a.studioRoleId = p.studioRoleId
+                       AND a.expiresAt > NOW()
+                     )
+                   )
+                 LIMIT 1`,
+                {
+                    replacements: {
+                        studioId,
+                        employeeId,
+                        studioRoleId: relationship.studioRoleId,
+                        permissionKey,
+                        supportRoleSlug: SUPPORT_ROLE_SLUG,
+                    },
+                    type: QueryTypes.SELECT,
                 },
-                raw: true,
-            });
-            return Boolean(permission);
+            )) as { id: string }[];
+
+            return permissionRows.length > 0;
         }
 
         // fall back to legacy logic
@@ -114,12 +145,35 @@ export class StudioRoleService {
         );
     }
 
+    private async hasExpiredSupportAccess(
+        studioId: string,
+        employeeId: string,
+    ): Promise<boolean> {
+        const rows = (await StudioRole.sequelize!.query(
+            `SELECT a.id
+             FROM studio_support_access a
+             WHERE a.studioId = :studioId
+               AND a.userId = :employeeId
+               AND a.expiresAt <= NOW()
+             LIMIT 1`,
+            {
+                replacements: { studioId, employeeId },
+                type: QueryTypes.SELECT,
+            },
+        )) as { id: string }[];
+
+        return rows.length > 0;
+    }
+
     async getByStudioId(studioId: string) {
-        return StudioRole.findAll({
+        const roles = await StudioRole.findAll({
             where: { studioId },
             include: [{ model: StudioRolePermission }],
             order: [["name", "ASC"]],
         });
+
+        // The support role is internal plumbing, not a role a salon can manage.
+        return roles.filter((role) => role.slug !== SUPPORT_ROLE_SLUG);
     }
 
     async getUserRoleInStudio(employeeId: string, studioId: string) {
@@ -245,6 +299,12 @@ export class StudioRoleService {
         throw new Error("Unable to generate a unique role slug");
     }
 
+    private assertNotSupportRole(role: StudioRole) {
+        if (role.slug === SUPPORT_ROLE_SLUG) {
+            throw newError(ErrorEnum.Prohibited);
+        }
+    }
+
     async updateRole(
         roleId: string,
         input: {
@@ -255,6 +315,9 @@ export class StudioRoleService {
     ) {
         const role = await StudioRole.findByPk(roleId);
         if (!role) return null;
+        // The support role is system-managed: its name, slug and permissions
+        // must stay in sync with the code.
+        this.assertNotSupportRole(role);
 
         const updates = {
             ...(input.description !== undefined
@@ -282,6 +345,7 @@ export class StudioRoleService {
 
         const role = await StudioRole.findByPk(studioRoleId);
         if (!role) return null;
+        this.assertNotSupportRole(role);
 
         const uniquePermissionKeys = [...new Set(permissionKeys)];
 
@@ -309,6 +373,7 @@ export class StudioRoleService {
     async deleteRole(roleId: string) {
         const role = await StudioRole.findByPk(roleId);
         if (!role) return false;
+        this.assertNotSupportRole(role);
 
         await StudioRole.sequelize!.transaction(async (transaction) => {
             await StudioEmployee.update(
@@ -375,8 +440,15 @@ export class StudioRoleService {
                 : [];
             const languageByUserId = new Map(creators.map((u) => [u.id, u.language]));
             const permissionKeys = [...new Set(defaultEmployeeRolePermissions())];
+            const supportAccessService: SupportAccessService = diManagerV2.get(
+                DiToken.SUPPORT_ACCESS,
+            );
 
             for (const studio of studios) {
+                // Support accounts must not survive the role wipe, otherwise
+                // they would be reassigned to the new default role below.
+                await supportAccessService.revokeAllForStudio(studio.id);
+
                 const language = languageByUserId.get(studio.createdBy);
                 // Languages without a translation file fall back to English
                 const name = t(

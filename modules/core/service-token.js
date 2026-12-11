@@ -11,6 +11,7 @@ export const SERVICE_TOKEN = {
   STUDIO_SETTING: "StudioSettings",
   STUDIO_EMPLOYEE: "StudioEmployeeService",
   STUDIO_ROLE: "StudioRoleService",
+  SUPPORT_ACCESS: "SupportAccessService",
   StudioEmployeeWorkingTime: "StudioEmployeeWorkingTime",
   StudioEmployeeImage: "StudioEmployeeImage",
   SERVICE_EMPLOYEE: "serviceEmployeeService",

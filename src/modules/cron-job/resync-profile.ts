@@ -4,11 +4,13 @@ import { diManagerV2 } from "../../../main.js";
 import { DiToken } from "../../../modules/core/service-token.js";
 import { deleteOldWaitListEntriesCron } from "./delete-old-waitlist.js";
 import { deleteExpiredInvitationsCron } from "./delete-expired-invitations.js";
+import { expireSupportAccessCron } from "./expire-support-access.js";
 
 export function initCrons() {
     refreshProfilesCron();
     deleteOldWaitListEntriesCron();
     deleteExpiredInvitationsCron();
+    expireSupportAccessCron();
 }
 
 let isRunning = false;

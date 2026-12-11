@@ -18,6 +18,9 @@ import { UserRoleService } from "../../user-role/user-role.service.js";
 import { TokenType, UserToken } from "../../user-token/user-token.model.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
 import { Studio } from "../studio_model.js";
+import { SUPPORT_ROLE_SLUG } from "../../support-access/support-access.constants.js";
+import type { SupportAccessService } from "../../support-access/support-access.service.js";
+import { StudioRole } from "../../studio-role/studio-role.model.js";
 import { StudioEmployee } from "./studio-employee.model.js";
 
 export interface StudioEmployeeActor {
@@ -114,10 +117,35 @@ export class StudioEmployeeService {
     }
   }
 
+  /**
+   * Ids of the reserved support role(s) of a studio. Support accounts are
+   * temporary and must never show up as regular staff (staff list, employee
+   * count for plan limits, ...).
+   */
+  private async supportStudioRoleIds(studioId: string): Promise<string[]> {
+    const roles = (await StudioRole.findAll({
+      where: { studioId, slug: SUPPORT_ROLE_SLUG },
+      attributes: ["id"],
+      raw: true,
+    })) as { id: string }[];
+
+    return roles.map((role) => role.id);
+  }
+
   async getByStudioId(studioId: string) {
     try {
+      const supportRoleIds = await this.supportStudioRoleIds(studioId);
+
       const relationships = await StudioEmployee.findAll({
-        where: { studioId: studioId },
+        where: supportRoleIds.length
+          ? {
+              studioId: studioId,
+              [Op.or]: [
+                { studioRoleId: null },
+                { studioRoleId: { [Op.notIn]: supportRoleIds } },
+              ],
+            }
+          : { studioId: studioId },
       });
       const employeeIds = relationships.map((se) => se.employeeId);
       const employees: any[] = await (User as any).findAll({
@@ -362,6 +390,13 @@ export class StudioEmployeeService {
 
       // Delete the relationship
       await relationShip.destroy();
+
+      // A removed support account must lose its grant too, otherwise the
+      // leftover grant would keep showing a countdown for a non-member.
+      const supportAccessService: SupportAccessService = diManagerV2.get(
+        DiToken.SUPPORT_ACCESS,
+      );
+      await supportAccessService.dropAccessForMembership(studioId, employeeId);
 
       return true;
     } catch (err: any) {

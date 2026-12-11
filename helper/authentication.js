@@ -85,6 +85,18 @@ export const authorizeRoles = (allowedRoles) => {
           .json({ message: "User role not found in the token" });
       }
 
+      // Support accounts (global role "moderator") may pass the coarse
+      // manager gate of studio-scoped endpoints. The real boundary is
+      // authorizeStudioPermission(), which only grants access to studios the
+      // account was explicitly given a (time-limited) support role in.
+      if (
+        allowedRoles.includes("manager") &&
+        userRoles.includes("moderator") &&
+        !userRoles.includes("manager")
+      ) {
+        userRoles.push("manager");
+      }
+
       const foundRole =
         allowedRoles.includes(userRole) ||
         allowedRoles.some((r) => userRoles.includes(r));

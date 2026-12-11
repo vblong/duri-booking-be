@@ -24,6 +24,7 @@ import { SubscriptionPlanService } from "../../subscription-plan/subscription-pl
 import { SubscriptionUserHistoryService } from "../../subscription-user-history/subscription-user-history.service.js";
 import { SubscriptionUserInvoiceService } from "../../subscription-user-invoice/subscription-user-invoice.service.js";
 import { SubscriptionUserService } from "../../subscription-user/subscription-user.service.js";
+import { SupportAccessService } from "../../support-access/support-access.service.js";
 import { UserRoleService } from "../../user-role/user-role.service.js";
 import { UserTokenService } from "../../user-token/user-token.service.js";
 import { WaitListServiceService } from "../../wait-list-services/wait-list-service.service.js";
@@ -71,6 +72,7 @@ export class DependencyManagerV2 {
     this.register(DiToken.SERVICE_EXTRA_EMPLOYEE, ServiceExtraEmployeeService);
     this.register(DiToken.STUDIO_EMPLOYEE, StudioEmployeeService);
     this.register(DiToken.STUDIO_ROLE, StudioRoleService);
+    this.register(DiToken.SUPPORT_ACCESS, SupportAccessService);
     this.register(DiToken.SUBSCRIPTION_PLAN, SubscriptionPlanService);
     this.register(DiToken.SUBSCRIPTION_USER, SubscriptionUserService);
     this.register(

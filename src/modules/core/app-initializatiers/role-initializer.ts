@@ -6,10 +6,11 @@ const defaultRoles = [
     { name: "Manager", level: Constants.ROLE_MANAGER_LEVEL },
     { name: "Customer", level: Constants.ROLE_CUSTOMER_LEVEL },
     { name: "Observer", level: Constants.ROLE_OBSERVER_LEVEL },
+    { name: "Moderator", level: Constants.ROLE_MODERATOR_LEVEL },
 ];
 export async function initRoles() {
     try {
-        // Create 4 basic roles for authentication purposes: admin | manager | observer | customer
+        // Create the basic roles for authentication purposes: admin | manager | observer | customer | moderator
         for (const r of defaultRoles) {
             const dbRole = await Role.findOne({
                 where: {

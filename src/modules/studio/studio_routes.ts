@@ -15,6 +15,7 @@ import { Studio } from "./studio_model.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
 import { StudioPermission } from "../studio-role/studio-permission.js";
 import { ErrorEnum } from "../errors/error.enum.js";
+import { SupportAccessService } from "../support-access/support-access.service.js";
 
 export const studioRoutes = express.Router();
 
@@ -61,6 +62,13 @@ studioRoutes.post(
   authorizeRoles(["admin", "manager"]),
   async (req: any, res) => {
     try {
+      const supportAccessService: SupportAccessService = diManagerV2.get(
+        DiToken.SUPPORT_ACCESS,
+      );
+      if (await supportAccessService.isModeratorOnly(req.user.id)) {
+        return endpointBadRequest(res, ErrorEnum.Prohibited);
+      }
+
       const data = {
         ...req.body,
         id: uuidv4(), // Ensure ID is UUID

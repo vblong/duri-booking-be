@@ -45,6 +45,7 @@ import { initRoles } from "./src/modules/core/app-initializatiers/role-initializ
 import { subscriptionUserInvoiceRoutes } from "./src/modules/subscription-user-invoice/subscription-user-invoice.routes.js";
 import { studioEmployeeImageRoutes } from "./src/modules/studio-employee-image/studio-employee-image.routes.js";
 import { studioRoleRoutes } from "./src/modules/studio-role/studio-role.routes.js";
+import { supportAccessRoutes } from "./src/modules/support-access/support-access.routes.js";
 import cookieParser from "cookie-parser";
 import { studioEmployeeWorkingTimeRoutes } from "./src/modules/studio-employee-working-time/studio-employee-working-time.routes.js";
 import { studioRoutes } from "./src/modules/studio/studio_routes.js";
@@ -91,6 +92,7 @@ app.use(studioEmployeeRoutes);
 app.use(studioEmployeeWorkingTimeRoutes);
 app.use(studioEmployeeImageRoutes);
 app.use(studioRoleRoutes);
+app.use(supportAccessRoutes);
 app.use(bookingTypeRoutes);
 app.use(paymentTypeRoutes);
 app.use(paymentMetadataRoutes);

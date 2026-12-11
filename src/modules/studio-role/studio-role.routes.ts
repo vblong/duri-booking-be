@@ -16,6 +16,7 @@ import {
 import { ErrorEnum } from "../errors/error.enum.js";
 import { authorizeStudioPermission } from "../middlewares/endpoint-authorization.js";
 import { StudioEmployee } from "../studio/studio-employee/studio-employee.model.js";
+import { SUPPORT_ROLE_SLUG } from "../support-access/support-access.constants.js";
 
 export const studioRoleRoutes = express.Router();
 
@@ -208,6 +209,10 @@ studioRoleRoutes.put(
                 where: { id: studioRoleId, studioId: req.params.studioId },
             });
             if (!role) {
+                return endpointBadRequest(res, ErrorEnum.Prohibited);
+            }
+            // The support role is only bound through SupportAccessService.
+            if (role.slug === SUPPORT_ROLE_SLUG) {
                 return endpointBadRequest(res, ErrorEnum.Prohibited);
             }
 
