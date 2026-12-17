@@ -46,6 +46,7 @@ import { ServiceResourceService } from "../resource/service-resource/service-res
 import { StudioService } from "../studio/studio_service.js";
 import { CustomerProfileService } from "../customers/customer-profile/customer-profile.service.js";
 import { CustomerService } from "../customers/customer/customer.service.js";
+import { StudioSettingsService } from "../studio-settings/studio-settings.service.js";
 
 export class BookingManagementService {
   async getById(id: string) {
@@ -155,14 +156,18 @@ export class BookingManagementService {
       const booking = await Booking.findByPk(bookingId);
       if (!booking) throw newError(ErrorEnum.NotFound);
 
-      const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+      const bookingTypeService: BookingTypeService = diManagerV2.get(
+        DiToken.BOOKING_TYPE,
+      );
       const studio = await bookingTypeService.getStudioByBookingType(
         booking.bookingTypeId,
       );
 
       if (!studio) throw newError(ErrorEnum.NotFound);
 
-      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(DiToken.STUDIO_EMPLOYEE);
+      const studioEmployeeService: StudioEmployeeService = diManagerV2.get(
+        DiToken.STUDIO_EMPLOYEE,
+      );
       const newEmployeeRelationship =
         await studioEmployeeService.getByStudioEmployee(studio.id, employeeId);
       if (!newEmployeeRelationship) throw newError(ErrorEnum.NotFound);
@@ -242,7 +247,9 @@ export async function create(input: {
       createdBy,
       language,
     } = input;
-    const bookingTypeService: BookingTypeService = diManagerV2.get(DiToken.BOOKING_TYPE);
+    const bookingTypeService: BookingTypeService = diManagerV2.get(
+      DiToken.BOOKING_TYPE,
+    );
     const bookingType = await bookingTypeService.getById(bookingTypeId);
     if (!bookingType) throw newError(ErrorEnum.NotFound);
 
@@ -269,7 +276,9 @@ export async function create(input: {
 
     // Get totalPrice & totalDuration
     const sService: ServiceService = diManagerV2.get(DiToken.SERVICE);
-    const seService: ServiceExtraService = diManagerV2.get(DiToken.SERVICE_EXTRA);
+    const seService: ServiceExtraService = diManagerV2.get(
+      DiToken.SERVICE_EXTRA,
+    );
     const serviceData = await sService.getTotalPriceAndDurationByEmployeeId(
       serviceIds,
       employeeId,
@@ -334,7 +343,9 @@ export async function create(input: {
 
     // Create/fetch customer
     const customerService: CustomerService = diManagerV2.get(DiToken.CUSTOMER);
-    const customerProfileService: CustomerProfileService = diManagerV2.get(DiToken.CUSTOMER_PROFILE);
+    const customerProfileService: CustomerProfileService = diManagerV2.get(
+      DiToken.CUSTOMER_PROFILE,
+    );
     let cus;
     if (!customerId) {
       // if phone is provided
@@ -376,8 +387,8 @@ export async function create(input: {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: date2DBString(startTime) as any,   // original
-      bookingEndTime: date2DBString(endTime) as any,  // original
+      bookingTime: date2DBString(startTime) as any, // original
+      bookingEndTime: date2DBString(endTime) as any, // original
       // bookingTime: startTime,
       // bookingEndTime: endTime,
       bookingDurationInMinutes: finalTotalDuration,
@@ -591,9 +602,7 @@ export async function createBooking(input: {
 
     // Create/fetch customer
     const customerService = diManagerV2.get(DiToken.CUSTOMER);
-    const customerProfileService = diManagerV2.get(
-      DiToken.CUSTOMER_PROFILE,
-    );
+    const customerProfileService = diManagerV2.get(DiToken.CUSTOMER_PROFILE);
     let cus;
     if (!customerId) {
       cus = await customerService.createByBooking(
@@ -641,8 +650,8 @@ export async function createBooking(input: {
       customerEmail: email,
       customerPhone: phone,
       customerNotes: notes,
-      bookingTime: startTime,   // original
-      bookingEndTime: endTime,  // original
+      bookingTime: startTime, // original
+      bookingEndTime: endTime, // original
       // bookingTime: date2DBString(startTime) as any,
       // bookingEndTime: date2DBString(endTime) as any,
       bookingDurationInMinutes: totalDuration,
@@ -924,6 +933,114 @@ export async function bookingEditAdmin(input: any) {
   }
 }
 
+const SLOT_GENERATION_STRATEGY_KEY = "slotGenerationStrategy";
+
+type SlotGenerationStrategy =
+  | { type: "default" }
+  | { type: "exactMinutesTimestamps"; minuteValues: number[] };
+
+function parseExactMinuteValues(value: unknown): number[] {
+  if (typeof value !== "string") return [];
+
+  const rawValues = value
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (!rawValues.length) return [];
+
+  const minuteValues = rawValues.map((part) => Number(part));
+  const valid = minuteValues.every(
+    (minute) => Number.isInteger(minute) && minute >= 0 && minute <= 59,
+  );
+  if (!valid) return [];
+
+  return [...new Set(minuteValues)].sort((a, b) => a - b);
+}
+
+function parseStudioSettingValue(value: unknown): any {
+  let parsed: any = value;
+  while (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+  return parsed && typeof parsed === "object" ? parsed : null;
+}
+
+async function getSlotGenerationStrategy(
+  studioId: string,
+): Promise<SlotGenerationStrategy> {
+  try {
+    const studioSettingsService: StudioSettingsService = diManagerV2.get(
+      DiToken.STUDIO_SETTING,
+    );
+    const setting = await studioSettingsService.getStudioSetting(
+      studioId,
+      SLOT_GENERATION_STRATEGY_KEY,
+    );
+    if (!setting) return { type: "default" };
+
+    const parsed = parseStudioSettingValue(setting.value);
+    const isExactMinutesTimestamps = parsed?.type === "exactMinutesTimestamps";
+    if (!isExactMinutesTimestamps) return { type: "default" };
+
+    const minuteValues = parseExactMinuteValues(parsed.values);
+    if (!minuteValues.length) return { type: "default" };
+
+    return { type: "exactMinutesTimestamps", minuteValues };
+  } catch {
+    return { type: "default" };
+  }
+}
+
+async function getEmployeeShiftForDate(
+  studioId: string,
+  employeeId: string,
+  dateStr: string,
+) {
+  const studioEmployeeWorkingTimeService: StudioEmployeeWorkingTimeService =
+    diManagerV2.get(DiToken.StudioEmployeeWorkingTime);
+  const weekDate = getISOWeekDate(dateStr);
+
+  const shift = (
+    await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
+      studioId,
+      employeeId,
+    )
+  )
+    .map((e) => e.get({ plain: true }))
+    .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
+
+  return shift ?? null;
+}
+
+function generateExactMinutesTimestampsSlots(
+  shiftStartTime: Date,
+  shiftEndTime: Date,
+  totalDuration: number,
+  minuteValues: number[],
+): string[] {
+  const latestStartTime = new Date(
+    shiftEndTime.getTime() - totalDuration * 60_000,
+  );
+  const allowedMinutes = new Set(minuteValues);
+  const slots: string[] = [];
+
+  const cursor = new Date(shiftStartTime.getTime());
+  cursor.setUTCSeconds(0, 0);
+
+  while (cursor.getTime() <= latestStartTime.getTime()) {
+    if (allowedMinutes.has(cursor.getUTCMinutes())) {
+      slots.push(cursor.toISOString());
+    }
+    cursor.setUTCMinutes(cursor.getUTCMinutes() + 1);
+  }
+
+  return slots;
+}
+
 export async function getAvailableTimeslots(
   excludeBookingIds: string[],
   dateStr: string,
@@ -933,12 +1050,10 @@ export async function getAvailableTimeslots(
   requiredResources: any,
 ) {
   try {
-    let result = {
+    let result: { slots: string[]; existingBookings: number } = {
       slots: [],
       existingBookings: 0,
     };
-    const studioEmployeeWorkingTimeService: StudioEmployeeWorkingTimeService =
-      diManagerV2.get(DiToken.StudioEmployeeWorkingTime);
     const dayStart = new Date(dateStr);
     dayStart.setUTCHours(0, 0, 0, 0);
     const dayEnd = new Date(dateStr);
@@ -946,7 +1061,7 @@ export async function getAvailableTimeslots(
 
     // Get studio
     const studio = await Studio.findByPk(studioId, { raw: true });
-    if(!studio) throw newError(ErrorEnum.NotFound);
+    if (!studio) throw newError(ErrorEnum.NotFound);
 
     // Application booking types
     const bookingTypes = (
@@ -992,15 +1107,11 @@ export async function getAvailableTimeslots(
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     if (!onlyDate) throw newError(ErrorEnum.BadRequest);
 
-    const weekDate = getISOWeekDate(dateStr);
-    const shift = (
-      await studioEmployeeWorkingTimeService.getBusinessHoursByStudioEmployee(
-        studioId,
-        employeeId,
-      )
-    )
-      .map((e) => e.get({ plain: true }))
-      .find((e) => e.dayOfWeek === weekDate.isoDayTxt);
+    const shift = await getEmployeeShiftForDate(
+      studioId,
+      employeeId,
+      dateStr,
+    );
     result.existingBookings = bookings.length;
     if (!shift) return result;
     const openingParts = shift.startTime?.split(":");
@@ -1012,13 +1123,14 @@ export async function getAvailableTimeslots(
       !closingParts[1]
     )
       throw new Error("Error extracting business hours");
-    const storeOpeningTime = new Date(onlyDate);
-    storeOpeningTime.setUTCHours(Number.parseInt(openingParts[0]));
-    storeOpeningTime.setUTCMinutes(Number.parseInt(openingParts[1]));
-    const storeClosingTime = new Date(onlyDate);
-    storeClosingTime.setUTCHours(Number.parseInt(closingParts[0]));
-    storeClosingTime.setUTCMinutes(Number.parseInt(closingParts[1]));
-    let foundSlots: any = [];
+    const employeeShiftStartTime = new Date(onlyDate);
+    employeeShiftStartTime.setUTCHours(Number.parseInt(openingParts[0]));
+    employeeShiftStartTime.setUTCMinutes(Number.parseInt(openingParts[1]));
+    const employeeShiftEndTime = new Date(onlyDate);
+    employeeShiftEndTime.setUTCHours(Number.parseInt(closingParts[0]));
+    employeeShiftEndTime.setUTCMinutes(Number.parseInt(closingParts[1]));
+    let foundSlots: string[] = [];
+    const slotGenerationStrategy = await getSlotGenerationStrategy(studioId);
 
     // filter out bookings outside business hours
     // i.e: bookings that were created by store managers
@@ -1028,8 +1140,8 @@ export async function getAvailableTimeslots(
       const correctEndTime = new Date(e.bookingEndTime);
       correctEndTime.setUTCHours(e.bookingEndTime.getHours());
       return (
-        correctEndTime.getTime() >= storeOpeningTime.getTime() &&
-        correctTime.getTime() <= storeClosingTime.getTime()
+        correctEndTime.getTime() >= employeeShiftStartTime.getTime() &&
+        correctTime.getTime() <= employeeShiftEndTime.getTime()
       );
     });
 
@@ -1039,93 +1151,108 @@ export async function getAvailableTimeslots(
     const zdt = Temporal.Now.zonedDateTimeISO(timezone);
     const nowBerlin = new Date(zdt.epochMilliseconds);
 
-    let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
-    let bookingIdx = 0;
-    startTime.setUTCHours(Number.parseInt(openingParts[0]));
-    startTime.setUTCMinutes(Number.parseInt(openingParts[1]));
+    if (slotGenerationStrategy.type === "exactMinutesTimestamps") {
+      foundSlots = generateExactMinutesTimestampsSlots(
+        employeeShiftStartTime,
+        employeeShiftEndTime,
+        totalDuration,
+        slotGenerationStrategy.minuteValues,
+      );
+    } else {
+      let startTime = new Date(`${onlyDate}T00:00:00.000Z`);
+      let bookingIdx = 0;
+      startTime.setUTCHours(Number.parseInt(openingParts[0]));
+      startTime.setUTCMinutes(Number.parseInt(openingParts[1]));
 
-    // Check special cases: a booking existed before opening time
-    // Then set startTime to the end of that booking and increase current booking index
-    if (bookings.length) {
-      const firstBooking = bookings[0];
-      if (firstBooking) {
-        const firstBookingStartTime = new Date(`${firstBooking.bookingTime}Z`);
-        if (firstBookingStartTime.getTime() < startTime.getTime()) {
-          const firstBookingEndTime = new Date(
-            `${firstBooking.bookingEndTime}Z`,
+      // Check special cases: a booking existed before opening time
+      // Then set startTime to the end of that booking and increase current booking index
+      if (bookings.length) {
+        const firstBooking = bookings[0];
+        if (firstBooking) {
+          const firstBookingStartTime = new Date(
+            `${firstBooking.bookingTime}Z`,
           );
-          startTime.setTime(firstBookingEndTime.getTime());
-          bookingIdx = bookingIdx + 1;
+          if (firstBookingStartTime.getTime() < startTime.getTime()) {
+            const firstBookingEndTime = new Date(
+              `${firstBooking.bookingEndTime}Z`,
+            );
+            startTime.setTime(firstBookingEndTime.getTime());
+            bookingIdx = bookingIdx + 1;
+          }
         }
       }
-    }
 
-    while (true) {
-      const endTime = new Date(startTime);
-      endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
-      if (endTime > storeClosingTime) {
-        break;
-      }
+      while (true) {
+        const endTime = new Date(startTime);
+        endTime.setUTCMinutes(endTime.getUTCMinutes() + totalDuration);
+        if (endTime > employeeShiftEndTime) {
+          break;
+        }
 
-      if (bookings.length && bookingIdx < bookings.length) {
-        const currBooking = bookings[bookingIdx];
-        if (currBooking) {
-          const bookingStart = new Date(`${currBooking.bookingTime}Z`);
-          const bookingEnd = new Date(bookingStart);
-          bookingEnd.setUTCMinutes(
-            bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes,
-          );
-          const conflict = !(
-            endTime.getTime() <= bookingStart.getTime() ||
-            startTime.getTime() >= bookingEnd.getTime()
-          );
-          if (bookingEnd.getTime() < startTime.getTime()) {
-            bookingIdx += 1;
-            continue;
-          }
+        if (bookings.length && bookingIdx < bookings.length) {
+          const currBooking = bookings[bookingIdx];
+          if (currBooking) {
+            const bookingStart = new Date(`${currBooking.bookingTime}Z`);
+            const bookingEnd = new Date(bookingStart);
+            bookingEnd.setUTCMinutes(
+              bookingEnd.getUTCMinutes() + currBooking.bookingDurationInMinutes,
+            );
+            const conflict = !(
+              endTime.getTime() <= bookingStart.getTime() ||
+              startTime.getTime() >= bookingEnd.getTime()
+            );
+            if (bookingEnd.getTime() < startTime.getTime()) {
+              bookingIdx += 1;
+              continue;
+            }
 
-          // If it's conflict with current booking then
-          // set next startTime to the end of that booking's end time
-          // and increase current examined booking index by 1
-          if (conflict) {
-            startTime.setTime(bookingEnd.getTime());
-            bookingIdx += 1;
-          } else {
-            // If it's not conflicted and not in the past, push to result
-            if (startTime > nowBerlin) foundSlots.push(startTime.toISOString());
-            if (bookings.length && bookingIdx - 1 >= 0) {
-              const prevBooking = bookings[bookingIdx - 1];
-              if (prevBooking) {
-                const prevBookingStart = new Date(
-                  `${prevBooking.bookingTime}Z`,
-                );
-                const prevBookingEnd = new Date(prevBookingStart);
-                prevBookingEnd.setUTCMinutes(
-                  prevBookingEnd.getUTCMinutes() +
-                    prevBooking.bookingDurationInMinutes,
-                );
-                if (startTime.getTime() === prevBookingEnd.getTime()) {
-                  startTime.setUTCMinutes(
-                    startTime.getUTCMinutes() + interval * 2,
-                  );
-                } else {
-                  startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
-                }
-              }
+            // If it's conflict with current booking then
+            // set next startTime to the end of that booking's end time
+            // and increase current examined booking index by 1
+            if (conflict) {
+              startTime.setTime(bookingEnd.getTime());
+              bookingIdx += 1;
             } else {
-              startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
-            }
-            if (startTime.getTime() === bookingEnd.getTime()) {
-              startTime.setUTCMinutes(startTime.getUTCMinutes() + 30);
+              // If it's not conflicted and not in the past, push to result
+              if (startTime > nowBerlin) {
+                foundSlots.push(startTime.toISOString());
+              }
+              if (bookings.length && bookingIdx - 1 >= 0) {
+                const prevBooking = bookings[bookingIdx - 1];
+                if (prevBooking) {
+                  const prevBookingStart = new Date(
+                    `${prevBooking.bookingTime}Z`,
+                  );
+                  const prevBookingEnd = new Date(prevBookingStart);
+                  prevBookingEnd.setUTCMinutes(
+                    prevBookingEnd.getUTCMinutes() +
+                    prevBooking.bookingDurationInMinutes,
+                  );
+                  if (startTime.getTime() === prevBookingEnd.getTime()) {
+                    startTime.setUTCMinutes(
+                      startTime.getUTCMinutes() + interval * 2,
+                    );
+                  } else {
+                    startTime.setUTCMinutes(
+                      startTime.getUTCMinutes() + interval,
+                    );
+                  }
+                }
+              } else {
+                startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
+              }
+              if (startTime.getTime() === bookingEnd.getTime()) {
+                startTime.setUTCMinutes(startTime.getUTCMinutes() + 30);
+              }
             }
           }
+        } else {
+          // If there is no existing bookings, push the time to results & increase by `internval`
+          if (startTime > now) {
+            foundSlots.push(startTime.toISOString());
+          }
+          startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
         }
-      } else {
-        // If there is no existing bookings, push the time to results & increase by `internval`
-        if (startTime > now) {
-          foundSlots.push(startTime.toISOString());
-        }
-        startTime.setUTCMinutes(startTime.getUTCMinutes() + interval);
       }
     }
 
