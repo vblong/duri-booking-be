@@ -8,10 +8,8 @@ import {
 export const router = express.Router();
 
 function environment(clientId, clientSecret) {
-  clientId =
-    "AZcb5zwOB_uTwjpY9_jpYPAdwwvreFMuFAC1heUbZFqzQRBp66B1-5-WeFhlKpkpnlkRfK0KRuqkHz49";
-  clientSecret =
-    "EAej3VU_F4KckN7xfC5IeYBxSoOUqa7YRgkVhInqT2XLg-wa08TfVr-6o1BCJFT43pnwxf1X-064JhLS";
+  clientId = process.env.PAYPAL_CLIENT_ID;
+  clientSecret = process.env.PAYPAL_CLIENT_SECRET;
   return new paypal.core.SandboxEnvironment(clientId, clientSecret);
 }
 
