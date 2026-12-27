@@ -888,7 +888,6 @@ export async function bookingEditAdmin(input: any) {
     const studio = await bookingTypeService.getStudioByBookingType(
       booking.bookingTypeId,
     );
-
     const employee = await (User as any).findByPk(
       employeeId ?? booking.employeeId,
     );
@@ -897,12 +896,11 @@ export async function bookingEditAdmin(input: any) {
     // Validate that bookingEndTime is larger than bookingTime if bookingEndTime is provided
     const startTime = germanString2Date(bookingTime);
     let endTime = germanString2Date(bookingTime);
-    endTime.setMinutes(
-      startTime.getMinutes() + booking.bookingDurationInMinutes,
-    );
+    endTime.setMinutes(startTime.getMinutes() + input.bookingDurationInMinutes);
 
     booking.bookingTime = startTime;
     booking.bookingEndTime = endTime;
+    booking.bookingDurationInMinutes = input.bookingDurationInMinutes;
     // booking.bookingTime = date2DBString(startTime);
     // booking.bookingEndTime = date2DBString(endTime);
     booking.customerNotes = customerNotes;
@@ -1107,11 +1105,7 @@ export async function getAvailableTimeslots(
     const onlyDate = new Date(dateStr).toISOString().split("T")[0];
     if (!onlyDate) throw newError(ErrorEnum.BadRequest);
 
-    const shift = await getEmployeeShiftForDate(
-      studioId,
-      employeeId,
-      dateStr,
-    );
+    const shift = await getEmployeeShiftForDate(studioId, employeeId, dateStr);
     result.existingBookings = bookings.length;
     if (!shift) return result;
     const openingParts = shift.startTime?.split(":");
